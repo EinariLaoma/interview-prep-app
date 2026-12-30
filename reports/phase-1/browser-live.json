@@ -1,0 +1,26 @@
+[
+  {
+    "id": "10alabs",
+    "cancel": false,
+    "at": "2026-12-30T07:40:45.923Z",
+    "requests": 1,
+    "status": 200,
+    "elapsedWithWait": 2751,
+    "displayed": 14,
+    "progress": "1",
+    "source": [
+      "10a Labs · 完整 · 29 条 · 1373 ms"
+    ],
+    "saved": true
+  },
+  {
+    "id": "10beauty",
+    "cancel": true,
+    "at": "2026-12-30T07:40:50.573Z",
+    "requests": 1,
+    "elapsedWithWait": 1457,
+    "displayed": 0,
+    "progress": "0",
+    "source": []
+  }
+]

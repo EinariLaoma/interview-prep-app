@@ -1,0 +1,67 @@
+{
+  "status": "ok",
+  "at": "2026-12-30T06:36:20.373Z",
+  "delta": 0,
+  "rows": [
+    {
+      "id": 1,
+      "ms": 1284,
+      "credits": 1,
+      "count": 10,
+      "domain": 10,
+      "unique": 10,
+      "title": 0,
+      "city": 0,
+      "known": 1,
+      "found": 0
+    },
+    {
+      "id": 2,
+      "ms": 802,
+      "credits": 1,
+      "count": 10,
+      "domain": 10,
+      "unique": 10,
+      "title": 0,
+      "city": 0,
+      "known": 2,
+      "found": 0
+    },
+    {
+      "id": 3,
+      "ms": 791,
+      "credits": 1,
+      "count": 10,
+      "domain": 10,
+      "unique": 10,
+      "title": 0,
+      "city": 0,
+      "known": 2,
+      "found": 0
+    },
+    {
+      "id": 4,
+      "ms": 814,
+      "credits": 1,
+      "count": 10,
+      "domain": 10,
+      "unique": 10,
+      "title": 0,
+      "city": 0,
+      "known": 2,
+      "found": 0
+    },
+    {
+      "id": 5,
+      "ms": 793,
+      "credits": 1,
+      "count": 10,
+      "domain": 10,
+      "unique": 10,
+      "title": 0,
+      "city": 0,
+      "known": 2,
+      "found": 0
+    }
+  ]
+}

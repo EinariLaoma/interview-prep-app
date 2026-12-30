@@ -1,8 +1,24 @@
 # 03　搜索服务 · 跨域、免费额度与中文召回
 
-2026-12-30　|　**完成跨域预检，中文检索遇限流，无法评分**　|　[零期总表](README.md)
+2026-12-30　|　**已完成带密钥实测，五组均未命中历史对照**　|　[零期总表](README.md)
 
-## 补测 · Tavily 中文岗位检索
+## 正式补测 · 用户授权的 Tavily Basic
+
+北京时间 14:36 开始。在本机遮罩窗口输入后通过匿名管道交给[单次探针](../../probes/tavily-local.mjs)，只访问官方 usage 和 search，确认余量后运行冻结的五组检索。仓库仅保留[匿名计数](tavily-basic.json)。首次受限的是免密通道，连接应用没有自动给本机脚本提供密钥。本次无需再次输入。
+
+|查询（前 10）|返回 / 目标域 / 组内唯一链接|标题匹配 / 再含城市|历史原链命中|毫秒|
+|---|---:|---:|---:|---:|
+|site:zhiye.com 卷绕 常州|10 / 10 / 10|0 / 0|0 / 1|1284|
+|site:zhiye.com 嵌入式 深圳|10 / 10 / 10|0 / 0|0 / 2|802|
+|site:zhiye.com 产品经理 杭州|10 / 10 / 10|0 / 0|0 / 2|791|
+|site:zhiye.com (嵌入式 OR 单片机 OR 固件) 深圳|10 / 10 / 10|0 / 0|0 / 2|814|
+|(site:zhiye.com OR site:mokahr.com) 嵌入式 深圳|10 / 10 / 10|0 / 0|0 / 2|793|
+
+每次响应自报 1 credit，合计 5。调用前后立即读取用量的差值为 0，存在记账差异，无法据此断言免费或已扣款。50 个结果位全部落在目标域内，标题未通过关键词条件。城市仅在标题匹配后核对标题或摘要。按组去除片段和跟踪参数，跨组可重复，无法证明 OR 两侧都生效。
+
+对照在发起本次请求前独立取得，按 jobAdId 比较。常州用[中创新航 J14686](https://calbjs.zhiye.com/campus/detail?jobAdId=c2e7d88e-45f7-43b1-a9a7-8147efc2533c)（卷绕在正文）。深圳三组共用星宸 [J10598](https://sigmastar.zhiye.com/campus/detail?jobAdId=0886d34f-34ef-45e6-ae8f-18f9924412ea) 和 [J10596](https://sigmastar.zhiye.com/campus/detail?jobAdId=db712cc7-9b97-4b24-802c-4fc69055137a)。杭州用新华三 [J18833](https://h3c.zhiye.com/campus/detail?jobAdId=8f77e873-129b-46b2-ac54-646628c0e4f1) 和 [J18896](https://h3c.zhiye.com/campus/detail?jobAdId=79670210-876e-4f9a-b8f0-7b8ad70fcf98)。五组历史原链 Recall@10 均为 0。只有五个不同的历史样本，时效与索引覆盖未知，不能推断全网召回率或当地没有在招岗位。建议下一期先独立验证查询策略，暂不默认启用此通道。
+
+## 历史记录 · 首次免密检索
 
 2026-12-30。检索条件已在[补测前冻结](../../probes/beisen-reference.mjs)。按 Basic 深度、每组最多 10 条、最多 5 组、遇限流即停执行。[调用状态记录](tavily-attempt.json)
 

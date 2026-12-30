@@ -1,12 +1,46 @@
-# 职途 Career Atelier · 仅零期验证
+# 职途 Career Atelier · 一期验收版
 
 [四份报告与结论](reports/phase-0/README.md) · [iPhone 16 Pro Max 与桌面点按清单](reports/phase-0/tap-list.md)
 
-本分支只做接口可行性验证。无业务 UI，不部署 Pages。入口清单只在用户点击后打开第三方网站。报告中企业列表行数不代表国内岗位数。
+请先看[一期验收报告](reports/phase-1/README.md)。本分支为独立测试版本，未发布到 Pages，未开启自动采集。适配 iPhone 16 Pro Max 及桌面。可录入求职目标、维护多份简历和历史修订、查询公开企业列表、跳转 24 个站点、剪藏和收藏。监测、投递进度、Offer 对比、AI 面试等按后续期次开放。
 
-## 本地复核
+## 运行与复核
 
-建议使用 Node.js 24，无第三方 npm 包。顺序运行以下离线命令。
+推荐 Node.js 24。用 npm ci 复现锁文件。构建生成 dist，每次都会生成新的构建标识。
+
+```sh
+npm ci
+npm run dev
+```
+
+```sh
+npm run typecheck
+npm test
+npm run build
+npm run check:privacy
+node scripts/validate-directory.mjs
+node scripts/verify-pages.mjs
+npm run preview -- --base=/interview-prep-app/
+```
+
+默认调用 Windows 标准安装路径的 Chrome，其他系统可用 CHROME_PATH 指定。浏览器脚本用临时配置和合成数据，在 tmp 中生成第二份测试构建与截图，并刷新 browser.json。它会拦截取消测试的外部请求。企业与搜索服务的真实调用不随构建或测试运行，复核已有结果无须联网重跑。名录来源和三组固定样本见验收报告。
+
+## 使用与数据边界
+
+1. 从今日页设目标，或在岗位页填写岗位和城市。点筛选缩小范围，检查目标和预算后再确认。优先用企业名录选单家公司。内置名录面向全球，默认每次最多 200 家。浏览器直连会向服务披露网络地址和所查企业。返回结果仅在本机过滤。未获取可靠原链的岗位单列为线索。
+2. 在企业名录的本机档案中可粘贴 JSON 数组，每条含 name，可附 official 和 industry。未知站点不会自动联网。招聘平台入口需手动打开，打不开查询页时复制词条后到原站粘贴。
+3. 资料按浏览器和来源隔离。主数据存在 localStorage，最近一次成功检索最多缓存 1,000 条，24 小时后停止展示。备份含原文和敏感词，排除凭据和检索缓存。导入前检查来源，覆盖会清除服务凭据和检索缓存。换设备、切换主屏幕应用或清除浏览器数据前请先导出并确认文件存在。
+4. “我的 → 模型与代理”默认只存本次会话，分别选择是否记住密钥。只向本人信任的 HTTPS 端点发送，测试也须核对正文后确认。浏览器存储没有系统钥匙串保护。共享设备请勿持久记忆。不要把密钥写进代码、聊天、URL、构建变量或备份。Tavily 仅用于已完成的零期补测，一期不接入搜索 API。
+
+## 代理与发布边界
+
+可选的 worker/index.ts 只接受名录内北森租户。配置参考 worker/wrangler.toml.example，在独立免费环境设置准确的前端 ORIGIN、RATE 限流绑定，并通过平台 Secret 设置 TOKEN。该 Worker 只转发单次固定请求，不接收任意网址或转发用户的认证头，未做云端验收。不可将 Worker 源文件或配置放到 dist。
+
+最终验收后仅发布 dist 内容到 GitHub Pages 的 /interview-prep-app/。保留相对资源路径、Hash 路由、manifest、sw.js 与 version.json。客户端启动、回前台及前台每 30 分钟检查更新，也可在“我的”手动检查。先保存正在编辑的资料，再点“现在更新”。正式发布后在 Safari 打开部署地址，通过分享菜单添加到主屏幕，以同一图标启动。每次更新应重新跑上面的离线验收和真机清单。
+
+## 零期历史探针复核
+
+以下命令用于历史记录。verify-followup 只比对首次免密调用，带密钥补测见[正式补测](reports/phase-0/03-search-recall.md)。
 
 ```sh
 node scripts/check-privacy.mjs

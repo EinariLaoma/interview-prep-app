@@ -1,0 +1,3325 @@
+[
+  {
+    "id": "unitree",
+    "industry": "人工智能与机器人",
+    "status": 200,
+    "observedAt": "2026-12-30T06:40:44.599Z",
+    "matched": 88,
+    "received": 88
+  },
+  {
+    "id": "ubtrobot",
+    "industry": "人工智能与机器人",
+    "status": 200,
+    "observedAt": "2026-12-30T06:40:45.870Z",
+    "matched": 100,
+    "received": 100
+  },
+  {
+    "id": "sinotrans",
+    "industry": "物流与交通",
+    "status": 200,
+    "observedAt": "2026-12-30T06:40:47.253Z",
+    "matched": 100,
+    "received": 100
+  },
+  {
+    "id": "btrchina",
+    "industry": "新能源",
+    "status": 200,
+    "observedAt": "2026-12-30T06:40:48.551Z",
+    "matched": 40,
+    "received": 40
+  },
+  {
+    "id": "calbjs",
+    "industry": "新能源",
+    "status": 200,
+    "observedAt": "2026-12-30T06:40:49.650Z",
+    "matched": 100,
+    "received": 100
+  },
+  {
+    "id": "svolt",
+    "industry": "新能源",
+    "status": 200,
+    "observedAt": "2026-12-30T06:40:50.886Z",
+    "matched": 100,
+    "received": 100
+  },
+  {
+    "id": "hopewind",
+    "industry": "新能源",
+    "status": 200,
+    "observedAt": "2026-12-30T06:40:52.122Z",
+    "matched": 24,
+    "received": 24
+  },
+  {
+    "id": "sigmastar",
+    "industry": "半导体",
+    "status": 200,
+    "observedAt": "2026-12-30T06:40:53.571Z",
+    "matched": 60,
+    "received": 60
+  },
+  {
+    "id": "envicool",
+    "industry": "机械与工业自动化",
+    "status": 200,
+    "observedAt": "2026-12-30T06:40:54.615Z",
+    "matched": 100,
+    "received": 100
+  },
+  {
+    "id": "mediatek",
+    "industry": "半导体",
+    "status": 200,
+    "observedAt": "2026-12-30T06:40:55.752Z",
+    "matched": 34,
+    "received": 34
+  },
+  {
+    "id": "chipsea",
+    "industry": "半导体",
+    "status": 200,
+    "observedAt": "2026-12-30T06:40:56.852Z",
+    "matched": 69,
+    "received": 69
+  },
+  {
+    "id": "yeestor",
+    "industry": "半导体",
+    "status": 200,
+    "observedAt": "2026-12-30T06:40:58.027Z",
+    "matched": 30,
+    "received": 30
+  },
+  {
+    "id": "novastar",
+    "industry": "电子信息",
+    "status": 200,
+    "observedAt": "2026-12-30T06:40:59.094Z",
+    "matched": 100,
+    "received": 100
+  },
+  {
+    "id": "boe",
+    "industry": "电子信息",
+    "status": 200,
+    "observedAt": "2026-12-30T06:41:00.330Z",
+    "matched": 100,
+    "received": 100
+  },
+  {
+    "id": "h3c",
+    "industry": "电子信息",
+    "status": 200,
+    "observedAt": "2026-12-30T06:41:01.493Z",
+    "matched": 100,
+    "received": 100
+  },
+  {
+    "id": "cudataintelligence",
+    "industry": "互联网与软件",
+    "status": 200,
+    "observedAt": "2026-12-30T06:41:02.660Z",
+    "matched": 65,
+    "received": 65
+  },
+  {
+    "id": "wondersharecampus",
+    "industry": "互联网与软件",
+    "status": 200,
+    "observedAt": "2026-12-30T06:41:03.975Z",
+    "matched": 64,
+    "received": 64
+  },
+  {
+    "id": "babycare",
+    "industry": "消费与零售",
+    "status": 200,
+    "observedAt": "2026-12-30T06:41:05.342Z",
+    "matched": 100,
+    "received": 100
+  },
+  {
+    "id": "sany",
+    "industry": "机械与工业自动化",
+    "status": 200,
+    "observedAt": "2026-12-30T06:41:06.459Z",
+    "matched": 100,
+    "received": 100
+  },
+  {
+    "id": "dreame",
+    "industry": "人工智能与机器人",
+    "status": 200,
+    "observedAt": "2026-12-30T06:41:07.690Z",
+    "matched": 100,
+    "received": 100
+  },
+  {
+    "id": "haitian",
+    "industry": "机械与工业自动化",
+    "status": 200,
+    "observedAt": "2026-12-30T06:41:08.928Z",
+    "matched": 100,
+    "received": 100
+  },
+  {
+    "id": "jereh",
+    "industry": "机械与工业自动化",
+    "status": 200,
+    "observedAt": "2026-12-30T06:41:10.171Z",
+    "matched": 100,
+    "received": 100
+  },
+  {
+    "id": "10alabs",
+    "industry": "人工智能与机器人",
+    "status": 200,
+    "observedAt": "2026-12-30T06:39:15.473Z",
+    "matched": 29,
+    "received": 29,
+    "ms": 885
+  },
+  {
+    "id": "10beauty",
+    "industry": "消费与零售",
+    "status": 200,
+    "observedAt": "2026-12-30T06:39:16.814Z",
+    "matched": 7,
+    "received": 7,
+    "ms": 246
+  },
+  {
+    "id": "1800contacts",
+    "industry": "消费与零售",
+    "status": 200,
+    "observedAt": "2026-12-30T06:39:17.526Z",
+    "matched": 7,
+    "received": 7,
+    "ms": 223
+  },
+  {
+    "id": "2k",
+    "industry": "文娱与传媒",
+    "status": 200,
+    "observedAt": "2026-12-30T06:39:18.208Z",
+    "matched": 68,
+    "received": 68,
+    "ms": 264
+  },
+  {
+    "id": "2u",
+    "industry": "教育与科研",
+    "status": 200,
+    "observedAt": "2026-12-30T06:39:18.931Z",
+    "matched": 7,
+    "received": 7,
+    "ms": 266
+  },
+  {
+    "id": "3redpartners",
+    "industry": "金融",
+    "status": 200,
+    "observedAt": "2026-12-30T06:39:19.661Z",
+    "matched": 5,
+    "received": 5,
+    "ms": 224
+  },
+  {
+    "id": "60decibelsinc",
+    "industry": "专业服务",
+    "status": 404,
+    "observedAt": "2026-12-30T06:39:20.343Z",
+    "ms": 342,
+    "reason": "连接或状态异常"
+  },
+  {
+    "id": "8451",
+    "industry": "专业服务",
+    "status": 200,
+    "observedAt": "2026-12-30T06:39:21.144Z",
+    "matched": 21,
+    "received": 21,
+    "ms": 240
+  },
+  {
+    "id": "9thwayinsignia",
+    "industry": "专业服务",
+    "status": 200,
+    "observedAt": "2026-12-30T06:39:21.847Z",
+    "matched": 22,
+    "received": 22,
+    "ms": 249
+  },
+  {
+    "id": "abacusinsights",
+    "industry": "医药与医疗",
+    "status": 200,
+    "observedAt": "2026-12-30T06:39:22.553Z",
+    "matched": 0,
+    "received": 15,
+    "ms": 243,
+    "reason": "名称或原站链接不匹配"
+  },
+  {
+    "id": "abelsontaylor",
+    "industry": "专业服务",
+    "status": 200,
+    "observedAt": "2026-12-30T06:39:23.246Z",
+    "matched": 14,
+    "received": 14,
+    "ms": 236
+  },
+  {
+    "id": "accenturefederalservices",
+    "industry": "专业服务",
+    "status": 200,
+    "observedAt": "2026-12-30T06:39:23.942Z",
+    "matched": 0,
+    "received": 670,
+    "ms": 493,
+    "reason": "名称或原站链接不匹配"
+  },
+  {
+    "id": "accuweather",
+    "industry": "文娱与传媒",
+    "status": 200,
+    "observedAt": "2026-12-30T06:39:24.898Z",
+    "matched": 20,
+    "received": 20,
+    "ms": 242
+  },
+  {
+    "id": "acuitymd",
+    "industry": "医药与医疗",
+    "status": 200,
+    "observedAt": "2026-12-30T06:39:25.594Z",
+    "matched": 12,
+    "received": 12,
+    "ms": 242
+  },
+  {
+    "id": "ada18",
+    "industry": "人工智能与机器人",
+    "status": 200,
+    "observedAt": "2026-12-30T06:39:26.292Z",
+    "ms": 243,
+    "reason": "无职位"
+  },
+  {
+    "id": "adcouncil",
+    "industry": "公共服务",
+    "status": 200,
+    "observedAt": "2026-12-30T06:39:26.991Z",
+    "matched": 4,
+    "received": 4,
+    "ms": 226
+  },
+  {
+    "id": "addepar1",
+    "industry": "金融",
+    "status": 200,
+    "observedAt": "2026-12-30T06:39:27.671Z",
+    "matched": 102,
+    "received": 102,
+    "ms": 246
+  },
+  {
+    "id": "adelphirealworld",
+    "industry": "医药与医疗",
+    "status": 404,
+    "observedAt": "2026-12-30T06:39:28.374Z",
+    "ms": 235,
+    "reason": "连接或状态异常"
+  },
+  {
+    "id": "adswerveinc",
+    "industry": "文娱与传媒",
+    "status": 200,
+    "observedAt": "2026-12-30T06:39:29.064Z",
+    "matched": 8,
+    "received": 8,
+    "ms": 265
+  },
+  {
+    "id": "advancedspace",
+    "industry": "机械与工业自动化",
+    "status": 200,
+    "observedAt": "2026-12-30T06:39:29.790Z",
+    "matched": 5,
+    "received": 5,
+    "ms": 232
+  },
+  {
+    "id": "advancedtechnologyservices",
+    "industry": "机械与工业自动化",
+    "status": 200,
+    "observedAt": "2026-12-30T06:39:30.472Z",
+    "matched": 113,
+    "received": 113,
+    "ms": 259
+  },
+  {
+    "id": "aevexaerospace",
+    "industry": "机械与工业自动化",
+    "status": 200,
+    "observedAt": "2026-12-30T06:39:31.187Z",
+    "matched": 42,
+    "received": 42,
+    "ms": 236
+  },
+  {
+    "id": "affirm",
+    "industry": "金融",
+    "status": 200,
+    "observedAt": "2026-12-30T06:39:31.889Z",
+    "matched": 199,
+    "received": 199,
+    "ms": 522
+  },
+  {
+    "id": "affirmedrxpbc",
+    "industry": "医药与医疗",
+    "status": 200,
+    "observedAt": "2026-12-30T06:39:32.870Z",
+    "matched": 6,
+    "received": 6,
+    "ms": 330
+  },
+  {
+    "id": "agoda",
+    "industry": "物流与交通",
+    "status": 200,
+    "observedAt": "2026-12-30T06:39:33.664Z",
+    "matched": 286,
+    "received": 286,
+    "ms": 413
+  },
+  {
+    "id": "agwestfarmcredit",
+    "industry": "金融",
+    "status": 200,
+    "observedAt": "2026-12-30T06:39:34.538Z",
+    "matched": 13,
+    "received": 13,
+    "ms": 226
+  },
+  {
+    "id": "aircapture",
+    "industry": "新能源",
+    "status": 200,
+    "observedAt": "2026-12-30T06:39:35.221Z",
+    "matched": 6,
+    "received": 6,
+    "ms": 269
+  },
+  {
+    "id": "airtable",
+    "industry": "互联网与软件",
+    "status": 200,
+    "observedAt": "2026-12-30T06:39:35.954Z",
+    "matched": 10,
+    "received": 10,
+    "ms": 227
+  },
+  {
+    "id": "alamarbiosciences",
+    "industry": "医药与医疗",
+    "status": 200,
+    "observedAt": "2026-12-30T06:39:36.644Z",
+    "matched": 23,
+    "received": 23,
+    "ms": 230
+  },
+  {
+    "id": "alarmcom",
+    "industry": "电子信息",
+    "status": 200,
+    "observedAt": "2026-12-30T06:39:37.334Z",
+    "matched": 93,
+    "received": 93,
+    "ms": 244
+  },
+  {
+    "id": "alku",
+    "industry": "专业服务",
+    "status": 200,
+    "observedAt": "2026-12-30T06:39:38.034Z",
+    "matched": 0,
+    "received": 13,
+    "ms": 252,
+    "reason": "名称或原站链接不匹配"
+  },
+  {
+    "id": "aloyoga",
+    "industry": "消费与零售",
+    "status": 200,
+    "observedAt": "2026-12-30T06:39:38.741Z",
+    "matched": 0,
+    "received": 418,
+    "ms": 316,
+    "reason": "名称或原站链接不匹配"
+  },
+  {
+    "id": "alpaca",
+    "industry": "金融",
+    "status": 200,
+    "observedAt": "2026-12-30T06:39:39.521Z",
+    "matched": 69,
+    "received": 69,
+    "ms": 224
+  },
+  {
+    "id": "alphaawmnaearlycareers",
+    "industry": "金融",
+    "status": 404,
+    "observedAt": "2026-12-30T06:39:40.199Z",
+    "ms": 231,
+    "reason": "连接或状态异常"
+  },
+  {
+    "id": "alphafmcroles",
+    "industry": "专业服务",
+    "status": 200,
+    "observedAt": "2026-12-30T06:39:40.888Z",
+    "matched": 60,
+    "received": 60,
+    "ms": 256
+  },
+  {
+    "id": "alphasense",
+    "industry": "人工智能与机器人",
+    "status": 200,
+    "observedAt": "2026-12-30T06:39:41.598Z",
+    "matched": 155,
+    "received": 155,
+    "ms": 243
+  },
+  {
+    "id": "alphataraxia",
+    "industry": "金融",
+    "status": 200,
+    "observedAt": "2026-12-30T06:39:42.296Z",
+    "matched": 1,
+    "received": 1,
+    "ms": 244
+  },
+  {
+    "id": "altaresourcetechnologiesinc",
+    "industry": "能源与公用事业",
+    "status": 200,
+    "observedAt": "2026-12-30T06:39:42.994Z",
+    "matched": 11,
+    "received": 11,
+    "ms": 249
+  },
+  {
+    "id": "altentechnologyusa",
+    "industry": "专业服务",
+    "status": 200,
+    "observedAt": "2026-12-30T06:39:43.705Z",
+    "matched": 255,
+    "received": 255,
+    "ms": 284
+  },
+  {
+    "id": "amarok",
+    "industry": "专业服务",
+    "status": 200,
+    "observedAt": "2026-12-30T06:39:44.449Z",
+    "matched": 17,
+    "received": 17,
+    "ms": 241
+  },
+  {
+    "id": "americaninstitutesforresearch",
+    "industry": "教育与科研",
+    "status": 200,
+    "observedAt": "2026-12-30T06:39:45.151Z",
+    "matched": 28,
+    "received": 28,
+    "ms": 237
+  },
+  {
+    "id": "amplitude",
+    "industry": "互联网与软件",
+    "status": 404,
+    "observedAt": "2026-12-30T06:39:45.847Z",
+    "ms": 227,
+    "reason": "连接或状态异常"
+  },
+  {
+    "id": "ampsortation",
+    "industry": "人工智能与机器人",
+    "status": 200,
+    "observedAt": "2026-12-30T06:39:46.528Z",
+    "matched": 6,
+    "received": 6,
+    "ms": 236
+  },
+  {
+    "id": "anaplan",
+    "industry": "互联网与软件",
+    "status": 200,
+    "observedAt": "2026-12-30T06:39:47.228Z",
+    "matched": 127,
+    "received": 127,
+    "ms": 249
+  },
+  {
+    "id": "andurilindustries",
+    "industry": "人工智能与机器人",
+    "status": 200,
+    "observedAt": "2026-12-30T06:39:47.930Z",
+    "matched": 0,
+    "received": 2640,
+    "ms": 712,
+    "reason": "名称或原站链接不匹配"
+  },
+  {
+    "id": "anthropic",
+    "industry": "人工智能与机器人",
+    "status": 200,
+    "observedAt": "2026-12-30T06:39:49.105Z",
+    "matched": 735,
+    "received": 735,
+    "ms": 285
+  },
+  {
+    "id": "antora",
+    "industry": "新能源",
+    "status": 200,
+    "observedAt": "2026-12-30T06:39:49.847Z",
+    "matched": 41,
+    "received": 41,
+    "ms": 240
+  },
+  {
+    "id": "aperaaiinc",
+    "industry": "人工智能与机器人",
+    "status": 404,
+    "observedAt": "2026-12-30T06:39:50.551Z",
+    "ms": 227,
+    "reason": "连接或状态异常"
+  },
+  {
+    "id": "aperiatechnologies",
+    "industry": "汽车与零部件",
+    "status": 200,
+    "observedAt": "2026-12-30T06:39:51.231Z",
+    "matched": 9,
+    "received": 9,
+    "ms": 233
+  },
+  {
+    "id": "apexcompanies",
+    "industry": "建筑与地产",
+    "status": 200,
+    "observedAt": "2026-12-30T06:39:51.926Z",
+    "matched": 152,
+    "received": 152,
+    "ms": 294
+  },
+  {
+    "id": "appian",
+    "industry": "互联网与软件",
+    "status": 200,
+    "observedAt": "2026-12-30T06:39:52.671Z",
+    "matched": 157,
+    "received": 157,
+    "ms": 266
+  },
+  {
+    "id": "applovin",
+    "industry": "文娱与传媒",
+    "status": 200,
+    "observedAt": "2026-12-30T06:39:53.394Z",
+    "matched": 0,
+    "received": 33,
+    "ms": 234,
+    "reason": "名称或原站链接不匹配"
+  },
+  {
+    "id": "apptronik",
+    "industry": "人工智能与机器人",
+    "status": 200,
+    "observedAt": "2026-12-30T06:39:54.092Z",
+    "matched": 0,
+    "received": 84,
+    "ms": 246,
+    "reason": "名称或原站链接不匹配"
+  },
+  {
+    "id": "aquaticcapitalmanagement",
+    "industry": "金融",
+    "status": 200,
+    "observedAt": "2026-12-30T06:39:54.795Z",
+    "matched": 5,
+    "received": 5,
+    "ms": 249
+  },
+  {
+    "id": "arcanaanalytics",
+    "industry": "专业服务",
+    "status": 200,
+    "observedAt": "2026-12-30T06:39:55.511Z",
+    "matched": 14,
+    "received": 14,
+    "ms": 240
+  },
+  {
+    "id": "arcboatcompany",
+    "industry": "汽车与零部件",
+    "status": 200,
+    "observedAt": "2026-12-30T06:39:56.212Z",
+    "matched": 39,
+    "received": 39,
+    "ms": 236
+  },
+  {
+    "id": "arcesiumllc",
+    "industry": "金融",
+    "status": 200,
+    "observedAt": "2026-12-30T06:39:56.904Z",
+    "matched": 43,
+    "received": 43,
+    "ms": 242
+  },
+  {
+    "id": "archer56",
+    "industry": "汽车与零部件",
+    "status": 200,
+    "observedAt": "2026-12-30T06:39:57.612Z",
+    "matched": 66,
+    "received": 66,
+    "ms": 261
+  },
+  {
+    "id": "arenaclub",
+    "industry": "消费与零售",
+    "status": 200,
+    "observedAt": "2026-12-30T06:39:58.324Z",
+    "matched": 2,
+    "received": 2,
+    "ms": 238
+  },
+  {
+    "id": "argmax",
+    "industry": "人工智能与机器人",
+    "status": 200,
+    "observedAt": "2026-12-30T06:39:59.018Z",
+    "matched": 3,
+    "received": 3,
+    "ms": 229
+  },
+  {
+    "id": "arizeai",
+    "industry": "人工智能与机器人",
+    "status": 200,
+    "observedAt": "2026-12-30T06:39:59.711Z",
+    "matched": 16,
+    "received": 16,
+    "ms": 232
+  },
+  {
+    "id": "armada",
+    "industry": "专业服务",
+    "status": 200,
+    "observedAt": "2026-12-30T06:40:00.407Z",
+    "matched": 27,
+    "received": 27,
+    "ms": 257
+  },
+  {
+    "id": "artefactlinkedin",
+    "industry": "专业服务",
+    "status": 200,
+    "observedAt": "2026-12-30T06:40:01.129Z",
+    "matched": 106,
+    "received": 106,
+    "ms": 263
+  },
+  {
+    "id": "arvinas",
+    "industry": "医药与医疗",
+    "status": 200,
+    "observedAt": "2026-12-30T06:40:01.849Z",
+    "matched": 5,
+    "received": 5,
+    "ms": 235
+  },
+  {
+    "id": "ashfieldadvisory",
+    "industry": "医药与医疗",
+    "status": 200,
+    "observedAt": "2026-12-30T06:40:02.541Z",
+    "matched": 14,
+    "received": 14,
+    "ms": 237
+  },
+  {
+    "id": "assetliving",
+    "industry": "建筑与地产",
+    "status": 200,
+    "observedAt": "2026-12-30T06:40:03.231Z",
+    "matched": 36,
+    "received": 36,
+    "ms": 239
+  },
+  {
+    "id": "assuredguaranty",
+    "industry": "金融",
+    "status": 200,
+    "observedAt": "2026-12-30T06:40:03.927Z",
+    "matched": 0,
+    "received": 2,
+    "ms": 247,
+    "reason": "名称或原站链接不匹配"
+  },
+  {
+    "id": "assystinc",
+    "industry": "专业服务",
+    "status": 200,
+    "observedAt": "2026-12-30T06:40:04.626Z",
+    "matched": 8,
+    "received": 8,
+    "ms": 233
+  },
+  {
+    "id": "asteralabs",
+    "industry": "半导体",
+    "status": 200,
+    "observedAt": "2026-12-30T06:40:05.322Z",
+    "matched": 179,
+    "received": 179,
+    "ms": 257
+  },
+  {
+    "id": "astranis",
+    "industry": "通信",
+    "status": 200,
+    "observedAt": "2026-12-30T06:40:06.040Z",
+    "matched": 144,
+    "received": 144,
+    "ms": 249
+  },
+  {
+    "id": "athinkingape",
+    "industry": "文娱与传媒",
+    "status": 200,
+    "observedAt": "2026-12-30T06:40:06.753Z",
+    "ms": 227,
+    "reason": "无职位"
+  },
+  {
+    "id": "atomicmachines",
+    "industry": "人工智能与机器人",
+    "status": 200,
+    "observedAt": "2026-12-30T06:40:07.436Z",
+    "matched": 16,
+    "received": 16,
+    "ms": 219
+  },
+  {
+    "id": "attentive",
+    "industry": "互联网与软件",
+    "status": 200,
+    "observedAt": "2026-12-30T06:40:08.113Z",
+    "matched": 35,
+    "received": 35,
+    "ms": 230
+  },
+  {
+    "id": "auctane",
+    "industry": "互联网与软件",
+    "status": 404,
+    "observedAt": "2026-12-30T06:40:08.808Z",
+    "ms": 251,
+    "reason": "连接或状态异常"
+  },
+  {
+    "id": "audaxgroup",
+    "industry": "金融",
+    "status": 200,
+    "observedAt": "2026-12-30T06:40:09.520Z",
+    "matched": 2,
+    "received": 2,
+    "ms": 229
+  },
+  {
+    "id": "authenticbrandsgroup",
+    "industry": "消费与零售",
+    "status": 200,
+    "observedAt": "2026-12-30T06:40:10.203Z",
+    "matched": 43,
+    "received": 43,
+    "ms": 241
+  },
+  {
+    "id": "avepoint",
+    "industry": "互联网与软件",
+    "status": 200,
+    "observedAt": "2026-12-30T06:40:10.901Z",
+    "matched": 0,
+    "received": 278,
+    "ms": 286,
+    "reason": "名称或原站链接不匹配"
+  },
+  {
+    "id": "avidxchangeinc",
+    "industry": "互联网与软件",
+    "status": 200,
+    "observedAt": "2026-12-30T06:40:11.651Z",
+    "matched": 20,
+    "received": 20,
+    "ms": 249
+  },
+  {
+    "id": "avride",
+    "industry": "人工智能与机器人",
+    "status": 200,
+    "observedAt": "2026-12-30T06:40:12.354Z",
+    "matched": 45,
+    "received": 45,
+    "ms": 231
+  },
+  {
+    "id": "awetomaton",
+    "industry": "人工智能与机器人",
+    "status": 200,
+    "observedAt": "2026-12-30T06:40:13.052Z",
+    "matched": 13,
+    "received": 13,
+    "ms": 230
+  },
+  {
+    "id": "axios",
+    "industry": "文娱与传媒",
+    "status": 200,
+    "observedAt": "2026-12-30T06:40:13.747Z",
+    "matched": 44,
+    "received": 44,
+    "ms": 236
+  },
+  {
+    "id": "axle",
+    "industry": "专业服务",
+    "status": 200,
+    "observedAt": "2026-12-30T06:40:14.441Z",
+    "matched": 63,
+    "received": 63,
+    "ms": 225
+  },
+  {
+    "id": "axon",
+    "industry": "电子信息",
+    "status": 200,
+    "observedAt": "2026-12-30T06:40:15.131Z",
+    "matched": 433,
+    "received": 433,
+    "ms": 275
+  },
+  {
+    "id": "axq",
+    "industry": "金融",
+    "status": 200,
+    "observedAt": "2026-12-30T06:40:15.865Z",
+    "matched": 16,
+    "received": 16,
+    "ms": 223
+  },
+  {
+    "id": "axs",
+    "industry": "文娱与传媒",
+    "status": 200,
+    "observedAt": "2026-12-30T06:40:16.540Z",
+    "matched": 20,
+    "received": 20,
+    "ms": 241
+  },
+  {
+    "id": "axsometherapeutics",
+    "industry": "医药与医疗",
+    "status": 200,
+    "observedAt": "2026-12-30T06:40:17.237Z",
+    "matched": 123,
+    "received": 123,
+    "ms": 224
+  },
+  {
+    "id": "axuall",
+    "industry": "医药与医疗",
+    "status": 200,
+    "observedAt": "2026-12-30T06:40:17.917Z",
+    "matched": 1,
+    "received": 1,
+    "ms": 226
+  },
+  {
+    "id": "aypapower",
+    "industry": "新能源",
+    "status": 200,
+    "observedAt": "2026-12-30T06:40:18.610Z",
+    "matched": 16,
+    "received": 16,
+    "ms": 235
+  },
+  {
+    "id": "babelstreet",
+    "industry": "人工智能与机器人",
+    "status": 200,
+    "observedAt": "2026-12-30T06:40:19.302Z",
+    "matched": 8,
+    "received": 8,
+    "ms": 271
+  },
+  {
+    "id": "bamboohr17",
+    "industry": "互联网与软件",
+    "status": 200,
+    "observedAt": "2026-12-30T06:40:20.033Z",
+    "matched": 31,
+    "received": 31,
+    "ms": 221
+  },
+  {
+    "id": "bandwidth",
+    "industry": "通信",
+    "status": 200,
+    "observedAt": "2026-12-30T06:40:20.714Z",
+    "matched": 39,
+    "received": 39,
+    "ms": 243
+  },
+  {
+    "id": "betterhelpcom",
+    "industry": "医药与医疗",
+    "status": 200,
+    "observedAt": "2026-12-30T06:40:21.417Z",
+    "matched": 13,
+    "received": 13,
+    "ms": 247
+  },
+  {
+    "id": "bevicareers",
+    "industry": "消费与零售",
+    "status": 200,
+    "observedAt": "2026-12-30T06:40:22.128Z",
+    "matched": 20,
+    "received": 20,
+    "ms": 236
+  },
+  {
+    "id": "bgeinc",
+    "industry": "建筑与地产",
+    "status": 200,
+    "observedAt": "2026-12-30T06:40:22.819Z",
+    "matched": 103,
+    "received": 103,
+    "ms": 250
+  },
+  {
+    "id": "billiontoone",
+    "industry": "医药与医疗",
+    "status": 200,
+    "observedAt": "2026-12-30T06:40:23.530Z",
+    "matched": 75,
+    "received": 75,
+    "ms": 253
+  },
+  {
+    "id": "birdygrey",
+    "industry": "消费与零售",
+    "status": 200,
+    "observedAt": "2026-12-30T06:40:24.233Z",
+    "matched": 1,
+    "received": 1,
+    "ms": 225
+  },
+  {
+    "id": "blackedgecapital",
+    "industry": "金融",
+    "status": 200,
+    "observedAt": "2026-12-30T06:40:24.913Z",
+    "matched": 2,
+    "received": 2,
+    "ms": 234
+  },
+  {
+    "id": "blacksky",
+    "industry": "电子信息",
+    "status": 200,
+    "observedAt": "2026-12-30T06:40:25.608Z",
+    "matched": 0,
+    "received": 32,
+    "ms": 230,
+    "reason": "名称或原站链接不匹配"
+  },
+  {
+    "id": "blockchain",
+    "industry": "金融",
+    "status": 200,
+    "observedAt": "2026-12-30T06:40:26.296Z",
+    "matched": 47,
+    "received": 47,
+    "ms": 231
+  },
+  {
+    "id": "bloombergdotorg",
+    "industry": "公共服务",
+    "status": 200,
+    "observedAt": "2026-12-30T06:40:26.988Z",
+    "matched": 1,
+    "received": 1,
+    "ms": 231
+  },
+  {
+    "id": "bloomreach",
+    "industry": "互联网与软件",
+    "status": 200,
+    "observedAt": "2026-12-30T06:40:27.677Z",
+    "matched": 51,
+    "received": 51,
+    "ms": 250
+  },
+  {
+    "id": "bluelabsanalyticsinc",
+    "industry": "专业服务",
+    "status": 200,
+    "observedAt": "2026-12-30T06:40:28.392Z",
+    "matched": 5,
+    "received": 5,
+    "ms": 234
+  },
+  {
+    "id": "blueskyinnovators",
+    "industry": "专业服务",
+    "status": 200,
+    "observedAt": "2026-12-30T06:40:29.092Z",
+    "matched": 55,
+    "received": 55,
+    "ms": 234
+  },
+  {
+    "id": "bluestaq",
+    "industry": "专业服务",
+    "status": 200,
+    "observedAt": "2026-12-30T06:40:29.782Z",
+    "matched": 16,
+    "received": 16,
+    "ms": 234
+  },
+  {
+    "id": "botauto",
+    "industry": "人工智能与机器人",
+    "status": 200,
+    "observedAt": "2026-12-30T06:40:30.467Z",
+    "matched": 19,
+    "received": 19,
+    "ms": 222
+  },
+  {
+    "id": "bottomlinetechnologies",
+    "industry": "金融",
+    "status": 200,
+    "observedAt": "2026-12-30T06:40:31.144Z",
+    "matched": 31,
+    "received": 31,
+    "ms": 237
+  },
+  {
+    "id": "boxinc",
+    "industry": "互联网与软件",
+    "status": 200,
+    "observedAt": "2026-12-30T06:40:31.833Z",
+    "matched": 132,
+    "received": 132,
+    "ms": 233
+  },
+  {
+    "id": "bpcs",
+    "industry": "专业服务",
+    "status": 200,
+    "observedAt": "2026-12-30T06:40:32.522Z",
+    "matched": 16,
+    "received": 16,
+    "ms": 280
+  },
+  {
+    "id": "bracebridgecapital",
+    "industry": "金融",
+    "status": 200,
+    "observedAt": "2026-12-30T06:40:33.259Z",
+    "matched": 1,
+    "received": 1,
+    "ms": 230
+  },
+  {
+    "id": "breezeairways",
+    "industry": "物流与交通",
+    "status": 404,
+    "observedAt": "2026-12-30T06:40:33.941Z",
+    "ms": 240,
+    "reason": "连接或状态异常"
+  },
+  {
+    "id": "breezecash",
+    "industry": "金融",
+    "status": 404,
+    "observedAt": "2026-12-30T06:40:34.644Z",
+    "ms": 247,
+    "reason": "连接或状态异常"
+  },
+  {
+    "id": "brightai",
+    "industry": "人工智能与机器人",
+    "status": 200,
+    "observedAt": "2026-12-30T06:40:35.344Z",
+    "matched": 1,
+    "received": 1,
+    "ms": 234
+  },
+  {
+    "id": "bugcrowd",
+    "industry": "互联网与软件",
+    "status": 200,
+    "observedAt": "2026-12-30T06:40:36.044Z",
+    "matched": 0,
+    "received": 10,
+    "ms": 242,
+    "reason": "名称或原站链接不匹配"
+  },
+  {
+    "id": "butternutbox",
+    "industry": "消费与零售",
+    "status": 200,
+    "observedAt": "2026-12-30T06:40:36.742Z",
+    "matched": 45,
+    "received": 45,
+    "ms": 243
+  },
+  {
+    "id": "buyersedgeplatformrecruiting",
+    "industry": "消费与零售",
+    "status": 404,
+    "observedAt": "2026-12-30T06:40:37.450Z",
+    "ms": 228,
+    "reason": "连接或状态异常"
+  },
+  {
+    "id": "cadwell",
+    "industry": "电子信息",
+    "status": 200,
+    "observedAt": "2026-12-30T06:40:38.139Z",
+    "matched": 13,
+    "received": 13,
+    "ms": 229
+  },
+  {
+    "id": "calyxo",
+    "industry": "医药与医疗",
+    "status": 200,
+    "observedAt": "2026-12-30T06:40:38.829Z",
+    "matched": 13,
+    "received": 13,
+    "ms": 269
+  },
+  {
+    "id": "candidly",
+    "industry": "互联网与软件",
+    "status": 200,
+    "observedAt": "2026-12-30T06:40:39.554Z",
+    "matched": 1,
+    "received": 1,
+    "ms": 238
+  },
+  {
+    "id": "canonical",
+    "industry": "互联网与软件",
+    "status": 200,
+    "observedAt": "2026-12-30T06:40:40.256Z",
+    "matched": 319,
+    "received": 319,
+    "ms": 336
+  },
+  {
+    "id": "capco",
+    "industry": "专业服务",
+    "status": 200,
+    "observedAt": "2026-12-30T06:40:41.055Z",
+    "matched": 657,
+    "received": 657,
+    "ms": 298
+  },
+  {
+    "id": "capitalontap",
+    "industry": "金融",
+    "status": 200,
+    "observedAt": "2026-12-30T06:40:41.811Z",
+    "matched": 21,
+    "received": 21,
+    "ms": 236
+  },
+  {
+    "id": "captivation",
+    "industry": "专业服务",
+    "status": 200,
+    "observedAt": "2026-12-30T06:40:42.505Z",
+    "matched": 1,
+    "received": 1,
+    "ms": 239
+  },
+  {
+    "id": "carbonchain",
+    "industry": "化工与材料",
+    "status": 200,
+    "observedAt": "2026-12-30T06:40:43.203Z",
+    "matched": 3,
+    "received": 3,
+    "ms": 234
+  },
+  {
+    "id": "carefeed",
+    "industry": "互联网与软件",
+    "status": 200,
+    "observedAt": "2026-12-30T06:40:43.898Z",
+    "matched": 2,
+    "received": 2,
+    "ms": 233
+  },
+  {
+    "id": "carta",
+    "industry": "互联网与软件",
+    "status": 200,
+    "observedAt": "2026-12-30T06:40:44.586Z",
+    "matched": 60,
+    "received": 60,
+    "ms": 248
+  },
+  {
+    "id": "cartesiansystems",
+    "industry": "金融",
+    "status": 200,
+    "observedAt": "2026-12-30T06:40:45.286Z",
+    "matched": 5,
+    "received": 5,
+    "ms": 246
+  },
+  {
+    "id": "caseguard",
+    "industry": "互联网与软件",
+    "status": 200,
+    "observedAt": "2026-12-30T06:40:45.989Z",
+    "matched": 11,
+    "received": 11,
+    "ms": 228
+  },
+  {
+    "id": "catapultsports",
+    "industry": "电子信息",
+    "status": 200,
+    "observedAt": "2026-12-30T06:40:46.671Z",
+    "matched": 14,
+    "received": 14,
+    "ms": 242
+  },
+  {
+    "id": "celigo",
+    "industry": "互联网与软件",
+    "status": 200,
+    "observedAt": "2026-12-30T06:40:47.370Z",
+    "matched": 13,
+    "received": 13,
+    "ms": 225
+  },
+  {
+    "id": "cellsignalingtechnology79",
+    "industry": "医药与医疗",
+    "status": 200,
+    "observedAt": "2026-12-30T06:40:48.049Z",
+    "matched": 17,
+    "received": 17,
+    "ms": 252
+  },
+  {
+    "id": "celonis",
+    "industry": "互联网与软件",
+    "status": 200,
+    "observedAt": "2026-12-30T06:40:48.760Z",
+    "matched": 247,
+    "received": 247,
+    "ms": 278
+  },
+  {
+    "id": "censys",
+    "industry": "互联网与软件",
+    "status": 200,
+    "observedAt": "2026-12-30T06:40:49.499Z",
+    "matched": 27,
+    "received": 27,
+    "ms": 236
+  },
+  {
+    "id": "centriaautism",
+    "industry": "医药与医疗",
+    "status": 200,
+    "observedAt": "2026-12-30T06:40:50.186Z",
+    "matched": 955,
+    "received": 955,
+    "ms": 285
+  },
+  {
+    "id": "chanzuckerberginitiative",
+    "industry": "教育与科研",
+    "status": 200,
+    "observedAt": "2026-12-30T06:40:50.936Z",
+    "matched": 5,
+    "received": 5,
+    "ms": 232
+  },
+  {
+    "id": "charlesriverassociates",
+    "industry": "专业服务",
+    "status": 200,
+    "observedAt": "2026-12-30T06:40:51.629Z",
+    "matched": 90,
+    "received": 90,
+    "ms": 245
+  },
+  {
+    "id": "charterup",
+    "industry": "物流与交通",
+    "status": 200,
+    "observedAt": "2026-12-30T06:40:52.342Z",
+    "matched": 20,
+    "received": 20,
+    "ms": 238
+  },
+  {
+    "id": "checkr",
+    "industry": "互联网与软件",
+    "status": 200,
+    "observedAt": "2026-12-30T06:40:53.046Z",
+    "matched": 32,
+    "received": 32,
+    "ms": 245
+  },
+  {
+    "id": "chicagotrading",
+    "industry": "金融",
+    "status": 200,
+    "observedAt": "2026-12-30T06:40:53.743Z",
+    "matched": 20,
+    "received": 20,
+    "ms": 238
+  },
+  {
+    "id": "chime",
+    "industry": "金融",
+    "status": 200,
+    "observedAt": "2026-12-30T06:40:54.445Z",
+    "matched": 0,
+    "received": 75,
+    "ms": 279,
+    "reason": "名称或原站链接不匹配"
+  },
+  {
+    "id": "chowbus",
+    "industry": "消费与零售",
+    "status": 200,
+    "observedAt": "2026-12-30T06:40:55.180Z",
+    "matched": 90,
+    "received": 90,
+    "ms": 224
+  },
+  {
+    "id": "civisanalytics",
+    "industry": "互联网与软件",
+    "status": 200,
+    "observedAt": "2026-12-30T06:40:55.863Z",
+    "matched": 3,
+    "received": 3,
+    "ms": 237
+  },
+  {
+    "id": "clarityinnovates",
+    "industry": "人工智能与机器人",
+    "status": 200,
+    "observedAt": "2026-12-30T06:40:56.568Z",
+    "matched": 31,
+    "received": 31,
+    "ms": 245
+  },
+  {
+    "id": "clear",
+    "industry": "电子信息",
+    "status": 200,
+    "observedAt": "2026-12-30T06:40:57.272Z",
+    "matched": 72,
+    "received": 72,
+    "ms": 236
+  },
+  {
+    "id": "clearwayjobs",
+    "industry": "新能源",
+    "status": 200,
+    "observedAt": "2026-12-30T06:40:57.959Z",
+    "matched": 60,
+    "received": 60,
+    "ms": 234
+  },
+  {
+    "id": "clinicalarchitecture",
+    "industry": "医药与医疗",
+    "status": 200,
+    "observedAt": "2026-12-30T06:40:58.656Z",
+    "matched": 3,
+    "received": 3,
+    "ms": 253
+  },
+  {
+    "id": "cloudflare",
+    "industry": "互联网与软件",
+    "status": 200,
+    "observedAt": "2026-12-30T06:40:59.375Z",
+    "matched": 0,
+    "received": 534,
+    "ms": 391,
+    "reason": "名称或原站链接不匹配"
+  },
+  {
+    "id": "cmt",
+    "industry": "专业服务",
+    "status": 200,
+    "observedAt": "2026-12-30T06:41:00.228Z",
+    "matched": 1,
+    "received": 1,
+    "ms": 229
+  },
+  {
+    "id": "cobaltio",
+    "industry": "互联网与软件",
+    "status": 200,
+    "observedAt": "2026-12-30T06:41:00.913Z",
+    "matched": 5,
+    "received": 5,
+    "ms": 259
+  },
+  {
+    "id": "cognitiv",
+    "industry": "人工智能与机器人",
+    "status": 200,
+    "observedAt": "2026-12-30T06:41:01.633Z",
+    "matched": 5,
+    "received": 5,
+    "ms": 220
+  },
+  {
+    "id": "coherehealth",
+    "industry": "医药与医疗",
+    "status": 200,
+    "observedAt": "2026-12-30T06:41:02.315Z",
+    "matched": 59,
+    "received": 59,
+    "ms": 251
+  },
+  {
+    "id": "colabsoftware",
+    "industry": "互联网与软件",
+    "status": 200,
+    "observedAt": "2026-12-30T06:41:03.028Z",
+    "matched": 23,
+    "received": 23,
+    "ms": 228
+  },
+  {
+    "id": "commerceiq",
+    "industry": "互联网与软件",
+    "status": 200,
+    "observedAt": "2026-12-30T06:41:03.709Z",
+    "matched": 14,
+    "received": 14,
+    "ms": 232
+  },
+  {
+    "id": "commvault",
+    "industry": "互联网与软件",
+    "status": 200,
+    "observedAt": "2026-12-30T06:41:04.397Z",
+    "matched": 53,
+    "received": 53,
+    "ms": 249
+  },
+  {
+    "id": "compeerfinancial",
+    "industry": "金融",
+    "status": 200,
+    "observedAt": "2026-12-30T06:41:05.108Z",
+    "matched": 35,
+    "received": 35,
+    "ms": 243
+  },
+  {
+    "id": "comstock",
+    "industry": "建筑与地产",
+    "status": 200,
+    "observedAt": "2026-12-30T06:41:05.808Z",
+    "matched": 63,
+    "received": 63,
+    "ms": 238
+  },
+  {
+    "id": "connectder",
+    "industry": "新能源",
+    "status": 200,
+    "observedAt": "2026-12-30T06:41:06.507Z",
+    "matched": 1,
+    "received": 1,
+    "ms": 220
+  },
+  {
+    "id": "connerstrongbuckelew",
+    "industry": "金融",
+    "status": 200,
+    "observedAt": "2026-12-30T06:41:07.179Z",
+    "matched": 16,
+    "received": 16,
+    "ms": 229
+  },
+  {
+    "id": "constantcontact",
+    "industry": "互联网与软件",
+    "status": 200,
+    "observedAt": "2026-12-30T06:41:07.866Z",
+    "matched": 11,
+    "received": 11,
+    "ms": 234
+  },
+  {
+    "id": "constellationsoftwareinc",
+    "industry": "互联网与软件",
+    "status": 200,
+    "observedAt": "2026-12-30T06:41:08.553Z",
+    "matched": 6,
+    "received": 6,
+    "ms": 232
+  },
+  {
+    "id": "constructionresources",
+    "industry": "消费与零售",
+    "status": 200,
+    "observedAt": "2026-12-30T06:41:09.241Z",
+    "matched": 57,
+    "received": 57,
+    "ms": 226
+  },
+  {
+    "id": "consumerreports",
+    "industry": "文娱与传媒",
+    "status": 200,
+    "observedAt": "2026-12-30T06:41:09.924Z",
+    "matched": 4,
+    "received": 4,
+    "ms": 246
+  },
+  {
+    "id": "convene",
+    "industry": "建筑与地产",
+    "status": 200,
+    "observedAt": "2026-12-30T06:41:10.625Z",
+    "matched": 34,
+    "received": 34,
+    "ms": 225
+  },
+  {
+    "id": "cooksys",
+    "industry": "互联网与软件",
+    "status": 200,
+    "observedAt": "2026-12-30T06:41:11.307Z",
+    "matched": 19,
+    "received": 19,
+    "ms": 233
+  },
+  {
+    "id": "correlationone",
+    "industry": "教育与科研",
+    "status": 200,
+    "observedAt": "2026-12-30T06:41:12.004Z",
+    "matched": 22,
+    "received": 22,
+    "ms": 236
+  },
+  {
+    "id": "cortland",
+    "industry": "建筑与地产",
+    "status": 200,
+    "observedAt": "2026-12-30T06:41:12.697Z",
+    "matched": 80,
+    "received": 80,
+    "ms": 247
+  },
+  {
+    "id": "cottinghambutlerinsuranceservicesinc",
+    "industry": "金融",
+    "status": 200,
+    "observedAt": "2026-12-30T06:41:13.408Z",
+    "matched": 0,
+    "received": 88,
+    "ms": 253,
+    "reason": "名称或原站链接不匹配"
+  },
+  {
+    "id": "coursera",
+    "industry": "教育与科研",
+    "status": 404,
+    "observedAt": "2026-12-30T06:41:14.113Z",
+    "ms": 234,
+    "reason": "连接或状态异常"
+  },
+  {
+    "id": "creditunionofcolorado",
+    "industry": "金融",
+    "status": 200,
+    "observedAt": "2026-12-30T06:41:14.808Z",
+    "matched": 7,
+    "received": 7,
+    "ms": 243
+  },
+  {
+    "id": "cresta",
+    "industry": "人工智能与机器人",
+    "status": 200,
+    "observedAt": "2026-12-30T06:41:15.505Z",
+    "matched": 57,
+    "received": 57,
+    "ms": 246
+  },
+  {
+    "id": "cribl",
+    "industry": "互联网与软件",
+    "status": 404,
+    "observedAt": "2026-12-30T06:41:16.204Z",
+    "ms": 240,
+    "reason": "连接或状态异常"
+  },
+  {
+    "id": "criticalmass",
+    "industry": "专业服务",
+    "status": 200,
+    "observedAt": "2026-12-30T06:41:16.895Z",
+    "matched": 1,
+    "received": 1,
+    "ms": 244
+  },
+  {
+    "id": "crunchyroll",
+    "industry": "文娱与传媒",
+    "status": 200,
+    "observedAt": "2026-12-30T06:41:17.606Z",
+    "matched": 0,
+    "received": 85,
+    "ms": 244,
+    "reason": "名称或原站链接不匹配"
+  },
+  {
+    "id": "css",
+    "industry": "金融",
+    "status": 200,
+    "observedAt": "2026-12-30T06:41:18.306Z",
+    "matched": 25,
+    "received": 25,
+    "ms": 227
+  },
+  {
+    "id": "customcomputerspecialists",
+    "industry": "专业服务",
+    "status": 200,
+    "observedAt": "2026-12-30T06:41:18.998Z",
+    "matched": 19,
+    "received": 19,
+    "ms": 234
+  },
+  {
+    "id": "darkwolfsolutions",
+    "industry": "专业服务",
+    "status": 200,
+    "observedAt": "2026-12-30T06:41:19.689Z",
+    "matched": 27,
+    "received": 27,
+    "ms": 237
+  },
+  {
+    "id": "datasystemsanalystsinc",
+    "industry": "互联网与软件",
+    "status": 200,
+    "observedAt": "2026-12-30T06:41:20.387Z",
+    "matched": 40,
+    "received": 40,
+    "ms": 242
+  },
+  {
+    "id": "dbeconorthamerica",
+    "industry": "专业服务",
+    "status": 200,
+    "observedAt": "2026-12-30T06:41:21.085Z",
+    "matched": 7,
+    "received": 7,
+    "ms": 238
+  },
+  {
+    "id": "ddome",
+    "industry": "专业服务",
+    "status": 200,
+    "observedAt": "2026-12-30T06:41:21.779Z",
+    "matched": 23,
+    "received": 23,
+    "ms": 223
+  },
+  {
+    "id": "debtbook",
+    "industry": "互联网与软件",
+    "status": 404,
+    "observedAt": "2026-12-30T06:41:22.461Z",
+    "ms": 235,
+    "reason": "连接或状态异常"
+  },
+  {
+    "id": "deepmind",
+    "industry": "人工智能与机器人",
+    "status": 404,
+    "observedAt": "2026-12-30T06:41:23.159Z",
+    "ms": 234,
+    "reason": "连接或状态异常"
+  },
+  {
+    "id": "defenseunicorns",
+    "industry": "专业服务",
+    "status": 404,
+    "observedAt": "2026-12-30T06:41:23.850Z",
+    "ms": 225,
+    "reason": "连接或状态异常"
+  },
+  {
+    "id": "designmehair",
+    "industry": "消费与零售",
+    "status": 404,
+    "observedAt": "2026-12-30T06:41:24.532Z",
+    "ms": 233,
+    "reason": "连接或状态异常"
+  },
+  {
+    "id": "detroitlions",
+    "industry": "文娱与传媒",
+    "status": 200,
+    "observedAt": "2026-12-30T06:41:25.217Z",
+    "matched": 6,
+    "received": 6,
+    "ms": 249
+  },
+  {
+    "id": "devrev",
+    "industry": "互联网与软件",
+    "status": 200,
+    "observedAt": "2026-12-30T06:41:25.933Z",
+    "matched": 2,
+    "received": 2,
+    "ms": 245
+  },
+  {
+    "id": "dhpace",
+    "industry": "建筑与地产",
+    "status": 200,
+    "observedAt": "2026-12-30T06:41:26.640Z",
+    "matched": 410,
+    "received": 410,
+    "ms": 273
+  },
+  {
+    "id": "dialpad",
+    "industry": "通信",
+    "status": 200,
+    "observedAt": "2026-12-30T06:41:27.370Z",
+    "matched": 14,
+    "received": 14,
+    "ms": 238
+  },
+  {
+    "id": "didi",
+    "industry": "物流与交通",
+    "status": 200,
+    "observedAt": "2026-12-30T06:41:28.073Z",
+    "matched": 11,
+    "received": 11,
+    "ms": 232
+  },
+  {
+    "id": "diligentcorporation",
+    "industry": "互联网与软件",
+    "status": 200,
+    "observedAt": "2026-12-30T06:41:28.763Z",
+    "matched": 8,
+    "received": 8,
+    "ms": 243
+  },
+  {
+    "id": "diligentrobotics",
+    "industry": "人工智能与机器人",
+    "status": 200,
+    "observedAt": "2026-12-30T06:41:29.464Z",
+    "matched": 2,
+    "received": 2,
+    "ms": 243
+  },
+  {
+    "id": "dlhcorporation",
+    "industry": "专业服务",
+    "status": 200,
+    "observedAt": "2026-12-30T06:41:30.166Z",
+    "matched": 28,
+    "received": 28,
+    "ms": 243
+  },
+  {
+    "id": "docugami",
+    "industry": "互联网与软件",
+    "status": 200,
+    "observedAt": "2026-12-30T06:41:30.866Z",
+    "ms": 256,
+    "reason": "无职位"
+  },
+  {
+    "id": "doordashusa",
+    "industry": "物流与交通",
+    "status": 200,
+    "observedAt": "2026-12-30T06:41:31.575Z",
+    "matched": 395,
+    "received": 395,
+    "ms": 374
+  },
+  {
+    "id": "dorsia",
+    "industry": "消费与零售",
+    "status": 200,
+    "observedAt": "2026-12-30T06:41:32.408Z",
+    "matched": 17,
+    "received": 17,
+    "ms": 244
+  },
+  {
+    "id": "doublegood",
+    "industry": "消费与零售",
+    "status": 200,
+    "observedAt": "2026-12-30T06:41:33.118Z",
+    "matched": 4,
+    "received": 4,
+    "ms": 219
+  },
+  {
+    "id": "doubleverify",
+    "industry": "文娱与传媒",
+    "status": 200,
+    "observedAt": "2026-12-30T06:41:33.795Z",
+    "ms": 255,
+    "reason": "无职位"
+  },
+  {
+    "id": "doximity",
+    "industry": "医药与医疗",
+    "status": 200,
+    "observedAt": "2026-12-30T06:41:34.512Z",
+    "matched": 14,
+    "received": 14,
+    "ms": 232
+  },
+  {
+    "id": "drivewealth",
+    "industry": "金融",
+    "status": 404,
+    "observedAt": "2026-12-30T06:41:35.200Z",
+    "ms": 225,
+    "reason": "连接或状态异常"
+  },
+  {
+    "id": "drweng",
+    "industry": "金融",
+    "status": 200,
+    "observedAt": "2026-12-30T06:41:35.879Z",
+    "matched": 138,
+    "received": 138,
+    "ms": 269
+  },
+  {
+    "id": "duettoresearch",
+    "industry": "物流与交通",
+    "status": 200,
+    "observedAt": "2026-12-30T06:41:36.605Z",
+    "matched": 8,
+    "received": 8,
+    "ms": 249
+  },
+  {
+    "id": "dunnhumby",
+    "industry": "专业服务",
+    "status": 200,
+    "observedAt": "2026-12-30T06:41:37.322Z",
+    "matched": 33,
+    "received": 33,
+    "ms": 244
+  },
+  {
+    "id": "dv01",
+    "industry": "金融",
+    "status": 200,
+    "observedAt": "2026-12-30T06:41:38.019Z",
+    "matched": 7,
+    "received": 7,
+    "ms": 241
+  },
+  {
+    "id": "dvtrading",
+    "industry": "金融",
+    "status": 200,
+    "observedAt": "2026-12-30T06:41:38.723Z",
+    "matched": 57,
+    "received": 57,
+    "ms": 232
+  },
+  {
+    "id": "earnin",
+    "industry": "金融",
+    "status": 200,
+    "observedAt": "2026-12-30T06:41:39.416Z",
+    "matched": 31,
+    "received": 31,
+    "ms": 237
+  },
+  {
+    "id": "echodynecorp",
+    "industry": "电子信息",
+    "status": 200,
+    "observedAt": "2026-12-30T06:41:40.108Z",
+    "matched": 75,
+    "received": 75,
+    "ms": 241
+  },
+  {
+    "id": "edgewoodpartnersinsurancecenter",
+    "industry": "金融",
+    "status": 200,
+    "observedAt": "2026-12-30T06:41:40.807Z",
+    "matched": 26,
+    "received": 26,
+    "ms": 249
+  },
+  {
+    "id": "edmentum",
+    "industry": "教育与科研",
+    "status": 200,
+    "observedAt": "2026-12-30T06:41:41.522Z",
+    "matched": 31,
+    "received": 31,
+    "ms": 224
+  },
+  {
+    "id": "efficientcomputer",
+    "industry": "半导体",
+    "status": 200,
+    "observedAt": "2026-12-30T06:41:42.212Z",
+    "matched": 16,
+    "received": 16,
+    "ms": 233
+  },
+  {
+    "id": "eikontherapeutics",
+    "industry": "医药与医疗",
+    "status": 200,
+    "observedAt": "2026-12-30T06:41:42.905Z",
+    "matched": 16,
+    "received": 16,
+    "ms": 246
+  },
+  {
+    "id": "elevationscreditunion",
+    "industry": "金融",
+    "status": 200,
+    "observedAt": "2026-12-30T06:41:43.608Z",
+    "matched": 20,
+    "received": 20,
+    "ms": 239
+  },
+  {
+    "id": "elwoodtechnologies",
+    "industry": "金融",
+    "status": 200,
+    "observedAt": "2026-12-30T06:41:44.302Z",
+    "matched": 4,
+    "received": 4,
+    "ms": 257
+  },
+  {
+    "id": "energyhub",
+    "industry": "新能源",
+    "status": 200,
+    "observedAt": "2026-12-30T06:41:45.023Z",
+    "matched": 12,
+    "received": 12,
+    "ms": 239
+  },
+  {
+    "id": "energysolutions",
+    "industry": "能源与公用事业",
+    "status": 200,
+    "observedAt": "2026-12-30T06:41:45.723Z",
+    "matched": 7,
+    "received": 7,
+    "ms": 253
+  },
+  {
+    "id": "engineersgate",
+    "industry": "金融",
+    "status": 200,
+    "observedAt": "2026-12-30T06:41:46.434Z",
+    "matched": 8,
+    "received": 8,
+    "ms": 236
+  },
+  {
+    "id": "enigmaio",
+    "industry": "专业服务",
+    "status": 200,
+    "observedAt": "2026-12-30T06:41:47.130Z",
+    "matched": 6,
+    "received": 6,
+    "ms": 246
+  },
+  {
+    "id": "ennoblecare",
+    "industry": "医药与医疗",
+    "status": 200,
+    "observedAt": "2026-12-30T06:41:47.837Z",
+    "matched": 157,
+    "received": 157,
+    "ms": 248
+  },
+  {
+    "id": "enova",
+    "industry": "金融",
+    "status": 200,
+    "observedAt": "2026-12-30T06:41:48.537Z",
+    "matched": 27,
+    "received": 27,
+    "ms": 231
+  },
+  {
+    "id": "ensco",
+    "industry": "机械与工业自动化",
+    "status": 200,
+    "observedAt": "2026-12-30T06:41:49.230Z",
+    "matched": 43,
+    "received": 43,
+    "ms": 253
+  },
+  {
+    "id": "ensemble",
+    "industry": "医药与医疗",
+    "status": 200,
+    "observedAt": "2026-12-30T06:41:49.936Z",
+    "matched": 3,
+    "received": 3,
+    "ms": 230
+  },
+  {
+    "id": "epickids",
+    "industry": "教育与科研",
+    "status": 200,
+    "observedAt": "2026-12-30T06:41:50.624Z",
+    "matched": 7,
+    "received": 7,
+    "ms": 226
+  },
+  {
+    "id": "eudia",
+    "industry": "专业服务",
+    "status": 200,
+    "observedAt": "2026-12-30T06:41:51.306Z",
+    "matched": 13,
+    "received": 13,
+    "ms": 234
+  },
+  {
+    "id": "eulerity",
+    "industry": "专业服务",
+    "status": 200,
+    "observedAt": "2026-12-30T06:41:52.001Z",
+    "matched": 13,
+    "received": 13,
+    "ms": 228
+  },
+  {
+    "id": "everlaw",
+    "industry": "互联网与软件",
+    "status": 200,
+    "observedAt": "2026-12-30T06:41:52.681Z",
+    "matched": 34,
+    "received": 34,
+    "ms": 232
+  },
+  {
+    "id": "evolver",
+    "industry": "专业服务",
+    "status": 200,
+    "observedAt": "2026-12-30T06:41:53.375Z",
+    "matched": 15,
+    "received": 15,
+    "ms": 246
+  },
+  {
+    "id": "excelsportsmanagement",
+    "industry": "文娱与传媒",
+    "status": 200,
+    "observedAt": "2026-12-30T06:41:54.080Z",
+    "matched": 20,
+    "received": 20,
+    "ms": 230
+  },
+  {
+    "id": "exoduspoint",
+    "industry": "金融",
+    "status": 200,
+    "observedAt": "2026-12-30T06:41:54.767Z",
+    "matched": 3,
+    "received": 3,
+    "ms": 240
+  },
+  {
+    "id": "expertnetwork",
+    "industry": "专业服务",
+    "status": 200,
+    "observedAt": "2026-12-30T06:41:55.468Z",
+    "matched": 2,
+    "received": 2,
+    "ms": 239
+  },
+  {
+    "id": "ezcaterinc",
+    "industry": "消费与零售",
+    "status": 200,
+    "observedAt": "2026-12-30T06:41:56.169Z",
+    "ms": 260,
+    "reason": "无职位"
+  },
+  {
+    "id": "faire",
+    "industry": "互联网与软件",
+    "status": 200,
+    "observedAt": "2026-12-30T06:41:56.888Z",
+    "matched": 0,
+    "received": 69,
+    "ms": 256,
+    "reason": "名称或原站链接不匹配"
+  },
+  {
+    "id": "fairlife",
+    "industry": "消费与零售",
+    "status": 200,
+    "observedAt": "2026-12-30T06:41:57.603Z",
+    "matched": 52,
+    "received": 52,
+    "ms": 251
+  },
+  {
+    "id": "fanaticscollectibles",
+    "industry": "消费与零售",
+    "status": 200,
+    "observedAt": "2026-12-30T06:41:58.319Z",
+    "matched": 180,
+    "received": 180,
+    "ms": 257
+  },
+  {
+    "id": "fashionnova",
+    "industry": "消费与零售",
+    "status": 200,
+    "observedAt": "2026-12-30T06:41:59.031Z",
+    "matched": 89,
+    "received": 89,
+    "ms": 266
+  },
+  {
+    "id": "fccincinnati",
+    "industry": "文娱与传媒",
+    "status": 200,
+    "observedAt": "2026-12-30T06:41:59.751Z",
+    "matched": 24,
+    "received": 24,
+    "ms": 242
+  },
+  {
+    "id": "federato",
+    "industry": "金融",
+    "status": 200,
+    "observedAt": "2026-12-30T06:42:00.449Z",
+    "matched": 5,
+    "received": 5,
+    "ms": 237
+  },
+  {
+    "id": "figma",
+    "industry": "互联网与软件",
+    "status": 200,
+    "observedAt": "2026-12-30T06:42:01.148Z",
+    "matched": 0,
+    "received": 152,
+    "ms": 248,
+    "reason": "名称或原站链接不匹配"
+  },
+  {
+    "id": "figure",
+    "industry": "金融",
+    "status": 200,
+    "observedAt": "2026-12-30T06:42:01.860Z",
+    "matched": 27,
+    "received": 27,
+    "ms": 266
+  },
+  {
+    "id": "figureai",
+    "industry": "人工智能与机器人",
+    "status": 200,
+    "observedAt": "2026-12-30T06:42:02.588Z",
+    "matched": 116,
+    "received": 116,
+    "ms": 238
+  },
+  {
+    "id": "financialtechnologypartners",
+    "industry": "金融",
+    "status": 200,
+    "observedAt": "2026-12-30T06:42:03.292Z",
+    "matched": 24,
+    "received": 24,
+    "ms": 233
+  },
+  {
+    "id": "fiveringsllc",
+    "industry": "金融",
+    "status": 200,
+    "observedAt": "2026-12-30T06:42:03.982Z",
+    "matched": 22,
+    "received": 22,
+    "ms": 229
+  },
+  {
+    "id": "flagshippioneeringinc",
+    "industry": "医药与医疗",
+    "status": 200,
+    "observedAt": "2026-12-30T06:42:04.665Z",
+    "matched": 0,
+    "received": 118,
+    "ms": 266,
+    "reason": "名称或原站链接不匹配"
+  },
+  {
+    "id": "flexport",
+    "industry": "物流与交通",
+    "status": 200,
+    "observedAt": "2026-12-30T06:42:05.399Z",
+    "matched": 234,
+    "received": 234,
+    "ms": 259
+  },
+  {
+    "id": "flighthub",
+    "industry": "物流与交通",
+    "status": 200,
+    "observedAt": "2026-12-30T06:42:06.113Z",
+    "matched": 3,
+    "received": 3,
+    "ms": 226
+  },
+  {
+    "id": "flowtraders",
+    "industry": "金融",
+    "status": 200,
+    "observedAt": "2026-12-30T06:42:06.807Z",
+    "matched": 42,
+    "received": 42,
+    "ms": 251
+  },
+  {
+    "id": "focusfinancialpartners",
+    "industry": "金融",
+    "status": 200,
+    "observedAt": "2026-12-30T06:42:07.525Z",
+    "matched": 10,
+    "received": 10,
+    "ms": 252
+  },
+  {
+    "id": "foleyhoag",
+    "industry": "专业服务",
+    "status": 200,
+    "observedAt": "2026-12-30T06:42:08.237Z",
+    "matched": 5,
+    "received": 5,
+    "ms": 236
+  },
+  {
+    "id": "forbes",
+    "industry": "文娱与传媒",
+    "status": 200,
+    "observedAt": "2026-12-30T06:42:08.932Z",
+    "matched": 26,
+    "received": 26,
+    "ms": 233
+  },
+  {
+    "id": "formic",
+    "industry": "人工智能与机器人",
+    "status": 200,
+    "observedAt": "2026-12-30T06:42:09.628Z",
+    "matched": 74,
+    "received": 74,
+    "ms": 250
+  },
+  {
+    "id": "forteracorporation",
+    "industry": "互联网与软件",
+    "status": 200,
+    "observedAt": "2026-12-30T06:42:10.346Z",
+    "matched": 10,
+    "received": 10,
+    "ms": 314
+  },
+  {
+    "id": "forwardnetworks",
+    "industry": "通信",
+    "status": 200,
+    "observedAt": "2026-12-30T06:42:11.127Z",
+    "matched": 27,
+    "received": 27,
+    "ms": 258
+  },
+  {
+    "id": "fosphamarketing",
+    "industry": "专业服务",
+    "status": 200,
+    "observedAt": "2026-12-30T06:42:11.839Z",
+    "matched": 9,
+    "received": 9,
+    "ms": 237
+  },
+  {
+    "id": "fourhands",
+    "industry": "消费与零售",
+    "status": 200,
+    "observedAt": "2026-12-30T06:42:12.544Z",
+    "matched": 21,
+    "received": 21,
+    "ms": 237
+  },
+  {
+    "id": "fourkites",
+    "industry": "互联网与软件",
+    "status": 200,
+    "observedAt": "2026-12-30T06:42:13.236Z",
+    "matched": 13,
+    "received": 13,
+    "ms": 277
+  },
+  {
+    "id": "freedomconsulting",
+    "industry": "专业服务",
+    "status": 200,
+    "observedAt": "2026-12-30T06:42:13.973Z",
+    "matched": 97,
+    "received": 97,
+    "ms": 224
+  },
+  {
+    "id": "freeformfuturecorp",
+    "industry": "机械与工业自动化",
+    "status": 200,
+    "observedAt": "2026-12-30T06:42:14.658Z",
+    "matched": 80,
+    "received": 80,
+    "ms": 256
+  },
+  {
+    "id": "fsastorecom",
+    "industry": "消费与零售",
+    "status": 200,
+    "observedAt": "2026-12-30T06:42:15.376Z",
+    "matched": 0,
+    "received": 3,
+    "ms": 253,
+    "reason": "名称或原站链接不匹配"
+  },
+  {
+    "id": "fschumacherco",
+    "industry": "消费与零售",
+    "status": 200,
+    "observedAt": "2026-12-30T06:42:16.092Z",
+    "matched": 53,
+    "received": 53,
+    "ms": 235
+  },
+  {
+    "id": "gaintheory",
+    "industry": "专业服务",
+    "status": 200,
+    "observedAt": "2026-12-30T06:42:16.786Z",
+    "matched": 3,
+    "received": 3,
+    "ms": 233
+  },
+  {
+    "id": "galaxydigitalservices",
+    "industry": "金融",
+    "status": 200,
+    "observedAt": "2026-12-30T06:42:17.472Z",
+    "matched": 58,
+    "received": 58,
+    "ms": 241
+  },
+  {
+    "id": "gallup",
+    "industry": "专业服务",
+    "status": 200,
+    "observedAt": "2026-12-30T06:42:18.177Z",
+    "matched": 29,
+    "received": 29,
+    "ms": 252
+  },
+  {
+    "id": "gametimeunited",
+    "industry": "文娱与传媒",
+    "status": 200,
+    "observedAt": "2026-12-30T06:42:18.896Z",
+    "matched": 1,
+    "received": 1,
+    "ms": 268
+  },
+  {
+    "id": "garnerhealth",
+    "industry": "医药与医疗",
+    "status": 200,
+    "observedAt": "2026-12-30T06:42:19.624Z",
+    "matched": 45,
+    "received": 45,
+    "ms": 327
+  },
+  {
+    "id": "gcmgrosvenor",
+    "industry": "金融",
+    "status": 200,
+    "observedAt": "2026-12-30T06:42:20.406Z",
+    "matched": 6,
+    "received": 6,
+    "ms": 244
+  },
+  {
+    "id": "gelbergroup",
+    "industry": "金融",
+    "status": 200,
+    "observedAt": "2026-12-30T06:42:21.104Z",
+    "matched": 14,
+    "received": 14,
+    "ms": 235
+  },
+  {
+    "id": "generalatlantic",
+    "industry": "金融",
+    "status": 200,
+    "observedAt": "2026-12-30T06:42:21.799Z",
+    "matched": 13,
+    "received": 13,
+    "ms": 263
+  },
+  {
+    "id": "generalmatter",
+    "industry": "新能源",
+    "status": 200,
+    "observedAt": "2026-12-30T06:42:22.531Z",
+    "matched": 149,
+    "received": 149,
+    "ms": 250
+  },
+  {
+    "id": "genevatrading",
+    "industry": "金融",
+    "status": 200,
+    "observedAt": "2026-12-30T06:42:23.238Z",
+    "matched": 8,
+    "received": 8,
+    "ms": 243
+  },
+  {
+    "id": "genscript",
+    "industry": "医药与医疗",
+    "status": 200,
+    "observedAt": "2026-12-30T06:42:23.948Z",
+    "matched": 0,
+    "received": 78,
+    "ms": 238,
+    "reason": "名称或原站链接不匹配"
+  },
+  {
+    "id": "geotab",
+    "industry": "电子信息",
+    "status": 200,
+    "observedAt": "2026-12-30T06:42:24.654Z",
+    "matched": 64,
+    "received": 64,
+    "ms": 275
+  },
+  {
+    "id": "getbuilt",
+    "industry": "互联网与软件",
+    "status": 200,
+    "observedAt": "2026-12-30T06:42:25.389Z",
+    "matched": 20,
+    "received": 20,
+    "ms": 236
+  },
+  {
+    "id": "gingerlabsinc",
+    "industry": "互联网与软件",
+    "status": 200,
+    "observedAt": "2026-12-30T06:42:26.087Z",
+    "matched": 2,
+    "received": 2,
+    "ms": 243
+  },
+  {
+    "id": "ginkgobioworks",
+    "industry": "医药与医疗",
+    "status": 200,
+    "observedAt": "2026-12-30T06:42:26.785Z",
+    "matched": 16,
+    "received": 16,
+    "ms": 307
+  },
+  {
+    "id": "gitlab",
+    "industry": "互联网与软件",
+    "status": 200,
+    "observedAt": "2026-12-30T06:42:27.554Z",
+    "matched": 244,
+    "received": 244,
+    "ms": 265
+  },
+  {
+    "id": "gleanwork",
+    "industry": "人工智能与机器人",
+    "status": 200,
+    "observedAt": "2026-12-30T06:42:28.283Z",
+    "matched": 112,
+    "received": 112,
+    "ms": 254
+  },
+  {
+    "id": "globalizationpartners",
+    "industry": "互联网与软件",
+    "status": 200,
+    "observedAt": "2026-12-30T06:42:29.001Z",
+    "matched": 34,
+    "received": 34,
+    "ms": 246
+  },
+  {
+    "id": "glossgenius",
+    "industry": "互联网与软件",
+    "status": 404,
+    "observedAt": "2026-12-30T06:42:29.703Z",
+    "ms": 225,
+    "reason": "连接或状态异常"
+  },
+  {
+    "id": "glydways",
+    "industry": "汽车与零部件",
+    "status": 200,
+    "observedAt": "2026-12-30T06:42:30.384Z",
+    "matched": 13,
+    "received": 13,
+    "ms": 236
+  },
+  {
+    "id": "gofundme",
+    "industry": "金融",
+    "status": 200,
+    "observedAt": "2026-12-30T06:42:31.084Z",
+    "matched": 31,
+    "received": 31,
+    "ms": 243
+  },
+  {
+    "id": "goldenpetbrands",
+    "industry": "消费与零售",
+    "status": 404,
+    "observedAt": "2026-12-30T06:42:31.795Z",
+    "ms": 232,
+    "reason": "连接或状态异常"
+  },
+  {
+    "id": "goodwaygroup",
+    "industry": "文娱与传媒",
+    "status": 200,
+    "observedAt": "2026-12-30T06:42:32.487Z",
+    "matched": 5,
+    "received": 5,
+    "ms": 231
+  },
+  {
+    "id": "goremutualinsurance",
+    "industry": "金融",
+    "status": 200,
+    "observedAt": "2026-12-30T06:42:33.183Z",
+    "matched": 13,
+    "received": 13,
+    "ms": 240
+  },
+  {
+    "id": "gotion",
+    "industry": "新能源",
+    "status": 200,
+    "observedAt": "2026-12-30T06:42:33.881Z",
+    "matched": 133,
+    "received": 133,
+    "ms": 249
+  },
+  {
+    "id": "gradial",
+    "industry": "人工智能与机器人",
+    "status": 200,
+    "observedAt": "2026-12-30T06:42:34.583Z",
+    "matched": 25,
+    "received": 25,
+    "ms": 228
+  },
+  {
+    "id": "grafanalabs",
+    "industry": "互联网与软件",
+    "status": 200,
+    "observedAt": "2026-12-30T06:42:35.277Z",
+    "matched": 92,
+    "received": 92,
+    "ms": 243
+  },
+  {
+    "id": "graphcore",
+    "industry": "半导体",
+    "status": 200,
+    "observedAt": "2026-12-30T06:42:35.983Z",
+    "matched": 135,
+    "received": 135,
+    "ms": 250
+  },
+  {
+    "id": "grassrootsanalytics",
+    "industry": "公共服务",
+    "status": 200,
+    "observedAt": "2026-12-30T06:42:36.686Z",
+    "matched": 3,
+    "received": 3,
+    "ms": 246
+  },
+  {
+    "id": "greenhouse",
+    "industry": "互联网与软件",
+    "status": 200,
+    "observedAt": "2026-12-30T06:42:37.396Z",
+    "matched": 23,
+    "received": 23,
+    "ms": 233
+  },
+  {
+    "id": "greenworkssunriseglobalmarketing",
+    "industry": "机械与工业自动化",
+    "status": 200,
+    "observedAt": "2026-12-30T06:42:38.094Z",
+    "matched": 22,
+    "received": 22,
+    "ms": 243
+  },
+  {
+    "id": "growthloop",
+    "industry": "互联网与软件",
+    "status": 200,
+    "observedAt": "2026-12-30T06:42:38.804Z",
+    "matched": 5,
+    "received": 5,
+    "ms": 222
+  },
+  {
+    "id": "grvty",
+    "industry": "专业服务",
+    "status": 200,
+    "observedAt": "2026-12-30T06:42:39.479Z",
+    "matched": 221,
+    "received": 221,
+    "ms": 259
+  },
+  {
+    "id": "gsdm",
+    "industry": "文娱与传媒",
+    "status": 200,
+    "observedAt": "2026-12-30T06:42:40.196Z",
+    "ms": 234,
+    "reason": "无职位"
+  },
+  {
+    "id": "guidepoint",
+    "industry": "专业服务",
+    "status": 200,
+    "observedAt": "2026-12-30T06:42:40.895Z",
+    "matched": 108,
+    "received": 108,
+    "ms": 290
+  },
+  {
+    "id": "guidepointsecurity",
+    "industry": "互联网与软件",
+    "status": 200,
+    "observedAt": "2026-12-30T06:42:41.651Z",
+    "matched": 0,
+    "received": 94,
+    "ms": 258,
+    "reason": "名称或原站链接不匹配"
+  },
+  {
+    "id": "gusto",
+    "industry": "互联网与软件",
+    "status": 200,
+    "observedAt": "2026-12-30T06:42:42.375Z",
+    "matched": 86,
+    "received": 86,
+    "ms": 241
+  },
+  {
+    "id": "haizelabs",
+    "industry": "人工智能与机器人",
+    "status": 200,
+    "observedAt": "2026-12-30T06:42:43.069Z",
+    "ms": 233,
+    "reason": "无职位"
+  },
+  {
+    "id": "hankooktireamericacorp",
+    "industry": "汽车与零部件",
+    "status": 404,
+    "observedAt": "2026-12-30T06:42:43.769Z",
+    "ms": 244,
+    "reason": "连接或状态异常"
+  },
+  {
+    "id": "harbingermotors",
+    "industry": "汽车与零部件",
+    "status": 200,
+    "observedAt": "2026-12-30T06:42:44.477Z",
+    "matched": 76,
+    "received": 76,
+    "ms": 239
+  },
+  {
+    "id": "harborglobal",
+    "industry": "专业服务",
+    "status": 200,
+    "observedAt": "2026-12-30T06:42:45.179Z",
+    "matched": 37,
+    "received": 37,
+    "ms": 228
+  },
+  {
+    "id": "hasbro",
+    "industry": "消费与零售",
+    "status": 200,
+    "observedAt": "2026-12-30T06:42:45.861Z",
+    "matched": 87,
+    "received": 87,
+    "ms": 268
+  },
+  {
+    "id": "headlandstechnologiesllc",
+    "industry": "金融",
+    "status": 200,
+    "observedAt": "2026-12-30T06:42:46.586Z",
+    "matched": 8,
+    "received": 8,
+    "ms": 224
+  },
+  {
+    "id": "heartflowinc",
+    "industry": "医药与医疗",
+    "status": 200,
+    "observedAt": "2026-12-30T06:42:47.272Z",
+    "matched": 48,
+    "received": 48,
+    "ms": 229
+  },
+  {
+    "id": "hellbenderinc",
+    "industry": "电子信息",
+    "status": 200,
+    "observedAt": "2026-12-30T06:42:47.962Z",
+    "ms": 229,
+    "reason": "无职位"
+  },
+  {
+    "id": "heraldapi",
+    "industry": "金融",
+    "status": 200,
+    "observedAt": "2026-12-30T06:42:48.657Z",
+    "matched": 5,
+    "received": 5,
+    "ms": 230
+  },
+  {
+    "id": "heygen",
+    "industry": "人工智能与机器人",
+    "status": 200,
+    "observedAt": "2026-12-30T06:42:49.352Z",
+    "matched": 22,
+    "received": 22,
+    "ms": 228
+  },
+  {
+    "id": "hiddenlayer",
+    "industry": "互联网与软件",
+    "status": 200,
+    "observedAt": "2026-12-30T06:42:50.038Z",
+    "matched": 20,
+    "received": 20,
+    "ms": 269
+  },
+  {
+    "id": "higherlogic",
+    "industry": "互联网与软件",
+    "status": 200,
+    "observedAt": "2026-12-30T06:42:50.774Z",
+    "matched": 4,
+    "received": 4,
+    "ms": 234
+  },
+  {
+    "id": "hivefinancialsystems",
+    "industry": "金融",
+    "status": 200,
+    "observedAt": "2026-12-30T06:42:51.471Z",
+    "matched": 7,
+    "received": 7,
+    "ms": 225
+  },
+  {
+    "id": "homesolutions",
+    "industry": "消费与零售",
+    "status": 200,
+    "observedAt": "2026-12-30T06:42:52.155Z",
+    "matched": 9,
+    "received": 9,
+    "ms": 228
+  },
+  {
+    "id": "honehealth",
+    "industry": "医药与医疗",
+    "status": 200,
+    "observedAt": "2026-12-30T06:42:52.847Z",
+    "matched": 8,
+    "received": 8,
+    "ms": 237
+  },
+  {
+    "id": "horacemannservicecorporation",
+    "industry": "金融",
+    "status": 200,
+    "observedAt": "2026-12-30T06:42:53.536Z",
+    "matched": 17,
+    "received": 17,
+    "ms": 241
+  },
+  {
+    "id": "horizonindustrieslimited",
+    "industry": "专业服务",
+    "status": 200,
+    "observedAt": "2026-12-30T06:42:54.234Z",
+    "matched": 31,
+    "received": 31,
+    "ms": 234
+  },
+  {
+    "id": "horizonsurgicalsystems",
+    "industry": "医药与医疗",
+    "status": 200,
+    "observedAt": "2026-12-30T06:42:54.923Z",
+    "matched": 4,
+    "received": 4,
+    "ms": 323
+  },
+  {
+    "id": "hudl",
+    "industry": "文娱与传媒",
+    "status": 200,
+    "observedAt": "2026-12-30T06:42:55.705Z",
+    "matched": 56,
+    "received": 56,
+    "ms": 246
+  },
+  {
+    "id": "humansignal",
+    "industry": "人工智能与机器人",
+    "status": 200,
+    "observedAt": "2026-12-30T06:42:56.408Z",
+    "matched": 8,
+    "received": 8,
+    "ms": 220
+  },
+  {
+    "id": "icapitalnetwork",
+    "industry": "金融",
+    "status": 200,
+    "observedAt": "2026-12-30T06:42:57.081Z",
+    "matched": 211,
+    "received": 211,
+    "ms": 253
+  },
+  {
+    "id": "idmeuniversityrecruiting",
+    "industry": "互联网与软件",
+    "status": 200,
+    "observedAt": "2026-12-30T06:42:57.802Z",
+    "matched": 6,
+    "received": 6,
+    "ms": 244
+  },
+  {
+    "id": "ieqcapital",
+    "industry": "金融",
+    "status": 200,
+    "observedAt": "2026-12-30T06:42:58.502Z",
+    "matched": 35,
+    "received": 35,
+    "ms": 249
+  },
+  {
+    "id": "immersive",
+    "industry": "互联网与软件",
+    "status": 200,
+    "observedAt": "2026-12-30T06:42:59.210Z",
+    "matched": 12,
+    "received": 12,
+    "ms": 262
+  },
+  {
+    "id": "impact",
+    "industry": "文娱与传媒",
+    "status": 200,
+    "observedAt": "2026-12-30T06:42:59.936Z",
+    "matched": 48,
+    "received": 48,
+    "ms": 253
+  },
+  {
+    "id": "impinjexternal",
+    "industry": "半导体",
+    "status": 200,
+    "observedAt": "2026-12-30T06:43:00.652Z",
+    "matched": 14,
+    "received": 14,
+    "ms": 254
+  },
+  {
+    "id": "impiricus",
+    "industry": "医药与医疗",
+    "status": 200,
+    "observedAt": "2026-12-30T06:43:01.369Z",
+    "matched": 15,
+    "received": 15,
+    "ms": 233
+  },
+  {
+    "id": "incidentiq",
+    "industry": "互联网与软件",
+    "status": 200,
+    "observedAt": "2026-12-30T06:43:02.068Z",
+    "matched": 2,
+    "received": 2,
+    "ms": 228
+  },
+  {
+    "id": "industrialelectricmanufacturing",
+    "industry": "电子信息",
+    "status": 200,
+    "observedAt": "2026-12-30T06:43:02.748Z",
+    "matched": 0,
+    "received": 139,
+    "ms": 259,
+    "reason": "名称或原站链接不匹配"
+  },
+  {
+    "id": "inflectionai",
+    "industry": "互联网与软件",
+    "status": 200,
+    "observedAt": "2026-12-30T06:43:03.466Z",
+    "matched": 0,
+    "received": 4,
+    "ms": 259,
+    "reason": "名称或原站链接不匹配"
+  },
+  {
+    "id": "inizio",
+    "industry": "专业服务",
+    "status": 200,
+    "observedAt": "2026-12-30T06:43:04.184Z",
+    "matched": 13,
+    "received": 13,
+    "ms": 240
+  },
+  {
+    "id": "innodatainc",
+    "industry": "专业服务",
+    "status": 200,
+    "observedAt": "2026-12-30T06:43:04.885Z",
+    "matched": 124,
+    "received": 124,
+    "ms": 264
+  },
+  {
+    "id": "inspiremedicalsystemsinc",
+    "industry": "医药与医疗",
+    "status": 200,
+    "observedAt": "2026-12-30T06:43:05.616Z",
+    "matched": 50,
+    "received": 50,
+    "ms": 242
+  },
+  {
+    "id": "instabase",
+    "industry": "互联网与软件",
+    "status": 404,
+    "observedAt": "2026-12-30T06:43:06.317Z",
+    "ms": 236,
+    "reason": "连接或状态异常"
+  },
+  {
+    "id": "instalilyai",
+    "industry": "人工智能与机器人",
+    "status": 200,
+    "observedAt": "2026-12-30T06:43:07.009Z",
+    "matched": 21,
+    "received": 21,
+    "ms": 280
+  },
+  {
+    "id": "instawork",
+    "industry": "互联网与软件",
+    "status": 200,
+    "observedAt": "2026-12-30T06:43:07.747Z",
+    "matched": 51,
+    "received": 51,
+    "ms": 237
+  },
+  {
+    "id": "instead",
+    "industry": "金融",
+    "status": 200,
+    "observedAt": "2026-12-30T06:43:08.450Z",
+    "matched": 15,
+    "received": 15,
+    "ms": 232
+  },
+  {
+    "id": "insurify",
+    "industry": "金融",
+    "status": 200,
+    "observedAt": "2026-12-30T06:43:09.143Z",
+    "matched": 16,
+    "received": 16,
+    "ms": 247
+  },
+  {
+    "id": "integra",
+    "industry": "专业服务",
+    "status": 200,
+    "observedAt": "2026-12-30T06:43:09.849Z",
+    "matched": 11,
+    "received": 11,
+    "ms": 233
+  },
+  {
+    "id": "intersystems",
+    "industry": "互联网与软件",
+    "status": 200,
+    "observedAt": "2026-12-30T06:43:10.534Z",
+    "matched": 69,
+    "received": 69,
+    "ms": 266
+  },
+  {
+    "id": "interwellhealth",
+    "industry": "医药与医疗",
+    "status": 404,
+    "observedAt": "2026-12-30T06:43:11.262Z",
+    "ms": 257,
+    "reason": "连接或状态异常"
+  },
+  {
+    "id": "interworks",
+    "industry": "专业服务",
+    "status": 200,
+    "observedAt": "2026-12-30T06:43:11.975Z",
+    "matched": 8,
+    "received": 8,
+    "ms": 230
+  },
+  {
+    "id": "intrinsicrobotics",
+    "industry": "人工智能与机器人",
+    "status": 200,
+    "observedAt": "2026-12-30T06:43:12.669Z",
+    "matched": 0,
+    "received": 7,
+    "ms": 241,
+    "reason": "名称或原站链接不匹配"
+  },
+  {
+    "id": "inversionspace",
+    "industry": "机械与工业自动化",
+    "status": 200,
+    "observedAt": "2026-12-30T06:43:13.366Z",
+    "matched": 49,
+    "received": 49,
+    "ms": 242
+  },
+  {
+    "id": "ionq",
+    "industry": "电子信息",
+    "status": 200,
+    "observedAt": "2026-12-30T06:43:14.073Z",
+    "matched": 0,
+    "received": 117,
+    "ms": 310,
+    "reason": "名称或原站链接不匹配"
+  },
+  {
+    "id": "iovancebiotherapeutics",
+    "industry": "医药与医疗",
+    "status": 200,
+    "observedAt": "2026-12-30T06:43:14.843Z",
+    "matched": 29,
+    "received": 29,
+    "ms": 243
+  },
+  {
+    "id": "ispottv",
+    "industry": "文娱与传媒",
+    "status": 200,
+    "observedAt": "2026-12-30T06:43:15.541Z",
+    "matched": 11,
+    "received": 11,
+    "ms": 235
+  },
+  {
+    "id": "itslogisticsllc",
+    "industry": "物流与交通",
+    "status": 200,
+    "observedAt": "2026-12-30T06:43:16.228Z",
+    "matched": 38,
+    "received": 38,
+    "ms": 286
+  },
+  {
+    "id": "ivalua",
+    "industry": "互联网与软件",
+    "status": 200,
+    "observedAt": "2026-12-30T06:43:16.978Z",
+    "matched": 0,
+    "received": 28,
+    "ms": 237,
+    "reason": "名称或原站链接不匹配"
+  },
+  {
+    "id": "ivxhealth",
+    "industry": "医药与医疗",
+    "status": 200,
+    "observedAt": "2026-12-30T06:43:17.676Z",
+    "matched": 61,
+    "received": 61,
+    "ms": 280
+  },
+  {
+    "id": "janestreet",
+    "industry": "金融",
+    "status": 200,
+    "observedAt": "2026-12-30T06:43:18.419Z",
+    "matched": 0,
+    "received": 212,
+    "ms": 275,
+    "reason": "名称或原站链接不匹配"
+  },
+  {
+    "id": "jencapinc",
+    "industry": "金融",
+    "status": 200,
+    "observedAt": "2026-12-30T06:43:19.153Z",
+    "matched": 5,
+    "received": 5,
+    "ms": 240
+  },
+  {
+    "id": "jobsatphamily",
+    "industry": "医药与医疗",
+    "status": 200,
+    "observedAt": "2026-12-30T06:43:19.858Z",
+    "matched": 25,
+    "received": 25,
+    "ms": 310
+  },
+  {
+    "id": "jobsmckinneycom",
+    "industry": "专业服务",
+    "status": 200,
+    "observedAt": "2026-12-30T06:43:20.626Z",
+    "matched": 10,
+    "received": 10,
+    "ms": 263
+  },
+  {
+    "id": "sunwodacampus",
+    "industry": "新能源",
+    "status": 200,
+    "observedAt": "2026-12-30T06:40:21.975Z",
+    "reason": "站点标题或 PortalId 未同时通过"
+  },
+  {
+    "id": "telink",
+    "industry": "半导体",
+    "status": 200,
+    "observedAt": "2026-12-30T06:40:35.862Z",
+    "reason": "站点标题或 PortalId 未同时通过"
+  },
+  {
+    "id": "medcaptain",
+    "industry": "医药与医疗",
+    "status": 200,
+    "observedAt": "2026-12-30T06:40:37.072Z",
+    "reason": "站点标题或 PortalId 未同时通过"
+  },
+  {
+    "id": "leapmotor",
+    "industry": "汽车与零部件",
+    "status": 200,
+    "observedAt": "2026-12-30T06:40:38.173Z",
+    "reason": "站点标题或 PortalId 未同时通过"
+  },
+  {
+    "id": "chery",
+    "industry": "汽车与零部件",
+    "status": 200,
+    "observedAt": "2026-12-30T06:40:40.323Z",
+    "reason": "站点标题或 PortalId 未同时通过"
+  }
+]
