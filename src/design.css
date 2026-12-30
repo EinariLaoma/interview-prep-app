@@ -72,8 +72,8 @@ a,.text,summary {color:var(--accent)}
 .heroText {padding:32px calc(28% + 8px) 68px calc(var(--pad) + 4px)}
 .date {font-weight:500;letter-spacing:.04em;margin-bottom:4px}
 .editGoal {color:var(--accent);font-size:.9375rem;text-align:left;white-space:pre-wrap;font-weight:500}
-nav,.banner,.toast {position:fixed;z-index:5;background:color-mix(in srgb,var(--paper) 87%,transparent);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);border:1px solid var(--hair);box-shadow:0 8px 30px #1c39301a}
-nav {inset:auto 16px calc(12px + var(--bottom));margin:auto;display:flex;max-width:520px;border-radius:32px;padding:6px}
+nav,.banner,.toast {position:fixed;z-index:5;background:var(--paper);border:1px solid var(--hair);box-shadow:0 8px 30px #1c39301a}
+nav {display:flex;margin:auto}
 nav a {display:flex;flex:1;align-items:center;flex-direction:column;gap:3px;min-height:56px;border-radius:26px;font-size:.6875rem;line-height:1.45;font-weight:500;color:var(--muted)}
 nav a svg {width:22px;height:22px}
 nav a[aria-current] {background:var(--soft);color:var(--accent)}
@@ -129,23 +129,33 @@ dialog {position:fixed;inset:0;margin:auto auto 0;max-height:calc(100dvh - var(-
 .panelLayer dialog {position:absolute;outline:none;overflow:auto}
 .panelLayer .sheet>header {border-bottom:1px solid var(--hair)}
 .toast {z-index:12;pointer-events:none}
+html,body,main,dialog {touch-action:pan-x pan-y}
+body :is(input:not([type=checkbox]),textarea,select) {font-size:max(16px,1rem)}
+.fontControl {margin-top:18px;padding-top:10px;border-top:1px solid var(--hair)}
+.fontControl>div {display:flex;align-items:center;gap:14px;margin:6px 0 10px}
+.fontControl input[type=range] {flex:1;padding:0;margin:0;border:none;background:none;touch-action:pan-y}
+.fontControl .circle {font-size:16px}
+.fontControl .text:disabled {opacity:.7}
 /* 独立滚动区域，不让文字进入系统状态栏或底部导航下方。 */
 @media (max-width:959px) {
- :root {--rail:calc(56px + max(8px,var(--bottom) - 16px));--start:calc(var(--offset,0px) + var(--top))}
+ :root {--rail:calc(58px + max(4px,var(--bottom) - 22px));--start:calc(var(--offset,0px) + var(--top));--end:calc(var(--keyboard,0px) + var(--rail))}
  html,body {height:100%;overflow:hidden;overscroll-behavior:none;background:var(--bg)}
- #root {position:fixed;inset:var(--offset,0px) 0 auto;height:var(--screen,100dvh);background:var(--bg);padding-top:var(--top)}
- main,main.home {height:calc(100% - var(--rail));overflow:auto;overscroll-behavior:contain;align-content:start;grid-auto-rows:max-content;padding-bottom:20px}
+ #root {background:var(--bg)}
+ main,main.home {position:fixed;inset:var(--start) env(safe-area-inset-right) var(--end) env(safe-area-inset-left);overflow:auto;overscroll-behavior:contain;align-content:start;grid-auto-rows:max-content;padding-bottom:20px}
  main {padding-top:18px}
  main.home {padding-top:0}
- nav {position:absolute;inset:auto 0 0;width:100%;max-width:none;height:var(--rail);border-radius:0;padding:3px max(8px,env(safe-area-inset-right)) 0 max(8px,env(safe-area-inset-left));align-items:flex-start;background:var(--paper);backdrop-filter:none;-webkit-backdrop-filter:none;border:0;border-top:1px solid var(--hair);box-shadow:none;z-index:10}
- nav a {min-height:50px;gap:1px;border-radius:18px;font-size:.75rem}
- nav a[aria-current] {background:none;font-weight:650}
- nav a[aria-current] svg {fill:var(--soft)}
- .panelLayer {inset:var(--start) env(safe-area-inset-right) auto env(safe-area-inset-left);height:calc(var(--screen,100dvh) - var(--top) - var(--rail));background:var(--paper)}
+ nav {--l:max(5px,env(safe-area-inset-left));--r:max(5px,env(safe-area-inset-right));inset:auto 0 var(--keyboard,0px);height:var(--rail);display:grid;grid-template-columns:repeat(5,1fr);padding:4px var(--r) 0 var(--l);align-items:start;border:0;border-top:1px solid var(--hair);box-shadow:none;z-index:10;background:linear-gradient(var(--paper),var(--wash))}
+ /* 玻璃色块单独滑动，文字与图标始终由浏览器在原位置绘制。 */
+ nav::before {content:"";position:absolute;left:var(--l);top:4px;width:calc((100% - var(--l) - var(--r))/5);height:50px;border-radius:26px;transform:translateX(calc(var(--tab)*100%));background:linear-gradient(155deg,#39857d,#195b58);box-shadow:inset 0 1px 2px #ffffff8f,inset 0 -1px 2px #1239314d,0 2px 5px #195b5826;pointer-events:none}
+ [data-theme=dark] nav::before {background:linear-gradient(155deg,#b0eddb,#70c5b6)}
+ nav a {position:relative;min-height:50px;gap:1px;border-radius:26px;font-size:.75rem;line-height:1.2}
+ nav a[aria-current] {background:none;color:var(--on);font-weight:700}
+ nav a[aria-current] svg {fill:currentColor;fill-opacity:.16;stroke-width:2.4}
+ .panelLayer {inset:var(--start) env(safe-area-inset-right) var(--end) env(safe-area-inset-left);background:var(--paper)}
  .panelLayer dialog {margin:0;max-width:none;max-height:none;height:100%;border-radius:0;scroll-padding-top:78px}
  .sheet {max-width:780px;margin:auto;padding-bottom:20px}
  .sheet>header {padding-block:10px}
- .banner {bottom:calc(var(--rail) + 6px)}
+ .banner {bottom:calc(var(--end) + 6px)}
  .toast {top:calc(var(--start) + 8px)}
 }
 html:has(dialog[open]) {overflow:hidden}
@@ -202,9 +212,7 @@ html:has(dialog[open]) {overflow:hidden}
  .stat strong {line-height:60px}
 }
 @media (prefers-reduced-motion:no-preference) {
- dialog[open] {animation:rise .3s var(--ease)}
- main>.card,main>.dash {animation:rise .22s var(--ease)}
- @keyframes rise {from {opacity:0;transform:translateY(10px)}}
+ nav::before {transition:transform .32s var(--ease)}
 }
 @media (prefers-reduced-motion:reduce) {
  * {transition:none!important}

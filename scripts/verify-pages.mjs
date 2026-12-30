@@ -62,6 +62,26 @@ try{
  done('7 种视口 × 明暗跟随系统 × 7 个 Hash 页面，溢出、导航位置、按钮尺寸')
  await p.setViewportSize({width:440,height:956});await safe(62,34)
  await click('浅色')
+ for(const percent of [85,135,100]){
+  await p.locator('input[type=range]').evaluate((el,n)=>{
+   Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(el,String(n))
+   el.dispatchEvent(new Event('input',{bubbles:true}))
+  },percent)
+  await p.waitForFunction(n=>document.documentElement.style.fontSize===n+'%',percent)
+  await p.reload()
+  await p.waitForFunction(n=>document.documentElement.style.fontSize===n+'%',percent)
+  if(percent===135)await shot('font440')
+  await go('jobs')
+  const input=p.getByLabel('岗位关键词')
+  await input.focus()
+  assert(await input.evaluate(el=>parseFloat(getComputedStyle(el).fontSize)>=16&&visualViewport.scale===1))
+  assert(await p.evaluate(()=>!document.dispatchEvent(new Event('gesturestart',{cancelable:true}))))
+  assert(await p.evaluate(()=>document.querySelector('main').scrollWidth<=innerWidth&&
+   getComputedStyle(document.querySelector('nav'),'::before').backgroundImage.includes('gradient')&&
+   ![...document.querySelectorAll('*')].some(el=>[getComputedStyle(el).filter,getComputedStyle(el).backdropFilter].join().includes('blur('))))
+  await go('settings')
+ }
+ done('字号三档重载、输入字号下限、手势取消、滑动指示器与无模糊检查')
  await go('resumes');await click('新建简历')
  await field('姓名','样例甲');await field('项目经历','合成体验'.repeat(150))
  await click('保存修订');await click('编辑简历');await field('求职意向','岗位甲');await click('保存修订')
@@ -256,5 +276,5 @@ try{
  await second.getByText(new RegExp(report.second.buildId.slice(-8))).waitFor()
  done('回前台事件、编辑未被刷新、保存后真实第二构建激活、离线复开')
  assert.deepEqual(bad,[])
- writeFileSync('reports/phase-2/mobile.json',JSON.stringify(report,null,2)+'\n')
+ writeFileSync('reports/phase-2/mobile-022.json',JSON.stringify(report,null,2)+'\n')
 }finally{await browser?.close();await server.close()}

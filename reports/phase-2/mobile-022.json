@@ -1,0 +1,159 @@
+{
+  "at": "2026-12-30T13:55:15.028Z",
+  "original": {
+    "version": "0.2.2",
+    "builtAt": "2026-12-30T13:54:55.810Z",
+    "buildId": "1798638895812-23be6fca"
+  },
+  "layouts": [
+    {
+      "width": 440,
+      "height": 956,
+      "theme": "light",
+      "overflow": 0,
+      "nav": 0,
+      "small": 0,
+      "tabs": 5
+    },
+    {
+      "width": 440,
+      "height": 956,
+      "theme": "dark",
+      "overflow": 0,
+      "nav": 0,
+      "small": 0,
+      "tabs": 5
+    },
+    {
+      "width": 956,
+      "height": 440,
+      "theme": "light",
+      "overflow": 0,
+      "nav": 0,
+      "small": 0,
+      "tabs": 5
+    },
+    {
+      "width": 956,
+      "height": 440,
+      "theme": "dark",
+      "overflow": 0,
+      "nav": 0,
+      "small": 0,
+      "tabs": 5
+    },
+    {
+      "width": 390,
+      "height": 844,
+      "theme": "light",
+      "overflow": 0,
+      "nav": 0,
+      "small": 0,
+      "tabs": 5
+    },
+    {
+      "width": 390,
+      "height": 844,
+      "theme": "dark",
+      "overflow": 0,
+      "nav": 0,
+      "small": 0,
+      "tabs": 5
+    },
+    {
+      "width": 402,
+      "height": 874,
+      "theme": "light",
+      "overflow": 0,
+      "nav": 0,
+      "small": 0,
+      "tabs": 5
+    },
+    {
+      "width": 402,
+      "height": 874,
+      "theme": "dark",
+      "overflow": 0,
+      "nav": 0,
+      "small": 0,
+      "tabs": 5
+    },
+    {
+      "width": 430,
+      "height": 932,
+      "theme": "light",
+      "overflow": 0,
+      "nav": 0,
+      "small": 0,
+      "tabs": 5
+    },
+    {
+      "width": 430,
+      "height": 932,
+      "theme": "dark",
+      "overflow": 0,
+      "nav": 0,
+      "small": 0,
+      "tabs": 5
+    },
+    {
+      "width": 360,
+      "height": 800,
+      "theme": "light",
+      "overflow": 0,
+      "nav": 0,
+      "small": 0,
+      "tabs": 5
+    },
+    {
+      "width": 360,
+      "height": 800,
+      "theme": "dark",
+      "overflow": 0,
+      "nav": 0,
+      "small": 0,
+      "tabs": 5
+    },
+    {
+      "width": 1440,
+      "height": 960,
+      "theme": "light",
+      "overflow": 0,
+      "nav": 0,
+      "small": 0,
+      "tabs": 5
+    },
+    {
+      "width": 1440,
+      "height": 960,
+      "theme": "dark",
+      "overflow": 0,
+      "nav": 0,
+      "small": 0,
+      "tabs": 5
+    }
+  ],
+  "checks": [
+    "子路径、静态资源、首次 SW 控制",
+    "7 种视口 × 明暗跟随系统 × 7 个 Hash 页面，溢出、导航位置、按钮尺寸",
+    "字号三档重载、输入字号下限、手势取消、滑动指示器与无模糊检查",
+    "锂电专题 20 个入口、固态电池带入与自定义同义词",
+    "指定修订投递、进度变更、日程和笔记、两份 Offer 与雷达图",
+    "简历两次修订、长文本、双端各 24 入口无后台访问、两条剪藏收藏、详情",
+    "取消发送、凭据排除、导出、两次确认清空、覆盖恢复、逐字段比对",
+    "模拟 Tavily 响应，预算编辑与取消、三次封顶、只读商业站后台请求 0",
+    "受控慢响应，取消后未发新请求",
+    "清空后在线复开，再次离线启动",
+    "断网重载与恢复",
+    "手动、定时回调与启动版本检测",
+    "回前台事件、编辑未被刷新、保存后真实第二构建激活、离线复开"
+  ],
+  "browser": "159.0.8154.113",
+  "forbiddenRequests": 0,
+  "aborted": 2,
+  "second": {
+    "version": "0.2.2",
+    "builtAt": "2026-12-30T13:55:54.090Z",
+    "buildId": "1798638954090-c659000d"
+  }
+}

@@ -23,7 +23,7 @@ const identity=z.object({real:txt,alias:txt,kind:txt})
 const profile=z.object({name:txt,phone:txt,email:txt,city:txt,role:txt,school:txt,company:txt,education:txt,work:txt,projects:txt,skills:txt,awards:txt})
 const rev=z.object({id:key,resumeId:key,body:profile,createdAt:txt})
 const settings=z.object({
- appearance:z.object({theme:z.enum(['light','dark','system'])}).default({theme:'light'}),
+ appearance:z.object({theme:z.enum(['light','dark','system']),fontScale:z.number().int().min(85).max(135).default(100)}).default({theme:'light'}),
  privacy:z.object({mode:z.enum(['alias','placeholder','remove']),terms:z.array(identity),previewBeforeSend:z.literal(true).catch(true)}).default({mode:'alias',terms:[],previewBeforeSend:true}),
  services:z.object({baseUrl:link,model:z.string().regex(/^[a-z\d_.:/-]{0,128}$/i),proxy:link,scope:z.enum(['session','device']),proxyScope:z.enum(['session','device']).default('session')}).default({baseUrl:'',model:'',proxy:'',scope:'session'})
 })

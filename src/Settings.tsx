@@ -15,6 +15,8 @@ export default function Settings(){
  const file=useRef<HTMLInputElement>(null)
  const close=()=>{open('');E('');T('');W('');R('');A('');S('');preview(null);set(null)}
  const theme=s.appearance.theme
+ const scale=s.appearance.fontScale
+ const resize=(fontScale:number)=>edit(d=>{d.settings.appearance.fontScale=fontScale},'')
  const conflicts=incoming?Object.entries(incoming.personal).reduce((n,[k,v])=>{
   if(['preferences','searchSettings','synonyms'].includes(k))return n
   const current=data.personal[k as keyof Data['personal']] as Record<string,unknown>
@@ -57,7 +59,14 @@ export default function Settings(){
  }
  const result=(()=>{try{return sanitize(sample,privacy,Object.values(data.personal.revisions).map(r=>r.body))}catch{return null}})()
  return <><h1>我的与设置</h1>
- <section className="card"><h2><Sun/>外观</h2><div className="segment">{(['light','dark','system'] as const).map((t,i)=><button className={theme===t?'on':''} key={t} onClick={()=>edit(d=>{d.settings.appearance.theme=t},'')}>{['浅色','深色','跟随系统'][i]}</button>)}</div></section>
+ <section className="card"><h2><Sun/>外观</h2><div className="segment">{(['light','dark','system'] as const).map((t,i)=><button className={theme===t?'on':''} key={t} onClick={()=>edit(d=>{d.settings.appearance.theme=t},'')}>{['浅色','深色','跟随系统'][i]}</button>)}</div>
+ <div className="fontControl">
+ <header><h3>界面字号</h3><button className="text" onClick={()=>resize(100)} disabled={scale===100}>恢复默认</button></header>
+ <div><button className="circle" aria-label="缩小字号" disabled={scale<=85} onClick={()=>resize(Math.max(85,scale-5))}>A−</button>
+ <input type="range" aria-label="界面字号" aria-valuetext={scale+'%'} min="85" max="135" step="5" value={scale} onChange={e=>resize(+e.target.value)}/>
+ <button className="circle" aria-label="放大字号" disabled={scale>=135} onClick={()=>resize(Math.min(135,scale+5))}>A+</button></div>
+ <small>当前 {scale}% · 默认 100%，仅调整文字大小</small>
+ </div></section>
  <section className="card slim">
  <Row icon={<ShieldCheck/>} title="隐私脱敏中心" sub="本地词库与发送预览" action={()=>{policy(s.privacy);open('privacy')}}/>
  <Row icon={<KeyRound/>} title="中文岗位搜索" sub={'Tavily Basic · '+(searchSecret()?'已设置':'添加自己的密钥')} action={()=>{keep(false);open('search')}}/>

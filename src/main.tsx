@@ -106,6 +106,8 @@ function App(){
   return ()=>{window.removeEventListener('hashchange',move);window.removeEventListener('storage',sync)}
  },[])
  const theme=data?.settings.appearance.theme
+ const scale=data?.settings.appearance.fontScale??100
+ useEffect(()=>{document.documentElement.style.fontSize=scale+'%'},[scale])
  useEffect(()=>{
  const media=matchMedia('(prefers-color-scheme:dark)')
  const apply=()=>{
@@ -123,7 +125,7 @@ function App(){
  }
  const views:ReactNode[]=[<Today/>,<Jobs/>,<Resumes/>,<Practice/>,<Settings/>]
  return <AppContext.Provider value={{data,edit,toast,update,path}}>
- <nav><div className="brand"><img src="./icon.svg" alt=""/>职途<small>Career Atelier</small></div>
+ <nav aria-label="主导航" style={{'--tab':index} as React.CSSProperties}><div className="brand"><img src="./icon.svg" alt=""/>职途<small>Career Atelier</small></div>
  {tabs.map(([route,short,long,Icon],i)=><a href={'#/'+route} key={route} aria-current={i===index?'page':undefined}><Icon/><span>{short}</span><b>{long}</b></a>)}
  <div className="device"><ShieldCheck/>个人空间<small>资料存储在当前浏览器</small></div></nav>
  <main className={index===0?'home':''}>{views[index]}</main>
@@ -131,15 +133,21 @@ function App(){
  {update.remote&&<div className="banner">新版 v{update.remote.version} · {update.remote.buildId.slice(-8)}<button onClick={update.later}>稍后</button><button className="primary" onClick={update.update}>现在更新</button></div>}
  </AppContext.Provider>
 }
-// 软键盘弹出时使用实际可视高度，缩放时让系统正常平移。
+// 平时由 CSS 贴住视口底边。仅软键盘实际遮挡页面时避让。
 const viewport=window.visualViewport
 function fitScreen(){
- if(!viewport||viewport.scale!==1)return
+ if(!viewport)return
  const css=document.documentElement.style
- css.setProperty('--screen',Math.round(viewport.height)+'px')
- css.setProperty('--offset',Math.round(viewport.offsetTop)+'px')
+ const keyboard=!!document.activeElement?.matches('input,textarea,select')&&innerHeight-viewport.height>100
+ css.setProperty('--keyboard',keyboard?Math.max(0,Math.round(innerHeight-viewport.height-viewport.offsetTop))+'px':'0px')
+ css.setProperty('--offset',keyboard?Math.round(viewport.offsetTop)+'px':'0px')
 }
 viewport?.addEventListener('resize',fitScreen)
 viewport?.addEventListener('scroll',fitScreen)
+document.addEventListener('focusin',fitScreen)
+document.addEventListener('focusout',()=>requestAnimationFrame(fitScreen))
+document.addEventListener('gesturestart',e=>e.preventDefault(),{passive:false})
+document.addEventListener('gesturechange',e=>e.preventDefault(),{passive:false})
+document.addEventListener('touchmove',e=>{if(e.touches.length>1)e.preventDefault()},{passive:false})
 fitScreen()
 createRoot(document.getElementById('root')!).render(<App/>)
