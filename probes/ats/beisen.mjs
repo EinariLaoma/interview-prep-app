@@ -1,6 +1,6 @@
 // 门户编号来自企业公开页面，限一页，不尝试翻页。
-export function plan(t){
- return [t.proof+'api/Jobad/GetJobAdPageList',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({PortalId:t.portalId,PageIndex:1,PageSize:100})}]
+export function plan(t,pageIndex=0){
+ return [t.proof+'api/Jobad/GetJobAdPageList',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({PortalId:t.portalId,PageIndex:pageIndex,PageSize:100})}]
 }
 export function fields(x){
  const d=x.Data??x.data??x

@@ -4,8 +4,8 @@ import * as lever from './lever.mjs'
 import * as moka from './moka.mjs'
 import * as dayi from './dayi.mjs'
 export const registry={beisen,greenhouse,lever,moka,dayi}
-export function request(t){
- const spec=registry[t.ats].plan(t)
+export function request(t,pageIndex){
+ const spec=registry[t.ats].plan(t,pageIndex)
  if(!spec)return null
  const [url,opts]=spec
  const host={beisen:t.id+'.zhiye.com',greenhouse:'boards-api.greenhouse.io',lever:'api.lever.co'}[t.ats]

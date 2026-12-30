@@ -1,0 +1,19 @@
+name: 零期北森首屏对照
+on:
+  push:
+    branches: [phase0/probes]
+    paths: ['probes/beisen-reference.mjs']
+permissions:
+  contents: read
+jobs:
+  firstpage:
+    if: github.run_attempt == 1 && github.event.before == 'c252d7d4f0674f7be1ecc8195bdad4774c3a1a8d' && contains(github.event.head_commit.message, '[beisen-zero]')
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: node scripts/check-privacy.mjs
+      - run: node probes/check-targets.mjs
+      - run: node probes/run-actions.mjs --beisen-zero
