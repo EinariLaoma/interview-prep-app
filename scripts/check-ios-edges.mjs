@@ -25,11 +25,16 @@ try{
    if(state==='scroll')await p.locator('dialog').evaluate(el=>el.scrollTop=200)
    const pos=await p.evaluate(()=>{
     const rect=q=>document.querySelector(q).getBoundingClientRect()
-    return {nav:rect('nav').bottom,label:rect('nav a span').bottom,heading:(document.querySelector('dialog')?rect('dialog h2'):rect('h1')).top,solid:getComputedStyle(document.elementFromPoint(220,4)).backgroundColor,fixed:getComputedStyle(document.querySelector('nav')).position,scroll:scrollY,hit:!!document.elementFromPoint(220,innerHeight-40).closest('nav a'),overflow:document.documentElement.scrollWidth-innerWidth}
+    return {first:rect("nav a:first-of-type").left,last:innerWidth-rect("nav a:last-of-type").right,content:rect("main>.segment").top,nav:rect('nav').bottom,label:rect('nav a span').bottom,heading:(document.querySelector('dialog')?rect('dialog h2'):rect('h1')).top,solid:getComputedStyle(document.elementFromPoint(220,4)).backgroundColor,fixed:getComputedStyle(document.querySelector('nav')).position,scroll:scrollY,hit:!!document.elementFromPoint(220,innerHeight-40).closest('nav a'),overflow:document.documentElement.scrollWidth-innerWidth}
    })
    console.log(height,top,state,JSON.stringify(pos))
    if(state==='main')await p.screenshot({path:'tmp/'+(safari?'webkit':'edge')+height+'-'+top+'.png',scale:'css'})
-   assert(pos.nav===height&&pos.label>=height-25&&pos.hit&&pos.fixed==='fixed'&&pos.solid!=='rgba(0, 0, 0, 0)'&&(state!=='document'||pos.scroll===240)&&pos.overflow===0&&pos.heading>=Math.max(top+44,height===956?106:44))
+   assert(pos.nav===height&&pos.first>=12&&pos.last>=12&&height-pos.label>=30&&height-pos.label<=33&&pos.hit&&pos.fixed==='fixed'&&pos.solid!=='rgba(0, 0, 0, 0)'&&(state!=='document'||pos.scroll===240)&&pos.overflow===0&&pos.heading>=Math.max(top+28,height===956?90:28))
+   if(state==='main'){
+    const safeTop=height===956?62:top
+    assert(Math.abs(pos.content-(safeTop+92))<1)
+    assert(pos.heading>=safeTop+38&&pos.heading<=safeTop+44)
+   }
   }
   await p.getByLabel('关闭',{exact:true}).click()
   for(const name of ['今日','简历','练习','我的','岗位']){

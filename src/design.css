@@ -149,7 +149,7 @@ body :is(input:not([type=checkbox]),textarea,select) {font-size:max(16px,1rem)}
  html,body {overscroll-behavior:none}
  html {scroll-padding-block:calc(var(--head) + 12px) calc(var(--end) + 12px);background:var(--paper)}
  body {min-height:100vh;min-height:100dvh;background:var(--bg)}
- main,main.home {padding-block:calc(var(--head) + 12px) calc(var(--rail) + 28px)}
+ main,main.home {padding-block:calc(var(--head) + 8px) calc(var(--rail) + 28px)}
  main.home {padding-top:var(--head)}
  main>header:first-child,main>h1:first-child,.homeBar {
   display:flex;position:fixed;inset:var(--offset,0px) 0 auto;z-index:6;
@@ -160,10 +160,15 @@ body :is(input:not([type=checkbox]),textarea,select) {font-size:max(16px,1rem)}
  main>header:first-child .soft {font-size:clamp(13px,.9rem,16px)}
  /* 竖屏独立窗口给系统边缘效果留出空间，避免标题随页面滚进状态区。 */
  @media (orientation:portrait) and (min-height:700px) {
-  :root {--cap:calc(var(--top) + 44px)}
-  :root[data-full-phone] {--cap:calc(max(62px,var(--top)) + 44px)}
+  :root {
+   --cap:calc(var(--top) + 28px);
+   /* 背景保持贴底，按钮与高亮一起向上避开下方圆角。 */
+   --rail:calc(58px + max(14px,var(--bottom) - 12px));
+   --tab-inset:12px;
+  }
+  :root[data-full-phone] {--cap:calc(max(62px,var(--top)) + 28px)}
  }
- nav {position:fixed;--l:max(5px,env(safe-area-inset-left));--r:max(5px,env(safe-area-inset-right));inset:auto 0 var(--keyboard,0px);height:var(--rail);display:grid;grid-template-columns:repeat(5,1fr);padding:4px var(--r) 0 var(--l);align-items:start;border:0;border-top:1px solid var(--hair);box-shadow:0 64px 0 var(--paper);z-index:10;background:var(--paper)}
+ nav {position:fixed;--l:max(var(--tab-inset,5px),env(safe-area-inset-left));--r:max(var(--tab-inset,5px),env(safe-area-inset-right));inset:auto 0 var(--keyboard,0px);height:var(--rail);display:grid;grid-template-columns:repeat(5,1fr);padding:4px var(--r) 0 var(--l);align-items:start;border:0;border-top:1px solid var(--hair);box-shadow:0 64px 0 var(--paper);z-index:10;background:var(--paper)}
  /* 玻璃色块单独滑动，文字与图标始终由浏览器在原位置绘制。 */
  nav::before {content:"";position:absolute;left:var(--l);top:4px;width:calc((100% - var(--l) - var(--r))/5);height:50px;border-radius:26px;transform:translateX(calc(var(--tab)*100%));background:linear-gradient(155deg,#39857d,#195b58);box-shadow:inset 0 1px 2px #ffffff8f,inset 0 -1px 2px #1239314d,0 2px 5px #195b5826;pointer-events:none}
  [data-theme=dark] nav::before {background:linear-gradient(155deg,#b0eddb,#70c5b6)}
