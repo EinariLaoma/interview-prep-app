@@ -136,11 +136,31 @@ body :is(input:not([type=checkbox]),textarea,select) {font-size:max(16px,1rem)}
 .fontControl input[type=range] {flex:1;padding:0;margin:0;border:none;background:none;touch-action:pan-y}
 .fontControl .circle {font-size:16px}
 .fontControl .text:disabled {opacity:.7}
+.statusFill {display:none}
 /* 独立滚动区域，不让文字进入系统状态栏或底部导航下方。 */
 @media (max-width:959px) {
  :root {--rail:calc(58px + max(4px,var(--bottom) - 22px));--start:calc(var(--offset,0px) + var(--top));--end:calc(var(--keyboard,0px) + var(--rail))}
  html,body {height:100%;overflow:hidden;overscroll-behavior:none;background:var(--bg)}
  #root {background:var(--bg)}
+ /* iPhone 桌面版从文档顶部排版。底栏占最后一行，无需由 fixed 反推下边缘。 */
+ :root[data-ios-app] {--edge:0px;--start:calc(var(--offset,0px) + var(--top) + var(--edge));--rail:calc(56px + max(4px,var(--bottom) - 18px))}
+ @media (orientation:portrait) {
+  :root[data-ios-app] {--edge:46px}
+  :root[data-ios-app][data-full-phone] {--top:max(62px,env(safe-area-inset-top,0px))}
+ }
+ [data-ios-app] .statusFill {display:block;position:fixed;inset:0 0 auto;height:var(--start);background-color:var(--bg);z-index:12}
+ [data-ios-app] #root {
+  display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:var(--start) minmax(0,1fr) var(--rail) var(--keyboard,0px);
+  height:100%;height:max(100%,100dvh,var(--visible-height,0px));padding:0;
+ }
+ [data-ios-app] #root main {position:static;grid-area:2/1;min-height:0;width:100%;height:100%;margin:0 auto;padding-inline:calc(var(--pad) + env(safe-area-inset-left)) calc(var(--pad) + env(safe-area-inset-right))}
+ [data-ios-app] #root nav {position:relative;inset:auto;grid-area:3/1;margin:0;width:100%;background:var(--paper)}
+ html[data-ios-app],[data-ios-app] body {background:var(--paper)}
+ [data-ios-app] .panelLayer {position:absolute}
+ @media (orientation:portrait) {
+  [data-ios-app] #root main {padding-top:4px}
+  [data-ios-app] .panelLayer .sheet>header {padding-top:4px}
+ }
  main,main.home {position:fixed;inset:var(--start) env(safe-area-inset-right) var(--end) env(safe-area-inset-left);overflow:auto;overscroll-behavior:contain;align-content:start;grid-auto-rows:max-content;padding-bottom:20px}
  main {padding-top:18px}
  main.home {padding-top:0}
