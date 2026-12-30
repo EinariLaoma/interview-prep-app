@@ -2,7 +2,7 @@ import {useRef,useState} from 'react'
 import {ShieldCheck,Database,KeyRound,Sun,Download,RotateCw,Trash2} from 'lucide-react'
 import {Row,Sheet,Field,Choice,useApp} from './ui'
 import {clearKeys,P,combine,decode,reset,clearAnalysis,type Data} from './storage'
-import {getSecret,prepareTest,putSecret,safeBase} from './network'
+import {getSecret,prepareTest,putSecret,safeBase,searchSecret,setSearchSecret,clearModelKeys} from './network'
 import {sanitize} from './privacy'
 import {build,built,version} from './pwa/update'
 export default function Settings(){
@@ -10,19 +10,20 @@ export default function Settings(){
  const [panel,open]=useState(''),[privacy,policy]=useState(s.privacy),[service,configure]=useState(s.services)
  const [real,R]=useState(''),[alias,A]=useState(''),[kind,K]=useState('姓名'),[sample,S]=useState('')
  const [token,T]=useState(''),[password,W]=useState(''),[error,E]=useState('')
+ const [remember,keep]=useState(false)
  const [incoming,set]=useState<Data|null>(null),[test,preview]=useState<ReturnType<typeof prepareTest>|null>(null)
  const file=useRef<HTMLInputElement>(null)
  const close=()=>{open('');E('');T('');W('');R('');A('');S('');preview(null);set(null)}
  const theme=s.appearance.theme
  const conflicts=incoming?Object.entries(incoming.personal).reduce((n,[k,v])=>{
-  if(['preferences','searchSettings'].includes(k))return n
+  if(['preferences','searchSettings','synonyms'].includes(k))return n
   const current=data.personal[k as keyof Data['personal']] as Record<string,unknown>
   return n+Object.entries(v).filter(([id,x])=>Object.hasOwn(current,id)&&JSON.stringify(x)!==JSON.stringify(current[id])).length
  },0):0
  function backup(){
   if(!confirm('备份包含真实个人资料和脱敏原词，请保存在安全位置。密钥与检索缓存不会导出。'))return
   const exportedAt=new Date().toISOString()
-  const payload=JSON.stringify({schemaVersion:2,appVersion:version,exportedAt,data})
+  const payload=JSON.stringify({schemaVersion:3,appVersion:version,exportedAt,data})
   if(/(?:sk-|tvly-|AIza)[\w-]{12,}/.test(payload))return toast('业务资料疑似包含密钥，请先移除')
   const url=URL.createObjectURL(new Blob([payload],{type:'application/json'}))
   const a=document.createElement('a');a.href=url;a.download='career-atelier-'+exportedAt.slice(0,10)+'.backup.json';a.click()
@@ -50,7 +51,7 @@ export default function Settings(){
    const k=token||(s.services.baseUrl===service.baseUrl?getSecret(s.services):'')
    const w=password||(s.services.proxy===service.proxy?getSecret(s.services,true):'')
    if(!edit(d=>{d.settings.services=service}))return
-   clearKeys();putSecret(service,k);putSecret(service,w,true)
+   clearModelKeys();putSecret(service,k);putSecret(service,w,true)
    localStorage.removeItem(P+'pendingProxy');close()
   }catch{E('请检查 HTTPS 地址或本机存储空间')}
  }
@@ -59,6 +60,7 @@ export default function Settings(){
  <section className="card"><h2><Sun/>外观</h2><div className="segment">{(['light','dark','system'] as const).map((t,i)=><button className={theme===t?'on':''} key={t} onClick={()=>edit(d=>{d.settings.appearance.theme=t},'')}>{['浅色','深色','跟随系统'][i]}</button>)}</div></section>
  <section className="card slim">
  <Row icon={<ShieldCheck/>} title="隐私脱敏中心" sub="本地词库与发送预览" action={()=>{policy(s.privacy);open('privacy')}}/>
+ <Row icon={<KeyRound/>} title="中文岗位搜索" sub={'Tavily Basic · '+(searchSecret()?'已设置':'添加自己的密钥')} action={()=>{keep(false);open('search')}}/>
  <Row icon={<KeyRound/>} title="模型与代理" sub="密钥按服务地址隔离" action={()=>{configure(s.services);open('model')}}/>
  </section>
  <section className="card"><h2><Database/>本地数据</h2>
@@ -89,6 +91,13 @@ export default function Settings(){
  {sample&&<div className="sample pre">{result?<><small>已替换 {result.count} 处</small>{result.parts.map((p,i)=>p.hit?<mark key={i}>{p.content}</mark>:p.content)}</>:'检测到冲突或疑似凭据，请修改原文。'}</div>}
  <button className="primary" onClick={()=>{if(edit(d=>{d.settings.privacy=privacy}))close()}}>保存设置</button>
  </div></Sheet>}
+ {panel==='search'&&<Sheet title="中文岗位搜索" close={close}><div className="stack">
+ <p>仅直连 api.tavily.com。每次先核对公开检索词和预算。不会发送你的简历或将搜索密钥交给代理。零期测试密钥未保留。</p>
+ <Field name="Tavily API Key" type="password" value={token} on={T}/>
+ <label className="tick"><input type="checkbox" checked={remember} onChange={e=>keep(e.target.checked)}/>记住在本机（默认只保留本次会话）</label>
+ <small>本机存储可被同源脚本读取，请勿在共用设备勾选。密钥不参与导出。</small>
+ <button className="primary" disabled={!token.trim()} onClick={()=>{try{setSearchSecret(token.trim(),remember);close();toast('搜索密钥已保存')}catch{E('请检查密钥格式和存储权限')}}}>保存搜索密钥</button>
+ <button className="text risk" onClick={()=>{setSearchSecret('');close()}}>清除搜索密钥</button><small className="risk">{error}</small></div></Sheet>}
  {panel==='model'&&<Sheet title="模型与代理" close={close}><div className="stack">
  <small>仅填写你信任的地址。代理能看到请求目标。本机记忆可能被同源脚本读取，建议只存会话。</small>
  <Field name="对话 Base URL" value={service.baseUrl} on={baseUrl=>configure({...service,baseUrl})} placeholder="https://…/v1"/>

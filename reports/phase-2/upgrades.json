@@ -1,0 +1,201 @@
+[
+  {
+    "id": "sunwoda",
+    "at": "2026-12-30T08:23:44.947Z",
+    "anchors": 1,
+    "status": 200,
+    "received": 100,
+    "upgraded": 1,
+    "pending": 0,
+    "evidence": [
+      {
+        "url": "https://sunwoda.zhiye.com/social/detail?jobAdId=c35af8ca-22da-4b6d-9f6d-e6895f279512",
+        "changed": "2026-07-29T16:30:38",
+        "hasCity": false,
+        "hasTitle": true
+      }
+    ],
+    "ms": 644
+  },
+  {
+    "id": "gotioncn",
+    "at": "2026-12-30T08:23:46.245Z",
+    "anchors": 1,
+    "status": 200,
+    "received": 100,
+    "upgraded": 0,
+    "pending": 1,
+    "evidence": [],
+    "ms": 592
+  },
+  {
+    "id": "kaijin2",
+    "at": "2026-12-30T08:23:47.498Z",
+    "anchors": 1,
+    "error": "连接或解析失败",
+    "ms": 111
+  },
+  {
+    "id": "xingheng",
+    "at": "2026-12-30T08:23:48.269Z",
+    "anchors": 1,
+    "status": 200,
+    "received": 71,
+    "upgraded": 1,
+    "pending": 0,
+    "evidence": [
+      {
+        "url": "https://xingheng.zhiye.com/campus/detail?jobAdId=9277a187-b3cd-4ccd-a636-7cf04c3c0710",
+        "changed": "2026-09-18T09:37:58",
+        "hasCity": false,
+        "hasTitle": true
+      }
+    ],
+    "ms": 421
+  },
+  {
+    "id": "leadchina",
+    "at": "2026-12-30T08:23:49.348Z",
+    "anchors": 1,
+    "status": 200,
+    "received": 100,
+    "upgraded": 0,
+    "pending": 1,
+    "evidence": [],
+    "ms": 702
+  },
+  {
+    "id": "ldrobot",
+    "at": "2026-12-30T08:23:50.712Z",
+    "anchors": 1,
+    "status": 200,
+    "received": 65,
+    "upgraded": 1,
+    "pending": 0,
+    "evidence": [
+      {
+        "url": "https://ldrobot.zhiye.com/campus/detail?jobAdId=281ae14d-1873-4684-911f-788fbe96e60d",
+        "changed": "2026-08-25T15:19:44",
+        "hasCity": false,
+        "hasTitle": true
+      }
+    ],
+    "ms": 498
+  },
+  {
+    "id": "iflytek",
+    "at": "2026-12-30T08:23:51.861Z",
+    "anchors": 1,
+    "status": 200,
+    "received": 100,
+    "upgraded": 0,
+    "pending": 1,
+    "evidence": [],
+    "ms": 486
+  },
+  {
+    "id": "calbjs",
+    "at": "2026-12-30T08:23:53.010Z",
+    "anchors": 1,
+    "status": 200,
+    "received": 100,
+    "upgraded": 1,
+    "pending": 0,
+    "evidence": [
+      {
+        "url": "https://calbjs.zhiye.com/campus/detail?jobAdId=c2e7d88e-45f7-43b1-a9a7-8147efc2533c",
+        "changed": "2026-10-16T10:07:22",
+        "hasCity": false,
+        "hasTitle": true
+      }
+    ],
+    "ms": 606
+  },
+  {
+    "id": "svolt",
+    "at": "2026-12-30T08:23:54.275Z",
+    "anchors": 1,
+    "status": 200,
+    "received": 100,
+    "upgraded": 0,
+    "pending": 1,
+    "evidence": [],
+    "ms": 621
+  },
+  {
+    "id": "sigmastar",
+    "at": "2026-12-30T08:23:55.559Z",
+    "anchors": 1,
+    "status": 200,
+    "received": 60,
+    "upgraded": 1,
+    "pending": 0,
+    "evidence": [
+      {
+        "url": "https://sigmastar.zhiye.com/campus/detail?jobAdId=db712cc7-9b97-4b24-802c-4fc69055137a",
+        "changed": "2026-07-30T19:38:27.9707405",
+        "hasCity": false,
+        "hasTitle": true
+      }
+    ],
+    "ms": 460
+  },
+  {
+    "id": "mediatek",
+    "at": "2026-12-30T08:23:56.673Z",
+    "anchors": 1,
+    "status": 200,
+    "received": 34,
+    "upgraded": 1,
+    "pending": 0,
+    "evidence": [
+      {
+        "url": "https://mediatek.zhiye.com/campus/detail?jobAdId=dcc15307-aeb5-4b2b-9a03-0f022f9b45d1",
+        "changed": "2026-06-25T11:40:03",
+        "hasCity": false,
+        "hasTitle": true
+      }
+    ],
+    "ms": 371
+  },
+  {
+    "id": "yeestor",
+    "at": "2026-12-30T08:23:57.708Z",
+    "anchors": 1,
+    "status": 200,
+    "received": 30,
+    "upgraded": 1,
+    "pending": 0,
+    "evidence": [
+      {
+        "url": "https://yeestor.zhiye.com/campus/detail?jobAdId=86fc8a05-eb66-48db-b6f9-a54f7e1a625e",
+        "changed": "2026-08-08T11:40:01",
+        "hasCity": false,
+        "hasTitle": true
+      }
+    ],
+    "ms": 485
+  },
+  {
+    "id": "novastar",
+    "at": "2026-12-30T08:23:58.855Z",
+    "anchors": 1,
+    "status": 200,
+    "received": 100,
+    "upgraded": 0,
+    "pending": 1,
+    "evidence": [],
+    "ms": 616
+  },
+  {
+    "id": "babycare",
+    "at": "2026-12-30T08:24:00.126Z",
+    "anchors": 1,
+    "status": 200,
+    "received": 100,
+    "upgraded": 0,
+    "pending": 1,
+    "evidence": [],
+    "ms": 505
+  }
+]

@@ -5,6 +5,7 @@ import {AppContext,useApp,go,Sheet,Row,Field,Choice,localDate,Blank} from './ui'
 import {blank,readData,save,P,id,now,emptyBody,type Data,type Body} from './storage'
 import {useUpdate} from './pwa/update'
 import Jobs from './Jobs'
+import {Upcoming} from './Pipeline'
 import Settings from './Settings'
 import './design.css'
 
@@ -30,6 +31,7 @@ function Today(){
  <button className="editGoal" onClick={()=>setGoal(true)}>{pref.roles||pref.cities?[pref.roles,pref.cities,pref.phase].filter(Boolean).join('  ·  '):'编辑求职目标'}<PenLine size={14}/></button>
  </div></div>
  <div className="dash">
+ <div className="todayAgenda"><Upcoming/></div>
  <section className="card first">
  <header><h2><CalendarDays/>今日安排</h2><span className="badge warm">{pref.roles?'进行中':'从这里开始'}</span></header>
  <h3>{!pref.roles?'想找一份怎样的工作？':!r?'写下第一段经历':!jobs.length?'看看今天的直招机会':'回顾你收藏的岗位'}</h3>

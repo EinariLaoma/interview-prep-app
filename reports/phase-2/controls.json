@@ -1,0 +1,105 @@
+[
+  {
+    "slug": "sunwoda",
+    "at": "2026-12-30T08:12:31.852Z",
+    "n": 100,
+    "uuid": 100,
+    "kinds": [
+      null
+    ],
+    "matches": [
+      {
+        "url": "https://sunwoda.zhiye.com/social/detail?jobAdId=c35af8ca-22da-4b6d-9f6d-e6895f279512",
+        "kind": null
+      }
+    ],
+    "locations": 1
+  },
+  {
+    "slug": "gotion",
+    "at": "2026-12-30T08:12:32.805Z",
+    "n": 100,
+    "uuid": 100,
+    "kinds": [
+      null
+    ],
+    "matches": [],
+    "locations": 0
+  },
+  {
+    "slug": "leadchina",
+    "at": "2026-12-30T08:12:33.697Z",
+    "n": 100,
+    "uuid": 100,
+    "kinds": [
+      null
+    ],
+    "matches": [],
+    "locations": 0
+  },
+  {
+    "slug": "svolt",
+    "at": "2026-12-30T08:12:34.619Z",
+    "n": 100,
+    "uuid": 100,
+    "kinds": [
+      null
+    ],
+    "matches": [],
+    "locations": 0
+  },
+  {
+    "slug": "sigmastar",
+    "at": "2026-12-30T08:12:35.590Z",
+    "n": 60,
+    "uuid": 60,
+    "kinds": [
+      null
+    ],
+    "matches": [
+      {
+        "url": "https://sigmastar.zhiye.com/campus/detail?jobAdId=db712cc7-9b97-4b24-802c-4fc69055137a",
+        "kind": null
+      }
+    ],
+    "locations": 0
+  },
+  {
+    "slug": "novastar",
+    "at": "2026-12-30T08:12:36.692Z",
+    "n": 100,
+    "uuid": 100,
+    "kinds": [
+      null
+    ],
+    "matches": [],
+    "locations": 0
+  },
+  {
+    "slug": "calbjs",
+    "at": "2026-12-30T08:12:37.510Z",
+    "n": 100,
+    "uuid": 100,
+    "kinds": [
+      null
+    ],
+    "matches": [
+      {
+        "url": "https://calbjs.zhiye.com/campus/detail?jobAdId=c2e7d88e-45f7-43b1-a9a7-8147efc2533c",
+        "kind": null
+      }
+    ],
+    "locations": 0
+  },
+  {
+    "slug": "h3c",
+    "at": "2026-12-30T08:12:38.428Z",
+    "n": 100,
+    "uuid": 100,
+    "kinds": [
+      null
+    ],
+    "matches": [],
+    "locations": 0
+  }
+]

@@ -2,6 +2,16 @@ import {endpoint,type Company} from '../shared/search.ts'
 import {sanitize} from './privacy.ts'
 import {P,type Data} from './storage.ts'
 type Services=Data['settings']['services']
+const searchKey=P+'credential_search_https://api.tavily.com/search'
+export const searchSecret=()=>sessionStorage.getItem(searchKey)||localStorage.getItem(searchKey)||''
+export function setSearchSecret(key:string,remember=false){
+ if(key&&!/^tvly-[\w-]{12,}$/.test(key))throw Error('密钥格式异常')
+ for(const target of [sessionStorage,localStorage])target.removeItem(searchKey)
+ if(key)(remember?localStorage:sessionStorage).setItem(searchKey,key)
+}
+export function clearModelKeys(){
+ for(const target of [sessionStorage,localStorage])for(const k of Object.keys(target))if(k.startsWith(P+'credential_')&&k!==searchKey)target.removeItem(k)
+}
 export function safeBase(base:string){
  const url=new URL(base)
  if(url.protocol!=='https:'||url.username||url.password||url.search||url.hash)throw Error('请使用不含参数的 HTTPS 服务地址')

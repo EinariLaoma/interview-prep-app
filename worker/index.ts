@@ -1,9 +1,9 @@
-import companies from '../data/company_directory.json' with {type:'json'}
+import {routes as companies} from '../shared/directory.ts'
 import {endpoint} from '../shared/search.ts'
 type Env={ORIGIN:string;TOKEN?:string;RATE:{limit:(opt:{key:string})=>Promise<{success:boolean}>}}
 // 仅转发已审核的北森列表。请求方不能设置外部 URL、参数或正文。
 export default {async fetch(req:Request,env:Env){
- const url=new URL(req.url),m=/^\/jobs\/([a-z0-9]+)$/.exec(url.pathname)
+ const url=new URL(req.url),m=/^\/jobs\/([a-z0-9-]+)$/.exec(url.pathname)
  if(!env.ORIGIN||req.headers.get('Origin')!==env.ORIGIN||!m||url.search)return new Response(null,{status:403})
  const c=companies.find(c=>c.ats==='beisen'&&c.id===m[1])
  if(!c)return new Response(null,{status:404})

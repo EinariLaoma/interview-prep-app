@@ -1,5 +1,6 @@
 import {z} from 'zod'
 import {openDB} from 'idb'
+import {offerSchema} from '../shared/offer.ts'
 import type {Posting} from '../shared/search'
 export const P='career_atelier_v1_',DB=P+'research'
 export const id=()=>crypto.randomUUID()
@@ -10,7 +11,14 @@ const link=z.string().refine(s=>{
  if(!s)return true
  try{const u=new URL(s);return u.protocol==='https:'&&!u.username&&!u.password&&![...u.searchParams.keys()].some(k=>/key|token|secret|auth|password/i.test(k))}catch{return false}
 },'请使用不含登录凭据的 HTTPS 链接')
-const listing=z.object({id:key,company:txt,companyId:key,title:txt,city:txt,url:link,source:txt,verified:z.boolean(),date:txt,salary:txt,education:txt,experience:txt,captured:txt,description:txt})
+const listing=z.object({id:key,company:txt,companyId:key,title:txt,city:txt,url:link,source:txt,verified:z.boolean(),date:txt,salary:txt,education:txt,experience:txt,captured:txt,description:txt,reason:txt.optional(),guid:txt.optional(),changed:txt.optional(),commercial:z.boolean().optional()})
+export const stages={watching:'关注中',applied:'已投递',written:'笔试',first:'一面',second:'二面',final:'终面',offer:'Offer',archived:'已归档'}
+const stage=z.enum(['watching','applied','written','first','second','final','offer','archived'])
+const instant=z.string().datetime()
+const change=z.object({id:key,from:stage.optional(),to:stage,at:instant,memo:txt.optional()})
+const application=z.object({id:key,jobId:key,stage,history:z.array(change).min(1),submittedAt:instant.optional(),submittedRevisionId:key.optional(),nextAction:txt.optional()})
+const agenda=z.object({id:key,jobId:key,applicationId:key,title:txt,startAt:instant,timezone:txt,status:z.enum(['open','done','cancelled']),kind:z.enum(['interview','test','follow-up','other']),location:txt})
+const note=z.object({id:key,applicationId:key,revisionId:key.optional(),stage,happenedAt:instant,questions:z.array(txt),notes:txt})
 const identity=z.object({real:txt,alias:txt,kind:txt})
 const profile=z.object({name:txt,phone:txt,email:txt,city:txt,role:txt,school:txt,company:txt,education:txt,work:txt,projects:txt,skills:txt,awards:txt})
 const rev=z.object({id:key,resumeId:key,body:profile,createdAt:txt})
@@ -20,6 +28,11 @@ const settings=z.object({
  services:z.object({baseUrl:link,model:z.string().regex(/^[a-z\d_.:/-]{0,128}$/i),proxy:link,scope:z.enum(['session','device']),proxyScope:z.enum(['session','device']).default('session')}).default({baseUrl:'',model:'',proxy:'',scope:'session'})
 })
 const workspace=z.object({
+ synonyms:z.array(z.array(z.string().min(1).max(50)).min(2).max(12)).max(60).default([]),
+ applications:z.record(key,application).default({}),
+ agenda:z.record(key,agenda).default({}),
+ interviewNotes:z.record(key,note).default({}),
+ offers:z.record(key,offerSchema).default({}),
  preferences:z.object({roles:txt,cities:txt,phase:txt,activeResumeId:txt}).default({roles:'',cities:'',phase:'准备中',activeResumeId:''}),
  jobs:z.record(key,listing).default({}),
  sources:z.record(key,z.object({id:key,title:txt,companyId:key,excerpt:txt,url:link,capturedAt:txt})).default({}),
@@ -45,9 +58,18 @@ export const blank=():Data=>schema.parse({personal:{}})
 export function check(d:unknown):Data{
  const data=schema.parse(d)
  for(const w of [data.personal,data.demo])if(w){
-  for(const module of [w.jobs,w.sources,w.companies,w.companyAliases,w.resumes,w.revisions,w.watchGroups]){
+  for(const module of [w.jobs,w.sources,w.companies,w.companyAliases,w.resumes,w.revisions,w.watchGroups,w.applications,w.agenda,w.interviewNotes,w.offers]){
    for(const [k,row] of Object.entries(module))if(k!==row.id)throw Error('记录编号不符')
   }
+  const active=new Set<string>()
+  for(const a of Object.values(w.applications)){
+   if(!Object.hasOwn(w.jobs,a.jobId)||a.history.at(-1)?.to!==a.stage||a.history.some((h,i)=>h.from!==a.history[i-1]?.to))throw Error('投递历史或岗位不匹配')
+   if(a.stage!=='archived'&&active.has(a.jobId))throw Error('该岗位已有活跃投递')
+   if(a.stage!=='archived')active.add(a.jobId)
+   if((a.history.some(h=>!['watching','archived'].includes(h.to))||a.submittedAt||a.submittedRevisionId)&&(!a.submittedAt||!a.submittedRevisionId||!Object.hasOwn(w.revisions,a.submittedRevisionId)))throw Error('请绑定投递时使用的简历修订')
+  }
+  for(const x of [...Object.values(w.agenda),...Object.values(w.offers)])if(!Object.hasOwn(w.jobs,x.jobId)||x.applicationId&&w.applications[x.applicationId]?.jobId!==x.jobId)throw Error('岗位与投递不匹配')
+  for(const n of Object.values(w.interviewNotes))if(!Object.hasOwn(w.applications,n.applicationId)||n.revisionId&&w.applications[n.applicationId]?.submittedRevisionId!==n.revisionId)throw Error('面试笔记关联无效')
   for(const r of Object.values(w.resumes))if(w.revisions[r.headRevisionId]?.resumeId!==r.id)throw Error('简历修订不存在')
   for(const r of Object.values(w.revisions))if(!Object.hasOwn(w.resumes,r.resumeId))throw Error('孤立简历修订')
   if(w.preferences.activeResumeId&&!Object.hasOwn(w.resumes,w.preferences.activeResumeId))throw Error('主简历缺失')
@@ -61,7 +83,7 @@ export function decode(s:string){
   if(/^(?:__proto__|constructor|prototype|accessToken|token|apiKey|authorization|password|secret|credentials?)$/i.test(k))throw Error('备份含禁止字段')
   return v
  })
- if(![1,2].includes(b?.schemaVersion)||!b.data?.personal||!b.data?.settings||!Number.isFinite(Date.parse(b.exportedAt)))throw Error('备份格式或版本不符')
+ if(![1,2,3].includes(b?.schemaVersion)||!b.data?.personal||!b.data?.settings||!Number.isFinite(Date.parse(b.exportedAt)))throw Error('备份格式或版本不符')
  for(const w of [b.data.personal,b.data.demo])if(w){
   for(const [k,v] of Object.entries(w))if(!Object.hasOwn(workspace.shape,k)&&v&&Object.keys(v).length)throw Error('备份含当前阶段尚不支持的记录，已保留原数据')
   if(b.schemaVersion===1){
@@ -83,16 +105,24 @@ export function combine(current:Data,incoming:Data){
  for(const zone of ['personal','demo'] as const){
   const b=incoming[zone];if(!b)continue
   const a=d[zone]??=workspace.parse({})
+  for(const words of b.synonyms)if(!a.synonyms.some(x=>x.join('|')===words.join('|')))a.synonyms.push(words)
   const map=new Map<string,string>()
-  for(const group of ['companies','resumes','revisions','sources','companyAliases','jobs','watchGroups'] as const)
+  const groups=['companies','resumes','revisions','sources','companyAliases','jobs','watchGroups','applications','agenda','interviewNotes','offers'] as const
+  for(const group of groups)
    for(const [k,v] of Object.entries(b[group]))if(a[group][k]&&JSON.stringify(a[group][k])!==JSON.stringify(v))map.set(k,id())
   for(const r of Object.values(b.revisions))if(map.has(r.id)&&a.resumes[r.resumeId]&&!map.has(r.resumeId))map.set(r.resumeId,id())
   for(const r of Object.values(b.revisions))if(map.has(r.resumeId)&&!map.has(r.id))map.set(r.id,id())
-  for(const group of ['companies','resumes','revisions','sources','companyAliases','jobs','watchGroups'] as const){
+  // 引用冲突逐层向下传播。两条活跃投递相遇时保留两份独立的岗位快照。
+  for(const j of Object.values(b.jobs))if(map.has(j.companyId)&&a.jobs[j.id])map.set(j.id,id())
+  for(const x of Object.values(b.applications)){
+   if(x.stage!=='archived'&&Object.values(a.applications).some(y=>y.jobId===x.jobId&&y.stage!=='archived'&&(x.id!==y.id||map.has(x.id)||map.has(x.submittedRevisionId||''))))map.set(x.jobId,id())
+  }
+  for(const x of Object.values(b.applications))if(a.applications[x.id]&&(map.has(x.jobId)||map.has(x.submittedRevisionId||'')))map.set(x.id,id())
+  for(const group of groups){
    const dest:Record<string,unknown>=a[group]
    for(const [k,row] of Object.entries(b[group])){
     const v:Record<string,any>=structuredClone(row)
-    for(const f of ['id','resumeId','companyId','headRevisionId'])if(map.has(v[f]))v[f]=map.get(v[f])
+    for(const f of ['id','resumeId','companyId','headRevisionId','jobId','applicationId','revisionId','submittedRevisionId'])if(map.has(v[f]))v[f]=map.get(v[f])
     if(v.companyIds)v.companyIds=v.companyIds.map((k:string)=>map.get(k)??k)
     if(dest[k]&&JSON.stringify(v)!==JSON.stringify(dest[k])&&k===v.id)v.id=id()
     dest[v.id]=v
@@ -108,7 +138,7 @@ let revision=0
 export function readData(){
  const root=JSON.parse(localStorage.getItem(P+'root')||'null') as Root|null
  if(!root){revision=0;return blank()}
- if(![1,2].includes(root.schemaVersion))throw Error('未知数据版本')
+ if(![1,2,3].includes(root.schemaVersion))throw Error('未知数据版本')
  const d:Record<string,Record<string,unknown>>={}
  for(const [k,g] of Object.entries(root.refs)){
   const [zone,field]=k.split('_')
@@ -130,15 +160,15 @@ export function save(input:Data){
  try{
   for(const [zone,w] of Object.entries(data))if(w)for(const [m,value] of Object.entries(w)){
    const key=zone+'_'+m,old=root.refs[key]
-   if(old&&root.schemaVersion===2&&JSON.stringify(JSON.parse(localStorage.getItem(P+key+'_'+old)||'null')?.data)===JSON.stringify(value)){refs[key]=old;continue}
+   if(old&&root.schemaVersion>=2&&JSON.stringify(JSON.parse(localStorage.getItem(P+key+'_'+old)||'null')?.data)===JSON.stringify(value)){refs[key]=old;continue}
    const g=id(),name=P+key+'_'+g
-   const raw=JSON.stringify({schemaVersion:2,generation:g,writtenAt:now(),data:value})
+   const raw=JSON.stringify({schemaVersion:3,generation:g,writtenAt:now(),data:value})
    localStorage.setItem(name,raw);staged.push(name)
    if(localStorage.getItem(name)!==raw)throw Error('写入校验失败')
    refs[key]=g
   }
   if(localStorage.getItem(P+'root')!==prev)throw Error('其他页面有新记录')
-  localStorage.setItem(P+'root',JSON.stringify({schemaVersion:2,revision:revision+1,refs}))
+  localStorage.setItem(P+'root',JSON.stringify({schemaVersion:3,revision:revision+1,refs}))
   revision++
  }catch(e){staged.forEach(k=>localStorage.removeItem(k));throw e}
  for(const [k,g] of Object.entries(root.refs))if(refs[k]!==g)localStorage.removeItem(P+k+'_'+g)
