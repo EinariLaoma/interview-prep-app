@@ -125,7 +125,29 @@ progress {width:100%;margin-block:8px}
 .emblem {margin-bottom:16px;width:64px;height:64px;border-radius:22px}
 .emblem svg {width:28px;height:28px}
 dialog {position:fixed;inset:0;margin:auto auto 0;max-height:calc(100dvh - var(--top) - 12px);width:100%;max-width:580px;color:var(--ink);background:var(--paper);border-radius:24px 24px 0 0;overscroll-behavior:contain}
-dialog::backdrop {background:#101e1a55;backdrop-filter:blur(4px)}
+.panelLayer {position:fixed;inset:0 0 0 224px;z-index:8;background:#101e1a55}
+.panelLayer dialog {position:absolute;outline:none;overflow:auto}
+.panelLayer .sheet>header {border-bottom:1px solid var(--hair)}
+.toast {z-index:12;pointer-events:none}
+/* 独立滚动区域，不让文字进入系统状态栏或底部导航下方。 */
+@media (max-width:959px) {
+ :root {--rail:calc(56px + max(8px,var(--bottom) - 16px));--start:calc(var(--offset,0px) + var(--top))}
+ html,body {height:100%;overflow:hidden;overscroll-behavior:none;background:var(--bg)}
+ #root {position:fixed;inset:var(--offset,0px) 0 auto;height:var(--screen,100dvh);background:var(--bg);padding-top:var(--top)}
+ main,main.home {height:calc(100% - var(--rail));overflow:auto;overscroll-behavior:contain;align-content:start;grid-auto-rows:max-content;padding-bottom:20px}
+ main {padding-top:18px}
+ main.home {padding-top:0}
+ nav {position:absolute;inset:auto 0 0;width:100%;max-width:none;height:var(--rail);border-radius:0;padding:3px max(8px,env(safe-area-inset-right)) 0 max(8px,env(safe-area-inset-left));align-items:flex-start;background:var(--paper);backdrop-filter:none;-webkit-backdrop-filter:none;border:0;border-top:1px solid var(--hair);box-shadow:none;z-index:10}
+ nav a {min-height:50px;gap:1px;border-radius:18px;font-size:.75rem}
+ nav a[aria-current] {background:none;font-weight:650}
+ nav a[aria-current] svg {fill:var(--soft)}
+ .panelLayer {inset:var(--start) env(safe-area-inset-right) auto env(safe-area-inset-left);height:calc(var(--screen,100dvh) - var(--top) - var(--rail));background:var(--paper)}
+ .panelLayer dialog {margin:0;max-width:none;max-height:none;height:100%;border-radius:0;scroll-padding-top:78px}
+ .sheet {max-width:780px;margin:auto;padding-bottom:20px}
+ .sheet>header {padding-block:10px}
+ .banner {bottom:calc(var(--rail) + 6px)}
+ .toast {top:calc(var(--start) + 8px)}
+}
 html:has(dialog[open]) {overflow:hidden}
 .sheet {padding:0 var(--pad) calc(var(--bottom) + 24px)}
 .sheet>header {position:sticky;top:0;background:var(--paper);padding-block:16px;margin-bottom:8px;z-index:1}

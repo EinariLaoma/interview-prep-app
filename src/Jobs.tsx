@@ -178,7 +178,7 @@ export default function Jobs(){
  return <><header><h1>招兵买马</h1><button className="soft" onClick={()=>pop('clips')}><Plus size={16}/>情报剪藏箱</button></header>
  <div className="segment">{segments.map(([s,l],i)=><button key={s} className={i===tab?'on':''} onClick={()=>go(s)}>{l}</button>)}</div>
  {tab===0&&<>
- <section className="card stack searchbox">
+ <section className="card stack searchbox" aria-busy={loading} data-preserve={!!run||!!showOld||JSON.stringify(q)!==JSON.stringify({...defaults,city:w.preferences.cities,role:w.preferences.roles,limit:w.searchSettings.limit})}>
  <div className="segment searchMode">{['快速搜','深入搜','企业直招'].map(name=><button key={name} className={mode===name?'on':''} disabled={loading} onClick={()=>modeSet(name)}>{name}</button>)}</div>
  <label className="find"><Search size={20}/><input aria-label="岗位关键词" value={q.role} placeholder="岗位关键词，如 嵌入式" onChange={e=>filter('role',e.target.value)}/></label>
  <div className="two"><Field name="城市" placeholder="全国" value={q.city} on={v=>filter('city',v)}/><Choice name="行业" options={['',...industries]} value={q.industry} on={v=>filter('industry',v)}/></div>
@@ -211,7 +211,7 @@ export default function Jobs(){
  {tab===2&&<Pipeline clip={()=>pop('clips')}/>}
  {panel==='words'&&<WordBank close={close}/>}
  {panel==='web'&&<WebPreview q={q} groups={groups} count={picked.length} deep={mode==='深入搜'} start={start} close={close}/>}
- {panel==='battery'&&<Battery close={close} choose={next=>{set(next);modeSet(searchSecret()?'深入搜':'企业直招');close();window.scrollTo(0,0)}}/>}
+ {panel==='battery'&&<Battery close={close} choose={next=>{set(next);modeSet(searchSecret()?'深入搜':'企业直招');close();document.querySelector('main')?.scrollTo(0,0);window.scrollTo(0,0)}}/>}
  {(active||current)&&<Details job={(active||current)!} run={active&&!showOld&&run?run:undefined} close={()=>{view(null);if(current)go('jobs/pipeline')}}/>}
  {clip&&<Sheet title="情报剪藏箱" close={close}><Clips close={close}/></Sheet>}
  {panel==='links'&&<Sheet title="去原站继续找" close={close}><Platforms q={q}/></Sheet>}

@@ -53,7 +53,7 @@ try{
      const small=[...document.querySelectorAll('button,nav a')].filter(x=>x.offsetWidth&&(x.offsetWidth<44||x.offsetHeight<44)).length
      return {width:innerWidth,overflow:document.documentElement.scrollWidth-innerWidth,nav:innerHeight-rect.bottom,small,tabs:document.querySelectorAll('nav a').length}
     })
-    assert(state.width===width&&state.overflow<=0&&state.tabs===5&&!state.small&&state.nav===(desk?0:landscape?33:46),JSON.stringify({path,width,state}))
+    assert(state.width===width&&state.overflow<=0&&state.tabs===5&&!state.small&&state.nav===(0),JSON.stringify({path,width,state}))
     if(path==='today')report.layouts.push({width,height,theme,...state})
     if((width===440||desk)&&['today','jobs'].includes(path))await shot(path+width+theme)
    }
@@ -69,6 +69,17 @@ try{
  await click(/锂电与固态电池/)
  await click('固态电池')
  await shot('battery440')
+ await p.locator('dialog').evaluate(d=>d.scrollTop=350)
+ await p.waitForTimeout(300)
+ await shot('battery-scroll')
+ assert(await p.evaluate(()=>document.elementFromPoint(innerWidth/2,innerHeight-40)?.closest('nav a')!=null))
+ await p.locator('nav a[href="#/jobs"]').click()
+ assert.equal(await p.locator('dialog[open]').count(),0)
+ await click(/锂电与固态电池/)
+ await p.locator('nav a[href="#/resumes"]').click()
+ await p.getByRole('heading',{name:'个人简历'}).waitFor()
+ await go('jobs')
+ await click(/锂电与固态电池/);await click('固态电池')
  assert.equal(await p.locator('dialog a').count(),20)
  await click(/带入检索/)
  assert.equal(await p.getByLabel('岗位关键词').inputValue(),'固态电池')
@@ -208,7 +219,7 @@ try{
  second.setDefaultTimeout(12000)
  await second.addInitScript(()=>{
   const schedule=window.setInterval
-  window.setInterval=(fn,ms,...args)=>{if(ms===1800000)window.runTimer=fn;return schedule(fn,ms,...args)}
+  window.setInterval=(fn,ms,...args)=>{if(ms===60000)window.runTimer=fn;return schedule(fn,ms,...args)}
  })
  await second.goto(url+'#/settings')
  await second.waitForFunction(()=>!!navigator.serviceWorker.controller)
@@ -234,9 +245,10 @@ try{
  assert.notEqual(original.buildId,report.second.buildId)
  await second.evaluate(()=>document.dispatchEvent(new Event('visibilitychange')))
  await show()
+ await second.waitForTimeout(3600)
  assert.equal(await second.getByLabel('姓名',{exact:true}).inputValue(),'更新保留样例')
  await button('保存修订')
- await Promise.all([second.waitForEvent('load'),button('现在更新')])
+ await second.waitForEvent('load')
  await second.getByText('更新保留样例').waitFor()
  await second.goto(url+'#/settings')
  await second.getByText(new RegExp(report.second.buildId.slice(-8))).waitFor()
@@ -244,5 +256,5 @@ try{
  await second.getByText(new RegExp(report.second.buildId.slice(-8))).waitFor()
  done('回前台事件、编辑未被刷新、保存后真实第二构建激活、离线复开')
  assert.deepEqual(bad,[])
- writeFileSync('reports/phase-2/browser.json',JSON.stringify(report,null,2)+'\n')
+ writeFileSync('reports/phase-2/mobile.json',JSON.stringify(report,null,2)+'\n')
 }finally{await browser?.close();await server.close()}

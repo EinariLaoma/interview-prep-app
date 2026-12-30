@@ -47,7 +47,7 @@ npm run preview -- --base=/interview-prep-app/
 
 可选的 worker/index.ts 只接受名录内北森租户。配置参考 worker/wrangler.toml.example，在独立免费环境设置准确的前端 ORIGIN、RATE 限流绑定，并通过平台 Secret 设置 TOKEN。该 Worker 只转发单次固定请求，不接收任意网址或转发用户的认证头，未做云端验收。不可将 Worker 源文件或配置放到 dist。
 
-最终验收后仅发布 dist 内容到 GitHub Pages 的 /interview-prep-app/。保留相对资源路径、Hash 路由、manifest、sw.js 与 version.json。客户端启动、回前台及前台每 30 分钟检查更新，也可在“我的”手动检查。先保存正在编辑的资料，再点“现在更新”。正式发布后在 Safari 打开部署地址，通过分享菜单添加到主屏幕，以同一图标启动。每次更新应重新跑上面的离线验收和真机清单。
+最终验收后仅发布 dist 内容到 GitHub Pages 的 /interview-prep-app/。保留相对资源路径、Hash 路由、manifest、sw.js 与 version.json。从 0.2.1 起，客户端启动、回前台及前台每分钟检查更新，也可在“我的”手动检查。空闲时自动切换，打开编辑面板、检索或保留检索结果时延后。已安装的 0.2.0 仍需点一次“现在更新”。后续交付继续更新同一体验站地址，客户端不在关闭期间执行定时任务。正式发布后在 Safari 打开部署地址，通过分享菜单添加到主屏幕，以同一图标启动。每次更新应重新跑上面的离线验收和真机清单。
 
 ## 零期历史探针复核
 

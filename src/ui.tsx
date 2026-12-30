@@ -1,4 +1,5 @@
-import {createContext,useContext,useEffect,useRef,type ReactNode} from 'react'
+import {createContext,useContext,useLayoutEffect,useRef,type ReactNode} from 'react'
+import {createPortal} from 'react-dom'
 import {X,ChevronRight} from 'lucide-react'
 import type {Data} from './storage'
 import type {useUpdate} from './pwa/update'
@@ -7,8 +8,26 @@ export const AppContext=createContext<Context>(null!)
 export const useApp=()=>useContext(AppContext)
 export function Sheet({title,children,close}:{title:string;children:ReactNode;close:()=>void}){
  const ref=useRef<HTMLDialogElement>(null)
- useEffect(()=>{const el=ref.current!;el.showModal();return ()=>el.close()},[])
- return <dialog aria-label={title} ref={ref} onCancel={close} onClick={e=>{if(e.target===ref.current)close()}}><div className="sheet"><header><h2>{title}</h2><button className="circle" aria-label="关闭" onClick={close}><X size={19}/></button></header>{children}</div></dialog>
+ const latest=useRef(close);latest.current=close
+ useLayoutEffect(()=>{
+  const el=ref.current!,main=document.querySelector('main')!,before=document.activeElement as HTMLElement
+  main.inert=true
+  el.focus({preventScroll:true})
+  const leave=()=>latest.current()
+  const esc=(e:KeyboardEvent)=>{if(e.key==='Escape'&&!e.isComposing)leave()}
+  const nav=document.querySelector('nav')!
+  nav.addEventListener('click',leave)
+  window.addEventListener('keydown',esc)
+  return ()=>{
+   nav.removeEventListener('click',leave)
+   window.removeEventListener('keydown',esc)
+   main.inert=false
+   before?.focus({preventScroll:true})
+  }
+ },[])
+ return createPortal(<div className="panelLayer" onClick={e=>{if(e.target===e.currentTarget)close()}}>
+  <dialog open tabIndex={-1} aria-label={title} ref={ref}><div className="sheet"><header><h2>{title}</h2><button className="circle" aria-label="关闭" onClick={close}><X size={19}/></button></header>{children}</div></dialog>
+ </div>,document.body)
 }
 export const localDate=(v:string|number)=>new Date(v).toLocaleString('zh-CN',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'})
 export function Row({title,sub,action,icon}:{title:string;sub?:string;action:()=>void;icon?:ReactNode}){

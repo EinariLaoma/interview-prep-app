@@ -100,7 +100,7 @@ function App(){
  const index=Math.max(0,tabs.findIndex(t=>t[0]===path[0]))
  const toast=(s:string)=>{setError(s);clearTimeout(timer.current);timer.current=window.setTimeout(()=>setError(''),3500)}
  useEffect(()=>{
-  const move=()=>{route(readPath());window.scrollTo(0,0)}
+  const move=()=>{route(readPath());document.querySelector('main')?.scrollTo(0,0);window.scrollTo(0,0)}
   const sync=(e:StorageEvent)=>{if(e.key===P+'root')location.reload()}
   window.addEventListener('hashchange',move);window.addEventListener('storage',sync)
   return ()=>{window.removeEventListener('hashchange',move);window.removeEventListener('storage',sync)}
@@ -131,4 +131,15 @@ function App(){
  {update.remote&&<div className="banner">新版 v{update.remote.version} · {update.remote.buildId.slice(-8)}<button onClick={update.later}>稍后</button><button className="primary" onClick={update.update}>现在更新</button></div>}
  </AppContext.Provider>
 }
+// 软键盘弹出时使用实际可视高度，缩放时让系统正常平移。
+const viewport=window.visualViewport
+function fitScreen(){
+ if(!viewport||viewport.scale!==1)return
+ const css=document.documentElement.style
+ css.setProperty('--screen',Math.round(viewport.height)+'px')
+ css.setProperty('--offset',Math.round(viewport.offsetTop)+'px')
+}
+viewport?.addEventListener('resize',fitScreen)
+viewport?.addEventListener('scroll',fitScreen)
+fitScreen()
 createRoot(document.getElementById('root')!).render(<App/>)
