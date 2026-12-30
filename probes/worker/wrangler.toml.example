@@ -1,0 +1,12 @@
+name = "career-atelier-phase0"
+main = "index.ts"
+compatibility_date = "2025-08-01"
+workers_dev = true
+[vars]
+ALLOWED_ORIGIN = "https://replace.invalid"
+EXPIRES_AT = "0"
+[[ratelimits]]
+name = "LIMIT"
+namespace_id = "73425"
+simple = { limit = 1, period = 60 }
+# 通过 Secret 设置 PROBE_TOKEN。只在免费额度已核实后启用可选 ZHIHU_SECRET。

@@ -1,0 +1,338 @@
+[
+  {
+    "name": "BOSS直聘",
+    "device": "桌面",
+    "url": "https://www.zhipin.com/web/geek/job?city=101280600&query=%E6%B7%B1%E5%9C%B3%20%E5%B5%8C%E5%85%A5%E5%BC%8F",
+    "mode": "候选查询",
+    "word": "深圳 嵌入式"
+  },
+  {
+    "name": "BOSS直聘",
+    "device": "iPhone",
+    "url": "https://m.zhipin.com/",
+    "mode": "入口 + 复制",
+    "word": "深圳 嵌入式"
+  },
+  {
+    "name": "猎聘",
+    "device": "桌面",
+    "url": "https://www.liepin.com/zhaopin/?key=%E6%B7%B1%E5%9C%B3%20%E5%B5%8C%E5%85%A5%E5%BC%8F",
+    "mode": "候选查询",
+    "word": "深圳 嵌入式"
+  },
+  {
+    "name": "猎聘",
+    "device": "iPhone",
+    "url": "https://m.liepin.com/",
+    "mode": "入口 + 复制",
+    "word": "深圳 嵌入式"
+  },
+  {
+    "name": "智联",
+    "device": "桌面",
+    "url": "https://sou.zhaopin.com/?kw=%E6%B7%B1%E5%9C%B3%20%E5%B5%8C%E5%85%A5%E5%BC%8F",
+    "mode": "候选查询",
+    "word": "深圳 嵌入式"
+  },
+  {
+    "name": "智联",
+    "device": "iPhone",
+    "url": "https://m.zhaopin.com/",
+    "mode": "入口 + 复制",
+    "word": "深圳 嵌入式"
+  },
+  {
+    "name": "51job",
+    "device": "桌面",
+    "url": "https://we.51job.com/pc/search?keyword=%E6%B7%B1%E5%9C%B3%20%E5%B5%8C%E5%85%A5%E5%BC%8F",
+    "mode": "候选查询",
+    "word": "深圳 嵌入式"
+  },
+  {
+    "name": "51job",
+    "device": "iPhone",
+    "url": "https://m.51job.com/",
+    "mode": "入口 + 复制",
+    "word": "深圳 嵌入式"
+  },
+  {
+    "name": "国聘",
+    "device": "桌面",
+    "url": "https://www.iguopin.com/",
+    "mode": "入口 + 复制",
+    "word": "深圳 嵌入式"
+  },
+  {
+    "name": "国聘",
+    "device": "iPhone",
+    "url": "https://www.iguopin.com/",
+    "mode": "入口 + 复制",
+    "word": "深圳 嵌入式"
+  },
+  {
+    "name": "中国公共招聘网",
+    "device": "桌面",
+    "url": "https://job.mohrss.gov.cn/",
+    "mode": "入口 + 复制",
+    "word": "深圳 嵌入式"
+  },
+  {
+    "name": "中国公共招聘网",
+    "device": "iPhone",
+    "url": "https://job.mohrss.gov.cn/",
+    "mode": "入口 + 复制",
+    "word": "深圳 嵌入式"
+  },
+  {
+    "name": "国家大学生就业服务平台",
+    "device": "桌面",
+    "url": "https://www.ncss.cn/",
+    "mode": "入口 + 复制",
+    "word": "深圳 嵌入式"
+  },
+  {
+    "name": "国家大学生就业服务平台",
+    "device": "iPhone",
+    "url": "https://www.ncss.cn/",
+    "mode": "入口 + 复制",
+    "word": "深圳 嵌入式"
+  },
+  {
+    "name": "小红书",
+    "device": "桌面",
+    "url": "https://www.xiaohongshu.com/search_result?keyword=%E6%B7%B1%E5%9C%B3%20%E5%B5%8C%E5%85%A5%E5%BC%8F",
+    "mode": "候选查询",
+    "word": "深圳 嵌入式"
+  },
+  {
+    "name": "小红书",
+    "device": "iPhone",
+    "url": "https://www.xiaohongshu.com/search_result?keyword=%E6%B7%B1%E5%9C%B3%20%E5%B5%8C%E5%85%A5%E5%BC%8F",
+    "mode": "候选查询",
+    "word": "深圳 嵌入式"
+  },
+  {
+    "name": "抖音",
+    "device": "桌面",
+    "url": "https://www.douyin.com/search/%E6%B7%B1%E5%9C%B3%20%E5%B5%8C%E5%85%A5%E5%BC%8F",
+    "mode": "候选查询",
+    "word": "深圳 嵌入式"
+  },
+  {
+    "name": "抖音",
+    "device": "iPhone",
+    "url": "https://www.douyin.com/search/%E6%B7%B1%E5%9C%B3%20%E5%B5%8C%E5%85%A5%E5%BC%8F",
+    "mode": "候选查询",
+    "word": "深圳 嵌入式"
+  },
+  {
+    "name": "B 站",
+    "device": "桌面",
+    "url": "https://search.bilibili.com/all?keyword=%E6%B7%B1%E5%9C%B3%20%E5%B5%8C%E5%85%A5%E5%BC%8F",
+    "mode": "候选查询",
+    "word": "深圳 嵌入式"
+  },
+  {
+    "name": "B 站",
+    "device": "iPhone",
+    "url": "https://m.bilibili.com/search?keyword=%E6%B7%B1%E5%9C%B3%20%E5%B5%8C%E5%85%A5%E5%BC%8F",
+    "mode": "候选查询",
+    "word": "深圳 嵌入式"
+  },
+  {
+    "name": "微博",
+    "device": "桌面",
+    "url": "https://s.weibo.com/weibo?q=%E6%B7%B1%E5%9C%B3%20%E5%B5%8C%E5%85%A5%E5%BC%8F",
+    "mode": "候选查询",
+    "word": "深圳 嵌入式"
+  },
+  {
+    "name": "微博",
+    "device": "iPhone",
+    "url": "https://m.weibo.cn/search?containerid=100103type%3D1%26q%3D%E6%B7%B1%E5%9C%B3%20%E5%B5%8C%E5%85%A5%E5%BC%8F",
+    "mode": "候选查询",
+    "word": "深圳 嵌入式"
+  },
+  {
+    "name": "脉脉",
+    "device": "桌面",
+    "url": "https://maimai.cn/",
+    "mode": "入口 + 复制",
+    "word": "深圳 嵌入式"
+  },
+  {
+    "name": "脉脉",
+    "device": "iPhone",
+    "url": "https://maimai.cn/",
+    "mode": "入口 + 复制",
+    "word": "深圳 嵌入式"
+  },
+  {
+    "name": "看准",
+    "device": "桌面",
+    "url": "https://www.kanzhun.com/",
+    "mode": "入口 + 复制",
+    "word": "深圳 嵌入式"
+  },
+  {
+    "name": "看准",
+    "device": "iPhone",
+    "url": "https://www.kanzhun.com/",
+    "mode": "入口 + 复制",
+    "word": "深圳 嵌入式"
+  },
+  {
+    "name": "OfferShow",
+    "device": "桌面",
+    "url": "https://www.offershow.cn/",
+    "mode": "入口 + 复制",
+    "word": "深圳 嵌入式"
+  },
+  {
+    "name": "OfferShow",
+    "device": "iPhone",
+    "url": "https://www.offershow.cn/",
+    "mode": "入口 + 复制",
+    "word": "深圳 嵌入式"
+  },
+  {
+    "name": "知乎",
+    "device": "桌面",
+    "url": "https://www.zhihu.com/search?type=content&q=%E6%B7%B1%E5%9C%B3%20%E5%B5%8C%E5%85%A5%E5%BC%8F",
+    "mode": "候选查询",
+    "word": "深圳 嵌入式"
+  },
+  {
+    "name": "知乎",
+    "device": "iPhone",
+    "url": "https://www.zhihu.com/search?type=content&q=%E6%B7%B1%E5%9C%B3%20%E5%B5%8C%E5%85%A5%E5%BC%8F",
+    "mode": "候选查询",
+    "word": "深圳 嵌入式"
+  },
+  {
+    "name": "Reddit",
+    "device": "桌面",
+    "url": "https://www.reddit.com/search/?q=%E6%B7%B1%E5%9C%B3%20%E5%B5%8C%E5%85%A5%E5%BC%8F",
+    "mode": "候选查询",
+    "word": "深圳 嵌入式"
+  },
+  {
+    "name": "Reddit",
+    "device": "iPhone",
+    "url": "https://www.reddit.com/search/?q=%E6%B7%B1%E5%9C%B3%20%E5%B5%8C%E5%85%A5%E5%BC%8F",
+    "mode": "候选查询",
+    "word": "深圳 嵌入式"
+  },
+  {
+    "name": "X",
+    "device": "桌面",
+    "url": "https://x.com/search?q=%E6%B7%B1%E5%9C%B3%20%E5%B5%8C%E5%85%A5%E5%BC%8F",
+    "mode": "候选查询",
+    "word": "深圳 嵌入式"
+  },
+  {
+    "name": "X",
+    "device": "iPhone",
+    "url": "https://x.com/search?q=%E6%B7%B1%E5%9C%B3%20%E5%B5%8C%E5%85%A5%E5%BC%8F",
+    "mode": "候选查询",
+    "word": "深圳 嵌入式"
+  },
+  {
+    "name": "微信公众号（搜狗微信）",
+    "device": "桌面",
+    "url": "https://weixin.sogou.com/weixin?type=2&query=%E6%B7%B1%E5%9C%B3%20%E5%B5%8C%E5%85%A5%E5%BC%8F",
+    "mode": "候选查询",
+    "word": "深圳 嵌入式"
+  },
+  {
+    "name": "微信公众号（搜狗微信）",
+    "device": "iPhone",
+    "url": "https://weixin.sogou.com/weixin?type=2&query=%E6%B7%B1%E5%9C%B3%20%E5%B5%8C%E5%85%A5%E5%BC%8F",
+    "mode": "候选查询",
+    "word": "深圳 嵌入式"
+  },
+  {
+    "name": "巨潮资讯",
+    "device": "桌面",
+    "url": "https://www.cninfo.com.cn/",
+    "mode": "入口 + 复制",
+    "word": "深圳 嵌入式"
+  },
+  {
+    "name": "巨潮资讯",
+    "device": "iPhone",
+    "url": "https://www.cninfo.com.cn/",
+    "mode": "入口 + 复制",
+    "word": "深圳 嵌入式"
+  },
+  {
+    "name": "企查查",
+    "device": "桌面",
+    "url": "https://www.qcc.com/web/search?key=%E6%B7%B1%E5%9C%B3%20%E5%B5%8C%E5%85%A5%E5%BC%8F",
+    "mode": "候选查询",
+    "word": "深圳 嵌入式"
+  },
+  {
+    "name": "企查查",
+    "device": "iPhone",
+    "url": "https://www.qcc.com/",
+    "mode": "入口 + 复制",
+    "word": "深圳 嵌入式"
+  },
+  {
+    "name": "天眼查",
+    "device": "桌面",
+    "url": "https://www.tianyancha.com/search?key=%E6%B7%B1%E5%9C%B3%20%E5%B5%8C%E5%85%A5%E5%BC%8F",
+    "mode": "候选查询",
+    "word": "深圳 嵌入式"
+  },
+  {
+    "name": "天眼查",
+    "device": "iPhone",
+    "url": "https://m.tianyancha.com/",
+    "mode": "入口 + 复制",
+    "word": "深圳 嵌入式"
+  },
+  {
+    "name": "高校就业（清华）",
+    "device": "桌面",
+    "url": "https://career.tsinghua.edu.cn/",
+    "mode": "入口 + 复制",
+    "word": "深圳 嵌入式"
+  },
+  {
+    "name": "高校就业（清华）",
+    "device": "iPhone",
+    "url": "https://career.tsinghua.edu.cn/",
+    "mode": "入口 + 复制",
+    "word": "深圳 嵌入式"
+  },
+  {
+    "name": "宣讲会（北大就业）",
+    "device": "桌面",
+    "url": "https://scc.pku.edu.cn/",
+    "mode": "入口 + 复制",
+    "word": "深圳 嵌入式"
+  },
+  {
+    "name": "宣讲会（北大就业）",
+    "device": "iPhone",
+    "url": "https://scc.pku.edu.cn/",
+    "mode": "入口 + 复制",
+    "word": "深圳 嵌入式"
+  },
+  {
+    "name": "企业招聘（宇树）",
+    "device": "桌面",
+    "url": "https://unitree.zhiye.com/social/jobs",
+    "mode": "入口 + 复制",
+    "word": "深圳 嵌入式"
+  },
+  {
+    "name": "企业招聘（宇树）",
+    "device": "iPhone",
+    "url": "https://unitree.zhiye.com/social/jobs",
+    "mode": "入口 + 复制",
+    "word": "深圳 嵌入式"
+  }
+]
