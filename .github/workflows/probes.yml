@@ -1,0 +1,19 @@
+name: 职途零期公开岗位探针
+on:
+  push:
+    branches: [phase0/probes]
+    paths: ['probes/targets.public.json']
+permissions:
+  contents: read
+jobs:
+  observe:
+    if: github.run_attempt == 1 && contains(github.event.head_commit.message, '[phase0-once]')
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: node scripts/check-privacy.mjs
+      - run: node probes/check-targets.mjs
+      - run: node probes/run-actions.mjs
