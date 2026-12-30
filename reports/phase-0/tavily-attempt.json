@@ -1,0 +1,37 @@
+{
+  "date": "2026-12-30",
+  "provider": "Tavily",
+  "method": "tavily-cli 0.2.2",
+  "access": "keyless",
+  "depth": "basic",
+  "max_results": 10,
+  "queries": [
+    {
+      "query": "site:zhiye.com 卷绕 常州",
+      "state": "blocked",
+      "error": "ip_rate_limit_exceeded",
+      "retryAfterSeconds": 60,
+      "results": null
+    },
+    {
+      "query": "site:zhiye.com 嵌入式 深圳",
+      "state": "not_sent",
+      "results": null
+    },
+    {
+      "query": "site:zhiye.com 产品经理 杭州",
+      "state": "not_sent",
+      "results": null
+    },
+    {
+      "query": "site:zhiye.com (嵌入式 OR 单片机 OR 固件) 深圳",
+      "state": "not_sent",
+      "results": null
+    },
+    {
+      "query": "(site:zhiye.com OR site:mokahr.com) 嵌入式 深圳",
+      "state": "not_sent",
+      "results": null
+    }
+  ]
+}

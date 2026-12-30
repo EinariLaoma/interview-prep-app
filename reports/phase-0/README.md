@@ -2,11 +2,13 @@
 
 2026-12-30　|　[真实 Actions 记录](https://github.com/EinariLaoma/interview-prep-app/actions/runs/52692791384)　|　**尚未通过全部零期验收，停留在零期。**
 
+**零期补测**　[北森四企首屏](https://github.com/EinariLaoma/interview-prep-app/actions/runs/52694466330) 返回 328 行。默认页码修正为 0。Tavily 首次免密检索遇限流，未获得可评分的中文结果。本轮无一期开发。
+
 | 专项 | 已有证据 | 未完成或限制 | 建议 |
 | --- | --- | --- | --- |
-| [01 企业接口](01-ats-environments.md) | 13 家冻结，7 家实发，3 家满足字段，2 家可证完整 | 6 家缺公开 JSON 准入，Cloudflare 未部署，北森页码问题 | Greenhouse 可优先复核，Lever 只作线索。保留北森本轮失败证据。 |
+| [01 企业接口](01-ats-environments.md) | 13 家冻结，7 家实发，3 家满足字段，2 家可证完整 | 6 家缺公开 JSON 准入，Cloudflare 未部署，北森详情链接与城市待核验 | Greenhouse 可优先复核，Lever 只作线索。北森首屏仅两家数量齐全。 |
 | [02 知乎](02-zhihu-access.md) | 官方资格说明、计费、结果结构与精选数组字段 | 无授权端点或可用免费余量确认 | 暂用深链 |
-| [03 搜索](03-search-recall.md) | 三个真实跨域预检，2 个符合，1 个 405。Tavily 每月 1,000 点免绑卡，Exa 每月 10 美元可能验卡，Brave 最高 20 美元，绑卡条件未确认。详见报告内官方链接。 | 账号配额与中文召回均未实测 | 优先做 Tavily 小样本 |
+| [03 搜索](03-search-recall.md) | 三个真实跨域预检，2 个符合，1 个 405。Tavily 每月 1,000 点免绑卡，Exa 每月 10 美元可能验卡，Brave 最高 20 美元，绑卡条件未确认。详见报告内官方链接。 | Tavily 免密检索被限流，账号额度未知 | 授权入口可用后再验收 |
 | [04 双端深链](04-deeplinks.md) | 48 项候选，96 组 URL 断言，12 组清单视口实测 | 未人工点按。iPhone 16 Pro Max 已列为重点机型 | [本机或真机逐站验证](tap-list.md) |
 
 ### 数据纪律

@@ -7,7 +7,7 @@ const pageZero=process.argv[2]==='--beisen-zero'
 const stopped=new Set()
 for(const t of list.filter(t=>!pageZero||t.ats==='beisen')){
  const out={id:t.id,ats:t.ats,at:new Date().toISOString(),state:'未准入'}
- const spec=request(t,pageZero?0:1)
+ const spec=request(t)
  if(stopped.has(t.ats))out.state='停路'
  else if(spec){
   const start=performance.now()
