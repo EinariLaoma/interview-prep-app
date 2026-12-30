@@ -136,47 +136,47 @@ body :is(input:not([type=checkbox]),textarea,select) {font-size:max(16px,1rem)}
 .fontControl input[type=range] {flex:1;padding:0;margin:0;border:none;background:none;touch-action:pan-y}
 .fontControl .circle {font-size:16px}
 .fontControl .text:disabled {opacity:.7}
-.statusFill {display:none}
-/* 独立滚动区域，不让文字进入系统状态栏或底部导航下方。 */
+/* 与孕期日记相同的文档滚动布局。顶栏覆盖状态区，底栏背景延伸到屏幕下沿。 */
+.homeBar {display:none}
 @media (max-width:959px) {
- :root {--rail:calc(58px + max(4px,var(--bottom) - 22px));--start:calc(var(--offset,0px) + var(--top));--end:calc(var(--keyboard,0px) + var(--rail))}
- html,body {height:100%;overflow:hidden;overscroll-behavior:none;background:var(--bg)}
- #root {background:var(--bg)}
- /* iPhone 桌面版从文档顶部排版。底栏占最后一行，无需由 fixed 反推下边缘。 */
- :root[data-ios-app] {--edge:0px;--start:calc(var(--offset,0px) + var(--top) + var(--edge));--rail:calc(56px + max(4px,var(--bottom) - 18px))}
- @media (orientation:portrait) {
-  :root[data-ios-app] {--edge:46px}
-  :root[data-ios-app][data-full-phone] {--top:max(62px,env(safe-area-inset-top,0px))}
+ :root {
+  --cap:var(--top);
+  --head:calc(var(--cap) + 56px);
+  --start:calc(var(--offset,0px) + var(--cap));
+  --rail:calc(58px + max(4px,var(--bottom) - 22px));
+  --end:calc(var(--keyboard,0px) + var(--rail));
  }
- [data-ios-app] .statusFill {display:block;position:fixed;inset:0 0 auto;height:var(--start);background-color:var(--bg);z-index:12}
- [data-ios-app] #root {
-  display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:var(--start) minmax(0,1fr) var(--rail) var(--keyboard,0px);
-  height:100%;height:max(100%,100dvh,var(--visible-height,0px));padding:0;
+ html,body {overscroll-behavior:none}
+ html {scroll-padding-block:calc(var(--head) + 12px) calc(var(--end) + 12px);background:var(--paper)}
+ body {min-height:100vh;min-height:100dvh;background:var(--bg)}
+ main,main.home {padding-block:calc(var(--head) + 12px) calc(var(--rail) + 28px)}
+ main.home {padding-top:var(--head)}
+ main>header:first-child,main>h1:first-child,.homeBar {
+  display:flex;position:fixed;inset:var(--offset,0px) 0 auto;z-index:6;
+  align-items:center;height:var(--head);padding:var(--cap) max(var(--pad),env(safe-area-inset-right)) 0 max(var(--pad),env(safe-area-inset-left));
+  background-color:var(--bg);border-bottom:1px solid var(--hair);
  }
- [data-ios-app] #root main {position:static;grid-area:2/1;min-height:0;width:100%;height:100%;margin:0 auto;padding-inline:calc(var(--pad) + env(safe-area-inset-left)) calc(var(--pad) + env(safe-area-inset-right))}
- [data-ios-app] #root nav {position:relative;inset:auto;grid-area:3/1;margin:0;width:100%;background:var(--paper)}
- html[data-ios-app],[data-ios-app] body {background:var(--paper)}
- [data-ios-app] .panelLayer {position:absolute}
- @media (orientation:portrait) {
-  [data-ios-app] #root main {padding-top:4px}
-  [data-ios-app] .panelLayer .sheet>header {padding-top:4px}
+ main h1,.homeBar {font-size:clamp(20px,1.45rem,28px);font-weight:700;letter-spacing:-.025em}
+ main>header:first-child .soft {font-size:clamp(13px,.9rem,16px)}
+ /* 竖屏独立窗口给系统边缘效果留出空间，避免标题随页面滚进状态区。 */
+ @media (orientation:portrait) and (min-height:700px) {
+  :root {--cap:calc(var(--top) + 44px)}
+  :root[data-full-phone] {--cap:calc(max(62px,var(--top)) + 44px)}
  }
- main,main.home {position:fixed;inset:var(--start) env(safe-area-inset-right) var(--end) env(safe-area-inset-left);overflow:auto;overscroll-behavior:contain;align-content:start;grid-auto-rows:max-content;padding-bottom:20px}
- main {padding-top:18px}
- main.home {padding-top:0}
- nav {--l:max(5px,env(safe-area-inset-left));--r:max(5px,env(safe-area-inset-right));inset:auto 0 var(--keyboard,0px);height:var(--rail);display:grid;grid-template-columns:repeat(5,1fr);padding:4px var(--r) 0 var(--l);align-items:start;border:0;border-top:1px solid var(--hair);box-shadow:none;z-index:10;background:linear-gradient(var(--paper),var(--wash))}
+ nav {position:fixed;--l:max(5px,env(safe-area-inset-left));--r:max(5px,env(safe-area-inset-right));inset:auto 0 var(--keyboard,0px);height:var(--rail);display:grid;grid-template-columns:repeat(5,1fr);padding:4px var(--r) 0 var(--l);align-items:start;border:0;border-top:1px solid var(--hair);box-shadow:0 64px 0 var(--paper);z-index:10;background:var(--paper)}
  /* 玻璃色块单独滑动，文字与图标始终由浏览器在原位置绘制。 */
  nav::before {content:"";position:absolute;left:var(--l);top:4px;width:calc((100% - var(--l) - var(--r))/5);height:50px;border-radius:26px;transform:translateX(calc(var(--tab)*100%));background:linear-gradient(155deg,#39857d,#195b58);box-shadow:inset 0 1px 2px #ffffff8f,inset 0 -1px 2px #1239314d,0 2px 5px #195b5826;pointer-events:none}
  [data-theme=dark] nav::before {background:linear-gradient(155deg,#b0eddb,#70c5b6)}
  nav a {position:relative;min-height:50px;gap:1px;border-radius:26px;font-size:.75rem;line-height:1.2}
  nav a[aria-current] {background:none;color:var(--on);font-weight:700}
  nav a[aria-current] svg {fill:currentColor;fill-opacity:.16;stroke-width:2.4}
- .panelLayer {inset:var(--start) env(safe-area-inset-right) var(--end) env(safe-area-inset-left);background:var(--paper)}
- .panelLayer dialog {margin:0;max-width:none;max-height:none;height:100%;border-radius:0;scroll-padding-top:78px}
+ .panelLayer {inset:var(--offset,0px) 0 var(--end);background:var(--paper);padding-top:var(--cap)}
+ .panelLayer dialog {inset:var(--cap) env(safe-area-inset-right) 0 env(safe-area-inset-left);height:calc(100% - var(--cap));width:auto}
+ .panelLayer dialog {margin:0;max-width:none;max-height:none;border-radius:0;scroll-padding-top:78px}
  .sheet {max-width:780px;margin:auto;padding-bottom:20px}
  .sheet>header {padding-block:10px}
  .banner {bottom:calc(var(--end) + 6px)}
- .toast {top:calc(var(--start) + 8px)}
+ .toast {top:calc(var(--head) + 8px)}
 }
 html:has(dialog[open]) {overflow:hidden}
 .sheet {padding:0 var(--pad) calc(var(--bottom) + 24px)}

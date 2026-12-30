@@ -127,27 +127,21 @@ function App(){
  }
  const views:ReactNode[]=[<Today/>,<Jobs/>,<Resumes/>,<Practice/>,<Settings/>]
  return <AppContext.Provider value={{data,edit,toast,update,path}}>
- <div className="statusFill" aria-hidden="true"/>
  <nav aria-label="主导航" style={{'--tab':index} as React.CSSProperties}><div className="brand"><img src="./icon.svg" alt=""/>职途<small>Career Atelier</small></div>
  {tabs.map(([route,short,long,Icon],i)=><a href={'#/'+route} key={route} aria-current={i===index?'page':undefined}><Icon/><span>{short}</span><b>{long}</b></a>)}
  <div className="device"><ShieldCheck/>个人空间<small>资料存储在当前浏览器</small></div></nav>
- <main className={index===0?'home':''}>{views[index]}</main>
+ <main className={index===0?'home':''}>{index===0&&<div className="homeBar">今日</div>}{views[index]}</main>
  {error&&<div role="status" className="toast"><Check size={17}/>{error}</div>}
  {update.remote&&<div className="banner">新版 v{update.remote.version} · {update.remote.buildId.slice(-8)}<button onClick={update.later}>稍后</button><button className="primary" onClick={update.update}>现在更新</button></div>}
  </AppContext.Provider>
 }
 // 平时由 CSS 贴住视口底边。仅软键盘实际遮挡页面时避让。
 const viewport=window.visualViewport
-const installed=(navigator as Navigator & {standalone?:boolean}).standalone===true
-if(installed)document.documentElement.dataset.iosApp='true'
 function fitScreen(){
  if(!viewport)return
  const css=document.documentElement.style
- // iOS 桌面模式的固定布局视口可能比实际可见区域短一个状态栏。
- if(installed){
-  css.setProperty('--visible-height',Math.round(viewport.height+viewport.offsetTop)+'px')
-  document.documentElement.toggleAttribute('data-full-phone',innerWidth<=480&&innerHeight>=screen.height-1&&innerHeight>=800)
- }
+ const standalone=matchMedia('(display-mode: standalone)').matches||(navigator as Navigator & {standalone?:boolean}).standalone
+ document.documentElement.toggleAttribute('data-full-phone',!!standalone&&innerWidth<=480&&innerHeight>=screen.height-1&&innerHeight>=800)
  const keyboard=!!document.activeElement?.matches('input,textarea,select')&&innerHeight-viewport.height>100
  css.setProperty('--keyboard',keyboard?Math.max(0,Math.round(innerHeight-viewport.height-viewport.offsetTop))+'px':'0px')
  css.setProperty('--offset',keyboard?Math.round(viewport.offsetTop)+'px':'0px')
