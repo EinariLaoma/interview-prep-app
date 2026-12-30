@@ -276,5 +276,5 @@ try{
  await second.getByText(new RegExp(report.second.buildId.slice(-8))).waitFor()
  done('回前台事件、编辑未被刷新、保存后真实第二构建激活、离线复开')
  assert.deepEqual(bad,[])
- writeFileSync('reports/phase-2/mobile-022.json',JSON.stringify(report,null,2)+'\n')
+ writeFileSync('reports/phase-3/browser.json',JSON.stringify(report,null,2)+'\n')
 }finally{await browser?.close();await server.close()}

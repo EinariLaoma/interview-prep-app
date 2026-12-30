@@ -1,5 +1,6 @@
 import {readFileSync,readdirSync} from 'node:fs'
 import {join} from 'node:path'
+import {createHash} from 'node:crypto'
 // 只报告文件路径，禁止打印命中的片段。
 let failed=false
 function check(dir){
@@ -12,6 +13,9 @@ function check(dir){
   if(f.isDirectory()){check(p);continue}
   const body=readFileSync(p,'utf8')
   if(/(?:sk-|tvly-|AIza|gh[pousr]_|github_pat_)[\w-]{12,}|(?<!\d)1[3-9]\d{9}(?!\d)|[\w.+-]+@[\w.-]+\.[a-z]{2,}/i.test(body)){
+   // PDF.js 6.5.438 内置编码数据误中正则，仅接受与核对过的上游 worker 完全一致的字节。
+   const vendor=dir===join('dist','assets')&&/^pdf\.worker\.min-[\w-]+\.mjs$/.test(f.name)
+   if(vendor&&createHash('sha256').update(readFileSync(p)).digest('hex')==='b4c8353ded0d88d2e2009574a29eb4e0c3ff7e942ecdf51ef5f71566a9667f31')continue
    console.error('疑似敏感内容',p);failed=true
   }
  }

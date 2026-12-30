@@ -25,8 +25,8 @@ export function getSecret(s:Services,proxy=false){
 export function putSecret(s:Services,value:string,proxy=false){
  if(value)((proxy?s.proxyScope:s.scope)==='session'?sessionStorage:localStorage).setItem(keyName(s,proxy),value)
 }
-export async function loadSource(c:Company,signal:AbortSignal,settings:Services){
- const [url,opts]=endpoint(c)
+export async function loadSource(c:Company,signal:AbortSignal,settings:Services,monitor=false){
+ const [url,opts]=endpoint(c,monitor)
  const proxy=c.ats==='beisen'&&settings.proxy
  let response:Response
  if(proxy){

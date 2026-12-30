@@ -1,7 +1,9 @@
 import {useEffect,useRef,useState} from 'react'
-import {Search,SlidersHorizontal,Plus,Link2,ArrowUpRight,Bookmark,BookOpen,ChartNoAxesCombined,ChevronLeft,Copy,Check,BriefcaseBusiness,Globe2,Square,Building2,ArrowRight} from 'lucide-react'
+import {Search,SlidersHorizontal,Plus,Link2,ArrowUpRight,Bookmark,BookOpen,ChevronLeft,Copy,Check,BriefcaseBusiness,Globe2,Square,Building2,ArrowRight} from 'lucide-react'
 import {useApp,go,Field,Choice,Row,Blank,localDate,Sheet} from './ui'
 import {readCache,writeCache,id,now,localCompanies,type Run} from './storage'
+import {Monitor} from './Monitor'
+import {pool} from '../shared/pool'
 import {loadSource} from './network'
 import {companies} from '../shared/directory'
 import {BatteryCharging} from 'lucide-react'
@@ -103,7 +105,7 @@ function Card({j,open}:{j:Posting;open:()=>void}){
 function Details({job,close,run}:{job:Posting;close:()=>void;run?:Query}){
  const groups=[...useApp().data.personal.synonyms,...builtIn]
  const score=run&&ranking(job,run,expand(run.role,groups))
- const {data,edit}=useApp(),saved=data.personal.jobs[job.id],co=companies.find(c=>c.id===job.companyId)
+ const {data,edit}=useApp(),saved=data.personal.jobs[job.id],co=pool.find(c=>c.id===job.companyId)
  const [note,set]=useState(data.personal.companies[job.companyId]?.notes||'')
  const toggle=()=>{
   if(edit(d=>{
@@ -122,6 +124,7 @@ function Details({job,close,run}:{job:Posting;close:()=>void;run?:Query}){
  <small>来源 {job.source} · {job.date?job.date.slice(0,10)+' 发布':'发布日期未知'}</small>
  <small>记录于 {localDate(job.captured)}{job.verified?' · 投递前请复核':' · 无法证明仍在招'}</small></div>
  {score&&<details><summary>排序分 {score.value.toFixed(3)}</summary>{dimensions.map((label,i)=><small key={label}>{label} {score.factors[i]} · 权重 {run?.weights?.[i]??1}</small>)}</details>}
+ {job.matchRevisionId&&<p>本机匹配修订 · {job.matchRevisionId.slice(0,5)}，收藏后可在投递时确认或改选。</p>}
  <p className="pre">{job.description||'当前列表不含详细职责，请前往企业原站了解。'}</p>
  {job.reason&&<p>{job.reason}</p>}{job.changed&&<small>原站更新于 {localDate(job.changed)} · 非发布日期</small>}
  <div className="actions">{!job.commercial&&<button className="soft" onClick={toggle}><Bookmark size={16}/>{saved?'取消收藏':'收藏岗位'}</button>}
@@ -176,7 +179,7 @@ export default function Jobs(){
  const unavailable=log.filter(p=>failure(p.state)).flatMap(p=>companies.find(c=>c.id===p.id)??[])
  const clip=path[1]==='clips'||panel==='clips'
  return <><header><h1>招兵买马</h1><button className="soft" onClick={()=>pop('clips')}><Plus size={16}/>情报剪藏箱</button></header>
- <div className="segment">{segments.map(([s,l],i)=><button key={s} className={i===tab?'on':''} onClick={()=>go(s)}>{l}</button>)}</div>
+ <div className="segment">{segments.map(([s,l],i)=><button key={s} className={i===tab?'on':''} onClick={()=>{if(i!==tab&&loading)stop();go(s)}}>{l}</button>)}</div>
  {tab===0&&<>
  <section className="card stack searchbox" aria-busy={loading} data-preserve={!!run||!!showOld||JSON.stringify(q)!==JSON.stringify({...defaults,city:w.preferences.cities,role:w.preferences.roles,limit:w.searchSettings.limit})}>
  <div className="segment searchMode">{['快速搜','深入搜','企业直招'].map(name=><button key={name} className={mode===name?'on':''} disabled={loading} onClick={()=>modeSet(name)}>{name}</button>)}</div>
@@ -207,12 +210,12 @@ export default function Jobs(){
  {['已核验','企业线索','地点待核实','搜索线索'].map(label=>{const list=visible.filter(j=>(j.verified?'已核验':j.source.startsWith('Tavily')?'搜索线索':!j.city?'地点待核实':'企业线索')===label)
  return list.length?<div key={label}><h2>{label} · {list.length}</h2>{list.slice(0,limit).map(j=><Card j={j} key={j.id} open={()=>view(j)}/>)}{list.length>limit&&<button className="soft" onClick={()=>more(limit+20)}>再看 20 条</button>}</div>:null})}
  </>}
- {tab===1&&<Blank title="监测看板" icon={<ChartNoAxesCombined/>} desc="批量监测与历史变化将在三期开放。目前可以按条件进行一次实时检索。"><button className="primary" onClick={()=>go('jobs')}>前往实时检索</button></Blank>}
+ {tab===1&&<Monitor view={view} searching={loading}/>}
  {tab===2&&<Pipeline clip={()=>pop('clips')}/>}
  {panel==='words'&&<WordBank close={close}/>}
  {panel==='web'&&<WebPreview q={q} groups={groups} count={picked.length} deep={mode==='深入搜'} start={start} close={close}/>}
  {panel==='battery'&&<Battery close={close} choose={next=>{set(next);modeSet(searchSecret()?'深入搜':'企业直招');close();document.querySelector('main')?.scrollTo(0,0);window.scrollTo(0,0)}}/>}
- {(active||current)&&<Details job={(active||current)!} run={active&&!showOld&&run?run:undefined} close={()=>{view(null);if(current)go('jobs/pipeline')}}/>}
+ {(active||current)&&<Details job={(active||current)!} run={tab===0&&active&&!showOld&&run?run:undefined} close={()=>{view(null);if(current)go('jobs/pipeline')}}/>}
  {clip&&<Sheet title="情报剪藏箱" close={close}><Clips close={close}/></Sheet>}
  {panel==='links'&&<Sheet title="去原站继续找" close={close}><Platforms q={q}/></Sheet>}
  {panel==='directory'&&<Sheet title="企业名录" close={close}><Directory choose={company=>{set({...defaults,company});pop('preview')}}/></Sheet>}

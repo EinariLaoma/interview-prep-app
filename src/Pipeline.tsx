@@ -10,7 +10,7 @@ function Track({jobId,close}:{jobId:string;close:()=>void}){
  const all=Object.values(w.applications).filter(a=>a.jobId===jobId).reverse()
  const active=all.find(a=>a.stage!=='archived')
  const [stage,set]=useState<Stage>(active?.stage||'watching')
- const [revision,pick]=useState(active?.submittedRevisionId||'')
+ const [revision,pick]=useState(active?.submittedRevisionId||j.matchRevisionId||'')
  const [memo,write]=useState(''),[next,plan]=useState(active?.nextAction||'')
  const [title,task]=useState(''),[when,date]=useState(''),[location,place]=useState('')
  const [questions,ask]=useState(''),[notes,note]=useState('')

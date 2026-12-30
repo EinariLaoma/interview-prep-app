@@ -11,7 +11,7 @@ const link=z.string().refine(s=>{
  if(!s)return true
  try{const u=new URL(s);return u.protocol==='https:'&&!u.username&&!u.password&&![...u.searchParams.keys()].some(k=>/key|token|secret|auth|password/i.test(k))}catch{return false}
 },'请使用不含登录凭据的 HTTPS 链接')
-const listing=z.object({id:key,company:txt,companyId:key,title:txt,city:txt,url:link,source:txt,verified:z.boolean(),date:txt,salary:txt,education:txt,experience:txt,captured:txt,description:txt,reason:txt.optional(),guid:txt.optional(),changed:txt.optional(),commercial:z.boolean().optional()})
+const listing=z.object({id:key,company:txt,companyId:key,title:txt,city:txt,url:link,source:txt,verified:z.boolean(),date:txt,salary:txt,education:txt,experience:txt,captured:txt,description:txt,reason:txt.optional(),guid:txt.optional(),changed:txt.optional(),commercial:z.boolean().optional(),matchRevisionId:key.optional()})
 export const stages={watching:'关注中',applied:'已投递',written:'笔试',first:'一面',second:'二面',final:'终面',offer:'Offer',archived:'已归档'}
 const stage=z.enum(['watching','applied','written','first','second','final','offer','archived'])
 const instant=z.string().datetime()
@@ -40,7 +40,7 @@ const workspace=z.object({
  companyAliases:z.record(key,z.object({id:key,companyId:key,alias:txt})).default({}),
  resumes:z.record(key,z.object({id:key,label:txt,headRevisionId:key})).default({}),
  revisions:z.record(key,rev).default({}),
- watchGroups:z.record(key,z.object({id:key,name:txt,industry:txt,cities:z.array(txt),roleKeywords:z.array(txt),companyIds:z.array(txt)})).default({}),
+ watchGroups:z.record(key,z.object({id:key,name:txt,revision:key.optional(),industry:txt,cities:z.array(txt),roleKeywords:z.array(txt),companyIds:z.array(txt)})).default({}),
  searchSettings:z.object({limit:z.number().int().min(1).max(200),period:z.enum(['off','daily','weekly'])}).default({limit:200,period:'off'})
 })
 const schema=z.object({settings:settings.default({}),personal:workspace,demo:workspace.optional()})
@@ -62,6 +62,7 @@ export function check(d:unknown):Data{
    for(const [k,row] of Object.entries(module))if(k!==row.id)throw Error('记录编号不符')
   }
   const active=new Set<string>()
+  for(const j of Object.values(w.jobs))if(j.matchRevisionId&&!Object.hasOwn(w.revisions,j.matchRevisionId))throw Error('匹配修订不存在')
   for(const a of Object.values(w.applications)){
    if(!Object.hasOwn(w.jobs,a.jobId)||a.history.at(-1)?.to!==a.stage||a.history.some((h,i)=>h.from!==a.history[i-1]?.to))throw Error('投递历史或岗位不匹配')
    if(a.stage!=='archived'&&active.has(a.jobId))throw Error('该岗位已有活跃投递')
@@ -122,7 +123,7 @@ export function combine(current:Data,incoming:Data){
    const dest:Record<string,unknown>=a[group]
    for(const [k,row] of Object.entries(b[group])){
     const v:Record<string,any>=structuredClone(row)
-    for(const f of ['id','resumeId','companyId','headRevisionId','jobId','applicationId','revisionId','submittedRevisionId'])if(map.has(v[f]))v[f]=map.get(v[f])
+    for(const f of ['id','resumeId','companyId','headRevisionId','jobId','applicationId','revisionId','matchRevisionId','submittedRevisionId'])if(map.has(v[f]))v[f]=map.get(v[f])
     if(v.companyIds)v.companyIds=v.companyIds.map((k:string)=>map.get(k)??k)
     if(dest[k]&&JSON.stringify(v)!==JSON.stringify(dest[k])&&k===v.id)v.id=id()
     dest[v.id]=v
@@ -174,7 +175,7 @@ export function save(input:Data){
  for(const [k,g] of Object.entries(root.refs))if(refs[k]!==g)localStorage.removeItem(P+k+'_'+g)
 }
 export const stores=['searchRuns','searchHits','snapshotHeaders','coverage','jobFacts','snapshotLinks','continuity','metrics','staging']
-async function db(){
+export async function db(){
  const d=await openDB(DB,1,{upgrade(x){for(const k of stores)x.createObjectStore(k)}})
  d.onversionchange=()=>d.close()
  return d

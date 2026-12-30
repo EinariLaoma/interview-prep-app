@@ -1,7 +1,7 @@
 export type Company={id:string;name:string;aliases:string[];kind:string;ats:string;industry:string;official:string;portalId?:string;verifiedAt?:string}
 export type Query={industry:string;city:string;role:string;company:string;salary:number;unknown:boolean;education:string;experience:string;kind:string;limit:number;weights?:number[];pendingCity?:boolean;scope?:string[]}
 export const defaults:Query={industry:'',city:'',role:'',company:'',salary:0,unknown:true,education:'',experience:'',kind:'',limit:200}
-export type Posting={id:string;company:string;companyId:string;title:string;city:string;url:string;source:string;verified:boolean;date:string;salary:string;education:string;experience:string;captured:string;description:string;reason?:string;changed?:string;guid?:string;commercial?:boolean}
+export type Posting={id:string;company:string;companyId:string;title:string;city:string;url:string;source:string;verified:boolean;date:string;salary:string;education:string;experience:string;captured:string;description:string;reason?:string;changed?:string;guid?:string;commercial?:boolean;matchRevisionId?:string}
 export const clean=(s:string)=>s.normalize('NFKC').toLowerCase().replace(/[^a-z0-9\u3400-\u9fff]/g,'')
 export function terms(s:string){
  const words=s.split(/[,，、\s/]+/).map(clean).filter(Boolean)
@@ -52,14 +52,14 @@ export function filterJobs(list:Posting[],q:Query,groups:string[][]){
   return true
  }).sort((a,b)=>scores.get(b.id)!-scores.get(a.id)!||b.captured.localeCompare(a.captured)||a.id.localeCompare(b.id))
 }
-export function endpoint(c:Company):[string,RequestInit]{
+export function endpoint(c:Company,monitor=false):[string,RequestInit]{
  if(!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(c.id))throw Error('租户无效')
  if(c.ats==='beisen'&&c.portalId){
   const tenant=c.id==='gotioncn'?'gotion':c.id
   if(c.official!=='https://'+tenant+'.zhiye.com/')throw Error('站点归属不符')
   return [c.official+'api/Jobad/GetJobAdPageList',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({PortalId:c.portalId,PageIndex:0,PageSize:100})}]
  }
- if(c.ats==='greenhouse')return ['https://boards-api.greenhouse.io/v1/boards/'+c.id+'/jobs',{}]
+ if(c.ats==='greenhouse')return ['https://boards-api.greenhouse.io/v1/boards/'+c.id+'/jobs'+(monitor?'?content=true':''),{}]
  throw Error('来源未启用')
 }
 type Raw=Record<string,unknown>
@@ -82,7 +82,7 @@ export function parse(c:Company,json:unknown){
    }catch{continue}
   }
   ids.add(id)
-  const description=b?[str(j.Duty),str(j.Require)].join(' ').replace(/<[^>]*>/g,' ').replace(/&nbsp;/g,' ').trim().slice(0,8000):''
+  const description=b?[str(j.Duty),str(j.Require)].join(' ').replace(/<[^>]*>/g,' ').replace(/&nbsp;/g,' ').trim().slice(0,8000):str(j.content).replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/<[^>]*>/g,' ').replace(/&nbsp;|\s+/g,' ').slice(0,24000)
   const declared=description.match(/(?:工作地点|工作城市|工作地)[：:]\s*([\u4e00-\u9fff、·]{2,25})/)?.[1]
   const titlePlace=Object.keys(cities).find(k=>title.includes('（'+k+'）')||title.startsWith(k+'-')||title.includes('('+k+')'))
   const place=b?((Array.isArray(j.LocNames)?j.LocNames.map(str).filter(Boolean).join('、'):str(j.LocNames))||declared||titlePlace||''):str((j.location as Raw)?.name)

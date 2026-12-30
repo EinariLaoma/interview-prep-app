@@ -1,0 +1,871 @@
+{
+  "rules": "manual-3.0",
+  "node": "v24.24.0",
+  "runs": [
+    {
+      "start": "2026-12-30T14:21:32.505Z",
+      "end": "2026-12-30T14:24:33.836Z",
+      "ms": 181331,
+      "requests": 500,
+      "received": 27894,
+      "complete": 465,
+      "exceptions": [
+        {
+          "id": "svolt",
+          "state": "线索",
+          "count": 100,
+          "total": 268
+        },
+        {
+          "id": "sunwoda",
+          "state": "线索",
+          "count": 100,
+          "total": 131
+        },
+        {
+          "id": "gotioncn",
+          "state": "线索",
+          "count": 100,
+          "total": 924
+        },
+        {
+          "id": "hopewind",
+          "state": "线索",
+          "count": 24,
+          "total": 24
+        },
+        {
+          "id": "greenway-battery",
+          "state": "线索",
+          "count": 65,
+          "total": 65
+        },
+        {
+          "id": "kaijin2",
+          "state": "线索",
+          "count": 100,
+          "total": 161
+        },
+        {
+          "id": "highstar",
+          "state": "线索",
+          "count": 85,
+          "total": 85
+        },
+        {
+          "id": "lopal",
+          "state": "线索",
+          "count": 100,
+          "total": 186
+        },
+        {
+          "id": "xingheng",
+          "state": "线索",
+          "count": 71,
+          "total": 71
+        },
+        {
+          "id": "leadchina",
+          "state": "线索",
+          "count": 100,
+          "total": 198
+        },
+        {
+          "id": "btrchina",
+          "state": "线索",
+          "count": 40,
+          "total": 40
+        },
+        {
+          "id": "calbjs",
+          "state": "线索",
+          "count": 100,
+          "total": 241
+        },
+        {
+          "id": "ubtrobot",
+          "state": "线索",
+          "count": 100,
+          "total": 115
+        },
+        {
+          "id": "sinotrans",
+          "state": "线索",
+          "count": 100,
+          "total": 546
+        },
+        {
+          "id": "sigmastar",
+          "state": "线索",
+          "count": 60,
+          "total": 60
+        },
+        {
+          "id": "transsion",
+          "state": "线索",
+          "count": 100,
+          "total": 902
+        },
+        {
+          "id": "ldrobot",
+          "state": "线索",
+          "count": 65,
+          "total": 65
+        },
+        {
+          "id": "envicool",
+          "state": "线索",
+          "count": 100,
+          "total": 118
+        },
+        {
+          "id": "mediatek",
+          "state": "线索",
+          "count": 34,
+          "total": 34
+        },
+        {
+          "id": "iflytek",
+          "state": "线索",
+          "count": 100,
+          "total": 779
+        },
+        {
+          "id": "chipsea",
+          "state": "线索",
+          "count": 69,
+          "total": 69
+        },
+        {
+          "id": "leapmotor1",
+          "state": "线索",
+          "count": 100,
+          "total": 1036
+        },
+        {
+          "id": "yeestor",
+          "state": "线索",
+          "count": 30,
+          "total": 30
+        },
+        {
+          "id": "ptm-biolab",
+          "state": "线索",
+          "count": 59,
+          "total": 59
+        },
+        {
+          "id": "unitree",
+          "state": "线索",
+          "count": 88,
+          "total": 88
+        },
+        {
+          "id": "novastar",
+          "state": "线索",
+          "count": 100,
+          "total": 118
+        },
+        {
+          "id": "cudataintelligence",
+          "state": "线索",
+          "count": 65,
+          "total": 65
+        },
+        {
+          "id": "boe",
+          "state": "线索",
+          "count": 100,
+          "total": 954
+        },
+        {
+          "id": "wondersharecampus",
+          "state": "线索",
+          "count": 64,
+          "total": 64
+        },
+        {
+          "id": "h3c",
+          "state": "线索",
+          "count": 100,
+          "total": 317
+        },
+        {
+          "id": "babycare",
+          "state": "线索",
+          "count": 100,
+          "total": 147
+        },
+        {
+          "id": "sany",
+          "state": "线索",
+          "count": 100,
+          "total": 169
+        },
+        {
+          "id": "dreame",
+          "state": "线索",
+          "count": 100,
+          "total": 2176
+        },
+        {
+          "id": "haitian",
+          "state": "线索",
+          "count": 100,
+          "total": 350
+        },
+        {
+          "id": "jereh",
+          "state": "线索",
+          "count": 100,
+          "total": 143
+        }
+      ]
+    },
+    {
+      "start": "2026-12-30T14:24:33.985Z",
+      "end": "2026-12-30T14:27:34.276Z",
+      "ms": 180291,
+      "requests": 500,
+      "received": 27893,
+      "complete": 465,
+      "exceptions": [
+        {
+          "id": "sunwoda",
+          "state": "线索",
+          "count": 100,
+          "total": 131
+        },
+        {
+          "id": "svolt",
+          "state": "线索",
+          "count": 100,
+          "total": 268
+        },
+        {
+          "id": "hopewind",
+          "state": "线索",
+          "count": 24,
+          "total": 24
+        },
+        {
+          "id": "gotioncn",
+          "state": "线索",
+          "count": 100,
+          "total": 924
+        },
+        {
+          "id": "greenway-battery",
+          "state": "线索",
+          "count": 65,
+          "total": 65
+        },
+        {
+          "id": "kaijin2",
+          "state": "线索",
+          "count": 100,
+          "total": 161
+        },
+        {
+          "id": "highstar",
+          "state": "线索",
+          "count": 85,
+          "total": 85
+        },
+        {
+          "id": "lopal",
+          "state": "线索",
+          "count": 100,
+          "total": 186
+        },
+        {
+          "id": "xingheng",
+          "state": "线索",
+          "count": 71,
+          "total": 71
+        },
+        {
+          "id": "leadchina",
+          "state": "线索",
+          "count": 100,
+          "total": 198
+        },
+        {
+          "id": "btrchina",
+          "state": "线索",
+          "count": 40,
+          "total": 40
+        },
+        {
+          "id": "calbjs",
+          "state": "线索",
+          "count": 100,
+          "total": 241
+        },
+        {
+          "id": "ubtrobot",
+          "state": "线索",
+          "count": 100,
+          "total": 115
+        },
+        {
+          "id": "sinotrans",
+          "state": "线索",
+          "count": 100,
+          "total": 546
+        },
+        {
+          "id": "sigmastar",
+          "state": "线索",
+          "count": 60,
+          "total": 60
+        },
+        {
+          "id": "envicool",
+          "state": "线索",
+          "count": 100,
+          "total": 118
+        },
+        {
+          "id": "transsion",
+          "state": "线索",
+          "count": 100,
+          "total": 902
+        },
+        {
+          "id": "mediatek",
+          "state": "线索",
+          "count": 34,
+          "total": 34
+        },
+        {
+          "id": "ldrobot",
+          "state": "线索",
+          "count": 65,
+          "total": 65
+        },
+        {
+          "id": "chipsea",
+          "state": "线索",
+          "count": 69,
+          "total": 69
+        },
+        {
+          "id": "iflytek",
+          "state": "线索",
+          "count": 100,
+          "total": 779
+        },
+        {
+          "id": "yeestor",
+          "state": "线索",
+          "count": 30,
+          "total": 30
+        },
+        {
+          "id": "leapmotor1",
+          "state": "线索",
+          "count": 100,
+          "total": 1036
+        },
+        {
+          "id": "novastar",
+          "state": "线索",
+          "count": 100,
+          "total": 118
+        },
+        {
+          "id": "ptm-biolab",
+          "state": "线索",
+          "count": 59,
+          "total": 59
+        },
+        {
+          "id": "boe",
+          "state": "线索",
+          "count": 100,
+          "total": 954
+        },
+        {
+          "id": "unitree",
+          "state": "线索",
+          "count": 88,
+          "total": 88
+        },
+        {
+          "id": "h3c",
+          "state": "线索",
+          "count": 100,
+          "total": 317
+        },
+        {
+          "id": "cudataintelligence",
+          "state": "线索",
+          "count": 65,
+          "total": 65
+        },
+        {
+          "id": "wondersharecampus",
+          "state": "线索",
+          "count": 64,
+          "total": 64
+        },
+        {
+          "id": "babycare",
+          "state": "线索",
+          "count": 100,
+          "total": 147
+        },
+        {
+          "id": "sany",
+          "state": "线索",
+          "count": 100,
+          "total": 169
+        },
+        {
+          "id": "dreame",
+          "state": "线索",
+          "count": 100,
+          "total": 2176
+        },
+        {
+          "id": "haitian",
+          "state": "线索",
+          "count": 100,
+          "total": 350
+        },
+        {
+          "id": "jereh",
+          "state": "线索",
+          "count": 100,
+          "total": 143
+        }
+      ]
+    }
+  ],
+  "groups": {
+    "lithium": {
+      "planned": 500,
+      "first": {
+        "stock": 14,
+        "listed": 465,
+        "employers": 5,
+        "skills": 13
+      },
+      "second": {
+        "stock": 14,
+        "listed": 465,
+        "employers": 5,
+        "skills": 13
+      },
+      "partial": [
+        59,
+        59
+      ],
+      "common": 465,
+      "added": 0,
+      "gone": 0,
+      "signals": 0,
+      "disclosed": 0,
+      "matchedSkillTerms": 0,
+      "linksChecked": 14,
+      "firms": [
+        {
+          "id": "sunwoda",
+          "hits": 13,
+          "complete": false
+        },
+        {
+          "id": "svolt",
+          "hits": 10,
+          "complete": false
+        },
+        {
+          "id": "gotioncn",
+          "hits": 8,
+          "complete": false
+        },
+        {
+          "id": "greenway-battery",
+          "hits": 5,
+          "complete": false
+        },
+        {
+          "id": "kaijin2",
+          "hits": 3,
+          "complete": false
+        },
+        {
+          "id": "xingheng",
+          "hits": 7,
+          "complete": false
+        },
+        {
+          "id": "btrchina",
+          "hits": 1,
+          "complete": false
+        },
+        {
+          "id": "calbjs",
+          "hits": 4,
+          "complete": false
+        },
+        {
+          "id": "momentenergy",
+          "hits": 2,
+          "complete": true
+        },
+        {
+          "id": "solidpower",
+          "hits": 1,
+          "complete": true
+        },
+        {
+          "id": "transsion",
+          "hits": 1,
+          "complete": false
+        },
+        {
+          "id": "sany",
+          "hits": 5,
+          "complete": false
+        },
+        {
+          "id": "dreame",
+          "hits": 1,
+          "complete": false
+        },
+        {
+          "id": "jereh",
+          "hits": 1,
+          "complete": false
+        },
+        {
+          "id": "archer56",
+          "hits": 1,
+          "complete": true
+        },
+        {
+          "id": "harbingermotors",
+          "hits": 7,
+          "complete": true
+        },
+        {
+          "id": "scoutmotors",
+          "hits": 3,
+          "complete": true
+        }
+      ]
+    },
+    "solid": {
+      "planned": 500,
+      "first": {
+        "stock": 3,
+        "listed": 465,
+        "employers": 1,
+        "skills": 2
+      },
+      "second": {
+        "stock": 3,
+        "listed": 465,
+        "employers": 1,
+        "skills": 2
+      },
+      "partial": [
+        3,
+        3
+      ],
+      "common": 465,
+      "added": 0,
+      "gone": 0,
+      "signals": 0,
+      "disclosed": 0,
+      "matchedSkillTerms": 0,
+      "linksChecked": 3,
+      "firms": [
+        {
+          "id": "sunwoda",
+          "hits": 2,
+          "complete": false
+        },
+        {
+          "id": "btrchina",
+          "hits": 1,
+          "complete": false
+        },
+        {
+          "id": "solidpower",
+          "hits": 3,
+          "complete": true
+        }
+      ]
+    },
+    "energy": {
+      "planned": 24,
+      "first": {
+        "stock": 481,
+        "listed": 12,
+        "employers": 12,
+        "skills": 283
+      },
+      "second": {
+        "stock": 481,
+        "listed": 12,
+        "employers": 12,
+        "skills": 283
+      },
+      "partial": [
+        985,
+        985
+      ],
+      "common": 12,
+      "added": 0,
+      "gone": 0,
+      "signals": 0,
+      "disclosed": 0,
+      "matchedSkillTerms": 0,
+      "linksChecked": 481,
+      "firms": [
+        {
+          "id": "sunwoda",
+          "hits": 100,
+          "complete": false
+        },
+        {
+          "id": "svolt",
+          "hits": 100,
+          "complete": false
+        },
+        {
+          "id": "hopewind",
+          "hits": 24,
+          "complete": false
+        },
+        {
+          "id": "gotioncn",
+          "hits": 100,
+          "complete": false
+        },
+        {
+          "id": "aircapture",
+          "hits": 6,
+          "complete": true
+        },
+        {
+          "id": "greenway-battery",
+          "hits": 65,
+          "complete": false
+        },
+        {
+          "id": "antora",
+          "hits": 41,
+          "complete": true
+        },
+        {
+          "id": "kaijin2",
+          "hits": 100,
+          "complete": false
+        },
+        {
+          "id": "aypapower",
+          "hits": 16,
+          "complete": true
+        },
+        {
+          "id": "highstar",
+          "hits": 85,
+          "complete": false
+        },
+        {
+          "id": "clearwayjobs",
+          "hits": 60,
+          "complete": true
+        },
+        {
+          "id": "lopal",
+          "hits": 100,
+          "complete": false
+        },
+        {
+          "id": "connectder",
+          "hits": 1,
+          "complete": true
+        },
+        {
+          "id": "xingheng",
+          "hits": 71,
+          "complete": false
+        },
+        {
+          "id": "energyhub",
+          "hits": 12,
+          "complete": true
+        },
+        {
+          "id": "leadchina",
+          "hits": 100,
+          "complete": false
+        },
+        {
+          "id": "generalmatter",
+          "hits": 149,
+          "complete": true
+        },
+        {
+          "id": "btrchina",
+          "hits": 40,
+          "complete": false
+        },
+        {
+          "id": "calbjs",
+          "hits": 100,
+          "complete": false
+        },
+        {
+          "id": "lunarenergy",
+          "hits": 6,
+          "complete": true
+        },
+        {
+          "id": "kairospower",
+          "hits": 92,
+          "complete": true
+        },
+        {
+          "id": "momentenergy",
+          "hits": 27,
+          "complete": true
+        },
+        {
+          "id": "solidpower",
+          "hits": 9,
+          "complete": true
+        },
+        {
+          "id": "fervoenergy",
+          "hits": 62,
+          "complete": true
+        }
+      ]
+    },
+    "sample": {
+      "planned": 500,
+      "first": {
+        "stock": 24975,
+        "listed": 465,
+        "employers": 465,
+        "skills": 10772
+      },
+      "second": {
+        "stock": 24974,
+        "listed": 465,
+        "employers": 465,
+        "skills": 10771
+      },
+      "partial": [
+        2919,
+        2919
+      ],
+      "common": 465,
+      "added": 9,
+      "gone": 10,
+      "signals": 0,
+      "disclosed": 0,
+      "matchedSkillTerms": 0,
+      "linksChecked": 24984
+    },
+    "battery": {
+      "planned": 13,
+      "first": {
+        "stock": 36,
+        "listed": 2,
+        "employers": 2,
+        "skills": 21
+      },
+      "second": {
+        "stock": 36,
+        "listed": 2,
+        "employers": 2,
+        "skills": 21
+      },
+      "partial": [
+        961,
+        961
+      ],
+      "common": 2,
+      "added": 0,
+      "gone": 0,
+      "signals": 0,
+      "disclosed": 0,
+      "matchedSkillTerms": 0,
+      "linksChecked": 36,
+      "firms": [
+        {
+          "id": "sunwoda",
+          "hits": 100,
+          "complete": false
+        },
+        {
+          "id": "svolt",
+          "hits": 100,
+          "complete": false
+        },
+        {
+          "id": "gotioncn",
+          "hits": 100,
+          "complete": false
+        },
+        {
+          "id": "greenway-battery",
+          "hits": 65,
+          "complete": false
+        },
+        {
+          "id": "kaijin2",
+          "hits": 100,
+          "complete": false
+        },
+        {
+          "id": "highstar",
+          "hits": 85,
+          "complete": false
+        },
+        {
+          "id": "lopal",
+          "hits": 100,
+          "complete": false
+        },
+        {
+          "id": "xingheng",
+          "hits": 71,
+          "complete": false
+        },
+        {
+          "id": "leadchina",
+          "hits": 100,
+          "complete": false
+        },
+        {
+          "id": "btrchina",
+          "hits": 40,
+          "complete": false
+        },
+        {
+          "id": "calbjs",
+          "hits": 100,
+          "complete": false
+        },
+        {
+          "id": "momentenergy",
+          "hits": 27,
+          "complete": true
+        },
+        {
+          "id": "solidpower",
+          "hits": 9,
+          "complete": true
+        }
+      ]
+    }
+  }
+}

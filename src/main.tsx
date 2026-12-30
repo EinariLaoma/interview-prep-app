@@ -8,6 +8,7 @@ import Jobs from './Jobs'
 import {Upcoming} from './Pipeline'
 import Settings from './Settings'
 import './design.css'
+import {ResumeImport} from './ResumeImport'
 
 const tabs=[
  ['today','今日','今日看板',House],['jobs','岗位','招兵买马',BriefcaseBusiness],
@@ -84,6 +85,7 @@ function Resumes(){
  {history&&<Sheet title="历史修订" close={()=>hist('')}><p>选择版本进行查看或另存修订，旧版会保留。</p>{Object.values(w.revisions).filter(v=>v.resumeId===history).reverse().map((v,i)=><Row key={v.id} title={localDate(v.createdAt)+(i?'':' · 当前')} sub={v.body.role||v.body.name} action={()=>{hist('');open(history,v.id)}}/>)}</Sheet>}
  {draft&&<Sheet title={draft.key?'编辑简历':'新建简历'} close={()=>set(null)}><div className="stack">
  <Field name="简历名称" value={draft.label} on={label=>set({...draft,label})}/>
+ <ResumeImport apply={body=>set({...draft,body})}/>
  {(Object.keys(labels) as (keyof Body)[]).map(k=><Field key={k} name={labels[k]} value={draft.body[k]} on={value=>set({...draft,body:{...draft.body,[k]:value}})} textarea={['education','work','projects','skills','awards'].includes(k)}/>)}
  <button className="primary" onClick={submit}>保存修订</button></div></Sheet>}</>
 }
