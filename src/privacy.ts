@@ -12,6 +12,15 @@ export function sanitize(input:string,policy:Policy,bodies:Body[]=[]){
  if(/(?:sk-|tvly-|AIza)[\w-]{10,}/.test(input))throw Error('检测到疑似凭据，请先删除')
  const terms=policy.terms.slice()
  for(const b of bodies)for(const [kind,field] of [['姓名','name'],['院校','school'],['公司','company'],['电话','phone'],['邮箱','email']] as const)if(b[field])terms.push({kind,real:b[field],alias:''})
+ // 经历正文里出现的学校和公司也要隐去，不能只认单独填写的栏位。
+ for(const b of bodies){
+  const text=[b.education,b.work,b.projects,b.awards,b.skills].join('\n')
+  for(const [kind,re] of [['院校',/[\u4e00-\u9fff]{2,14}?(?:大学|学院|职业技术学校)/g],['公司',/[\u4e00-\u9fff（）()]{2,24}?(?:股份有限公司|有限责任公司|有限公司|集团公司|集团|研究院|研究所)/g]] as const)
+   for(const m of text.matchAll(re)){
+    const real=m[0].replace(/^(?:毕业于|就读于|就职于|任职于|曾在|现在|目前在|在|于)/,'')
+    if(real.length>2&&!terms.some(t=>t.real===real))terms.push({kind,real,alias:''})
+   }
+ }
  const spans:{at:number;real:string;kind:string;alias:string}[]=[]
  for(const term of terms)if(term.real.trim())for(const m of input.matchAll(new RegExp(escape(term.real),'gi')))spans.push({...term,at:m.index!,real:m[0]})
  for(const [kind,re] of auto)for(const m of input.matchAll(re))spans.push({at:m.index!,kind,real:m[0],alias:''})

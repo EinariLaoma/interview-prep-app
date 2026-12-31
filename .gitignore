@@ -26,3 +26,6 @@ test-results/
 playwright-report/
 .DS_Store
 Thumbs.db
+
+# 每日采集的公开岗位由 Actions 写入 data 分支和发布包，不进源码分支
+public/feed/

@@ -1,0 +1,102 @@
+[
+ {
+  "name": "宁德时代",
+  "group": "新能源",
+  "url": "https://talent.catl.com/"
+ },
+ {
+  "name": "比亚迪",
+  "group": "新能源",
+  "url": "https://job.byd.com/"
+ },
+ {
+  "name": "亿纬锂能",
+  "group": "新能源",
+  "url": "https://www.evebattery.com/social-recruitment"
+ },
+ {
+  "name": "清陶能源",
+  "group": "新能源",
+  "url": "https://www.jsqingtao.com/About/index.aspx"
+ },
+ {
+  "name": "卫蓝新能源",
+  "group": "新能源",
+  "url": "https://www.welion.tech/en/"
+ },
+ {
+  "name": "太蓝新能源",
+  "group": "新能源",
+  "url": "https://www.ctlne.com/"
+ },
+ {
+  "name": "赣锋锂电",
+  "group": "新能源",
+  "url": "https://www.ganfengbattery.com/"
+ },
+ {
+  "name": "赣锋锂业",
+  "group": "新能源",
+  "url": "https://www.ganfenglithium.com/career.html"
+ },
+ {
+  "name": "孚能科技",
+  "group": "新能源",
+  "url": "https://farasisenergy.zhiye.com/campus/jobs"
+ },
+ {
+  "name": "华为",
+  "group": "科技大厂",
+  "url": "https://career.huawei.com/"
+ },
+ {
+  "name": "字节跳动",
+  "group": "科技大厂",
+  "url": "https://jobs.bytedance.com/experienced"
+ },
+ {
+  "name": "网易",
+  "group": "科技大厂",
+  "url": "https://hr.163.com/"
+ },
+ {
+  "name": "京东",
+  "group": "科技大厂",
+  "url": "https://zhaopin.jd.com/web/job/job_info_list/3"
+ },
+ {
+  "name": "美团",
+  "group": "科技大厂",
+  "url": "https://zhaopin.meituan.com/web/social"
+ },
+ {
+  "name": "小米",
+  "group": "科技大厂",
+  "url": "https://hr.xiaomi.com/website/opportunities.html"
+ },
+ {
+  "name": "大疆",
+  "group": "科技大厂",
+  "url": "https://careers.dji.com/zh-CN/"
+ },
+ {
+  "name": "理想汽车",
+  "group": "汽车",
+  "url": "https://www.lixiang.com/employ/social/list"
+ },
+ {
+  "name": "国家电网",
+  "group": "央国企",
+  "url": "https://zhaopin.sgcc.com.cn/"
+ },
+ {
+  "name": "南方电网",
+  "group": "央国企",
+  "url": "https://zhaopin.csg.cn/"
+ },
+ {
+  "name": "中广核",
+  "group": "央国企",
+  "url": "https://cgn.hotjob.cn/"
+ }
+]

@@ -24,12 +24,12 @@ export function useUpdate(){
   window.addEventListener('pageshow',focus)
   return ()=>{clearInterval(t);document.removeEventListener('visibilitychange',focus);window.removeEventListener('pageshow',focus)}
  },[check])
- const blocked=()=>document.hidden||!!document.querySelector('dialog[open],input:focus,textarea:focus,select:focus,[aria-busy=true]')
+ const blocked=()=>document.hidden||!!document.querySelector('.layer,input:focus,textarea:focus,select:focus,[aria-busy=true]')
  // 空闲自动切换。编辑、检索和待查阅结果保留到用户确认或离开页面。
  useEffect(()=>{
   if(!remote||hide||!supported)return
   const attempt=()=>{
-   if(!blocked()&&!document.querySelector('[data-preserve="true"]')&&navigator.onLine)void update(true)
+   if(!blocked()&&navigator.onLine)void update(true)
   }
   const t=setInterval(attempt,3000)
   return ()=>clearInterval(t)
@@ -50,7 +50,7 @@ export function useUpdate(){
      if(w.state==='redundant'){clearTimeout(t);reject()}
     })
    })
-   if(blocked()||auto&&document.querySelector('[data-preserve="true"]'))return
+   if(blocked())return
    if(reg.waiting)await new Promise<void>((resolve,reject)=>{
     const t=setTimeout(reject,12000)
     navigator.serviceWorker.addEventListener('controllerchange',()=>{clearTimeout(t);resolve()},{once:true})
@@ -58,7 +58,7 @@ export function useUpdate(){
    })
    // 同一构建只允许一次自动刷新，避免分批上线时版本文件先于资源到达。
    const key='career_atelier_v1_autoReload'
-   if(blocked()||auto&&(document.querySelector('[data-preserve="true"]')||sessionStorage.getItem(key)===remote.buildId))return
+   if(blocked()||auto&&sessionStorage.getItem(key)===remote.buildId)return
    if(!w&&auto&&(!reg.active||!/^\d+-[a-f0-9]+$/.test(remote.buildId)))return
    if(auto)sessionStorage.setItem(key,remote.buildId)
    location.reload()

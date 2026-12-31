@@ -1,24 +1,32 @@
 {
-  "name": "职途 · Career Atelier",
+  "name": "职途",
   "short_name": "职途",
   "lang": "zh-CN",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "theme_color": "#3B6E6C",
-  "background_color": "#F7F6F2",
+  "theme_color": "#a9d0ff",
+  "background_color": "#f2f3f8",
   "icons": [
     {
       "src": "./icon-192.png",
       "type": "image/png",
       "sizes": "192x192",
-      "purpose": "any maskable"
+      "purpose": "any"
     },
     {
       "src": "./icon-512.png",
       "type": "image/png",
       "sizes": "512x512",
-      "purpose": "any maskable"
+      "purpose": "any"
+    },
+    {
+      "src": "./icon-512.png",
+      "type": "image/png",
+      "sizes": "512x512",
+      "purpose": "maskable"
     }
-  ]
+  ],
+  "id": "./",
+  "orientation": "any"
 }

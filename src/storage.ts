@@ -1,8 +1,6 @@
 import {z} from 'zod'
-import {openDB} from 'idb'
 import {offerSchema} from '../shared/offer.ts'
-import type {Posting} from '../shared/search'
-export const P='career_atelier_v1_',DB=P+'research'
+export const P='career_atelier_v1_'
 export const id=()=>crypto.randomUUID()
 export const now=()=>new Date().toISOString()
 const key=z.string().min(1).max(256).refine(k=>!['__proto__','prototype','constructor'].includes(k))
@@ -11,7 +9,11 @@ const link=z.string().refine(s=>{
  if(!s)return true
  try{const u=new URL(s);return u.protocol==='https:'&&!u.username&&!u.password&&![...u.searchParams.keys()].some(k=>/key|token|secret|auth|password/i.test(k))}catch{return false}
 },'请使用不含登录凭据的 HTTPS 链接')
-const listing=z.object({id:key,company:txt,companyId:key,title:txt,city:txt,url:link,source:txt,verified:z.boolean(),date:txt,salary:txt,education:txt,experience:txt,captured:txt,description:txt,reason:txt.optional(),guid:txt.optional(),changed:txt.optional(),commercial:z.boolean().optional(),matchRevisionId:key.optional()})
+function instantText(){return z.string().datetime()}
+const listing=z.object({id:key,company:txt,companyId:key,title:txt,city:txt,url:link,source:txt,verified:z.boolean(),date:txt,salary:txt,education:txt,experience:txt,captured:txt,description:txt,reason:txt.optional(),guid:txt.optional(),changed:txt.optional(),commercial:z.boolean().optional(),matchRevisionId:key.optional(),kind:txt.optional(),tags:z.array(z.string().max(60)).max(40).optional()})
+export type Posting=z.infer<typeof listing>
+const practice=z.object({id:key,jobId:key.optional(),title:txt,createdAt:instantText(),items:z.array(z.object({q:txt,tip:txt,topic:txt,answer:txt,feedback:txt})).max(40)})
+export type Practice=z.infer<typeof practice>
 export const stages={watching:'关注中',applied:'已投递',written:'笔试',first:'一面',second:'二面',final:'终面',offer:'Offer',archived:'已归档'}
 const stage=z.enum(['watching','applied','written','first','second','final','offer','archived'])
 const instant=z.string().datetime()
@@ -23,9 +25,9 @@ const identity=z.object({real:txt,alias:txt,kind:txt})
 const profile=z.object({name:txt,phone:txt,email:txt,city:txt,role:txt,school:txt,company:txt,education:txt,work:txt,projects:txt,skills:txt,awards:txt})
 const rev=z.object({id:key,resumeId:key,body:profile,createdAt:txt})
 const settings=z.object({
- appearance:z.object({theme:z.enum(['light','dark','system']),fontScale:z.number().int().min(85).max(135).default(100)}).default({theme:'light'}),
- privacy:z.object({mode:z.enum(['alias','placeholder','remove']),terms:z.array(identity),previewBeforeSend:z.literal(true).catch(true)}).default({mode:'alias',terms:[],previewBeforeSend:true}),
- services:z.object({baseUrl:link,model:z.string().regex(/^[a-z\d_.:/-]{0,128}$/i),proxy:link,scope:z.enum(['session','device']),proxyScope:z.enum(['session','device']).default('session')}).default({baseUrl:'',model:'',proxy:'',scope:'session'})
+ appearance:z.object({theme:z.enum(['light','dark','system']),fontScale:z.number().int().min(85).max(135).default(100)}).default({theme:'system'}),
+ privacy:z.object({mode:z.enum(['alias','placeholder','remove']),terms:z.array(identity),previewBeforeSend:z.boolean().catch(true)}).default({mode:'alias',terms:[],previewBeforeSend:true}),
+ services:z.object({baseUrl:link,model:z.string().regex(/^[a-z\d_.:/-]{0,128}$/i),proxy:link,scope:z.enum(['session','device']),proxyScope:z.enum(['session','device']).default('session')}).default({baseUrl:'',model:'',proxy:'',scope:'device'})
 })
 const workspace=z.object({
  synonyms:z.array(z.array(z.string().min(1).max(50)).min(2).max(12)).max(60).default([]),
@@ -33,7 +35,9 @@ const workspace=z.object({
  agenda:z.record(key,agenda).default({}),
  interviewNotes:z.record(key,note).default({}),
  offers:z.record(key,offerSchema).default({}),
- preferences:z.object({roles:txt,cities:txt,phase:txt,activeResumeId:txt}).default({roles:'',cities:'',phase:'准备中',activeResumeId:''}),
+ preferences:z.object({roles:txt,cities:txt,phase:txt,activeResumeId:txt,kind:txt.default(''),degree:txt.default(''),industries:z.array(z.string().max(60)).max(30).default([])}).default({roles:'',cities:'',phase:'准备中',activeResumeId:''}),
+ practice:z.record(key,practice).default({}),
+ follows:z.array(key).max(500).default([]),
  jobs:z.record(key,listing).default({}),
  sources:z.record(key,z.object({id:key,title:txt,companyId:key,excerpt:txt,url:link,capturedAt:txt})).default({}),
  companies:z.record(key,z.object({id:key,name:txt,official:link,industry:txt,notes:txt})).default({}),
@@ -58,7 +62,7 @@ export const blank=():Data=>schema.parse({personal:{}})
 export function check(d:unknown):Data{
  const data=schema.parse(d)
  for(const w of [data.personal,data.demo])if(w){
-  for(const module of [w.jobs,w.sources,w.companies,w.companyAliases,w.resumes,w.revisions,w.watchGroups,w.applications,w.agenda,w.interviewNotes,w.offers]){
+  for(const module of [w.jobs,w.sources,w.companies,w.companyAliases,w.resumes,w.revisions,w.watchGroups,w.applications,w.agenda,w.interviewNotes,w.offers,w.practice]){
    for(const [k,row] of Object.entries(module))if(k!==row.id)throw Error('记录编号不符')
   }
   const active=new Set<string>()
@@ -67,7 +71,7 @@ export function check(d:unknown):Data{
    if(!Object.hasOwn(w.jobs,a.jobId)||a.history.at(-1)?.to!==a.stage||a.history.some((h,i)=>h.from!==a.history[i-1]?.to))throw Error('投递历史或岗位不匹配')
    if(a.stage!=='archived'&&active.has(a.jobId))throw Error('该岗位已有活跃投递')
    if(a.stage!=='archived')active.add(a.jobId)
-   if((a.history.some(h=>!['watching','archived'].includes(h.to))||a.submittedAt||a.submittedRevisionId)&&(!a.submittedAt||!a.submittedRevisionId||!Object.hasOwn(w.revisions,a.submittedRevisionId)))throw Error('请绑定投递时使用的简历修订')
+   if((a.history.some(h=>!['watching','archived'].includes(h.to))||a.submittedAt||a.submittedRevisionId)&&(!a.submittedAt||a.submittedRevisionId&&!Object.hasOwn(w.revisions,a.submittedRevisionId)))throw Error('投递时间或简历修订无效')
   }
   for(const x of [...Object.values(w.agenda),...Object.values(w.offers)])if(!Object.hasOwn(w.jobs,x.jobId)||x.applicationId&&w.applications[x.applicationId]?.jobId!==x.jobId)throw Error('岗位与投递不匹配')
   for(const n of Object.values(w.interviewNotes))if(!Object.hasOwn(w.applications,n.applicationId)||n.revisionId&&w.applications[n.applicationId]?.submittedRevisionId!==n.revisionId)throw Error('面试笔记关联无效')
@@ -108,7 +112,7 @@ export function combine(current:Data,incoming:Data){
   const a=d[zone]??=workspace.parse({})
   for(const words of b.synonyms)if(!a.synonyms.some(x=>x.join('|')===words.join('|')))a.synonyms.push(words)
   const map=new Map<string,string>()
-  const groups=['companies','resumes','revisions','sources','companyAliases','jobs','watchGroups','applications','agenda','interviewNotes','offers'] as const
+  const groups=['companies','resumes','revisions','sources','companyAliases','jobs','watchGroups','applications','agenda','interviewNotes','offers','practice'] as const
   for(const group of groups)
    for(const [k,v] of Object.entries(b[group]))if(a[group][k]&&JSON.stringify(a[group][k])!==JSON.stringify(v))map.set(k,id())
   for(const r of Object.values(b.revisions))if(map.has(r.id)&&a.resumes[r.resumeId]&&!map.has(r.resumeId))map.set(r.resumeId,id())
@@ -129,6 +133,7 @@ export function combine(current:Data,incoming:Data){
     dest[v.id]=v
    }
   }
+  a.follows=[...new Set([...a.follows,...b.follows])]
   if(!a.preferences.activeResumeId)a.preferences.activeResumeId=map.get(b.preferences.activeResumeId)??b.preferences.activeResumeId
  }
  for(const t of incoming.settings.privacy.terms)if(!d.settings.privacy.terms.some(x=>x.real===t.real))d.settings.privacy.terms.push(t)
@@ -174,39 +179,13 @@ export function save(input:Data){
  }catch(e){staged.forEach(k=>localStorage.removeItem(k));throw e}
  for(const [k,g] of Object.entries(root.refs))if(refs[k]!==g)localStorage.removeItem(P+k+'_'+g)
 }
-export const stores=['searchRuns','searchHits','snapshotHeaders','coverage','jobFacts','snapshotLinks','continuity','metrics','staging']
-export async function db(){
- const d=await openDB(DB,1,{upgrade(x){for(const k of stores)x.createObjectStore(k)}})
- d.onversionchange=()=>d.close()
- return d
-}
-export type Run={at:number;hits:Posting[];count:number;complete:number;failed:number}
-export async function writeCache(run:Run){
- const d=await db()
- try{const tx=d.transaction(['searchRuns','searchHits'],'readwrite')
- const {hits,...meta}=run
- await Promise.all([tx.objectStore('searchRuns').put(meta,'last'),tx.objectStore('searchHits').put(hits.slice(0,1000),'last'),tx.done])
- }finally{d.close()}
-}
-export async function readCache():Promise<Run|null>{
- const d=await db()
- try{const tx=d.transaction(['searchRuns','searchHits'],'readonly')
- const [m,h]=await Promise.all([tx.objectStore('searchRuns').get('last'),tx.objectStore('searchHits').get('last')])
- if(m&&Date.now()-m.at<86400000)return {...m,hits:z.array(listing).parse(h)}
- return null}finally{d.close()}
-}
-export function clearAnalysis(){
- return new Promise<void>((resolve,reject)=>{
- const r=indexedDB.deleteDatabase(DB)
- r.onsuccess=()=>resolve();r.onerror=()=>reject(Error('缓存清理失败'));r.onblocked=()=>reject(Error('请关闭其他窗口后重试'))
- })
-}
 export function clearKeys(){
  for(const storage of [localStorage,sessionStorage])for(const k of Object.keys(storage))if(k.startsWith(P+'credential_'))storage.removeItem(k)
 }
 export async function reset(){
- if(typeof indexedDB!=='undefined')await clearAnalysis()
  for(const storage of [localStorage,sessionStorage])for(const k of Object.keys(storage))if(k.startsWith(P))storage.removeItem(k)
- if('caches' in window)for(const k of await caches.keys())if(k.startsWith(P+'shell_'))await caches.delete(k)
+ if(typeof caches!=='undefined')for(const k of await caches.keys())if(k.startsWith(P))await caches.delete(k)
  revision=0
 }
+// 请求浏览器不要在空间紧张时清理本站数据。安装到主屏幕后通常会直接同意。
+export const keepStorage=()=>navigator.storage?.persist?.().catch(()=>false)

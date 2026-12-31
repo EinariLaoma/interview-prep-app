@@ -1,9 +1,0 @@
-name = "career-atelier-ats"
-main = "index.ts"
-compatibility_date = "2025-08-01"
-[vars]
-ORIGIN = "https://replace.invalid"
-[[ratelimits]]
-name = "RATE"
-namespace_id = "73426"
-simple = { limit = 45, period = 60 }

@@ -1,0 +1,102 @@
+import { packKey, type Source } from '../shared/feed.ts'
+import { cityFromTitle, cityOf, dayOf, degreeOf, skillsOf, yearsOf } from '../shared/text.ts'
+import { Blocked, post, type Http } from './http.ts'
+
+export type Entry = { id: string; name: string; industry: string; alias: string[]; portalId?: string; source?: Source }
+export type Found = { key: string; title: string; type: number; cities: string[]; posted: number; degree: number; years: number; tags: string[] }
+export type Result = { jobs: Found[]; total: number; complete: boolean; note?: string }
+
+const text = (x: unknown) => typeof x === 'string' ? x.replace(/<[^>]*>/g, ' ').replace(/&nbsp;/g, ' ').trim() : ''
+/** 标题里偶尔混入联系方式，公开数据里一律去掉。 */
+export const tidyTitle = (s: string) => text(s).replace(/[（(]J\d{3,}[）)]/g, '').replace(/[\w.+-]+@[\w.-]+/g, '').replace(/1[3-9]\d{9}/g, '').replace(/\s+/g, ' ').trim().slice(0, 80)
+/** 无效日期（如 0001-01-01）记 0。 */
+export function postedDay(v: unknown): number {
+  if (typeof v === 'number') return v > 1e12 ? dayOf(v) : 0
+  const m = String(v ?? '').match(/(20\d\d)\D{1,2}(\d{1,2})\D{1,2}(\d{1,2})/)
+  return m ? dayOf(Date.UTC(+m[1], +m[2] - 1, +m[3]) - 8 * 3600000) : 0
+}
+function build(o: { key: string; title: string; type: number; places: string[]; posted: unknown; degree?: string; years?: string; body: string }): Found | null {
+  const title = tidyTitle(o.title), key = packKey(o.key)
+  if (!title || !/^[a-z0-9]{4,40}$/.test(key)) return null
+  const cities = [...new Set(o.places.map(cityOf).filter(Boolean))]
+  if (!cities.length) { const c = cityFromTitle(o.title); if (c) cities.push(c) }
+  return {
+    key, title, type: o.type, cities: cities.slice(0, 6), posted: postedDay(o.posted), degree: degreeOf(o.degree ?? '', o.body),
+    years: o.type > 1 && !o.years ? 0 : yearsOf(o.years ?? '', o.body), tags: skillsOf(title + '\n' + o.body).slice(0, 12),
+  }
+}
+
+// ---------- 北森 ----------
+// 关键：不在 DisplayFields 里点名的字段，接口一律返回空值。旧版没带这个参数，城市、日期、学历才会全部“缺失”。
+export const DISPLAY = ['Category', 'Kind', 'LocId', 'PostDate', 'Degree', 'YearsOfWorking', 'Salary']
+export const PORTAL = /"PortalId"\s*:\s*"([a-f0-9-]{36})"/i
+type Row = Record<string, unknown>
+export function beisenType(row: Row, asked = 0) {
+  const c = text(row.Category), id = +String(row.CategoryId ?? '')
+  if (/实习/.test(c + text(row.Kind) + text(row.JobAdName))) return 3
+  if (/校园|校招|应届/.test(c)) return 2
+  if (/社会|社招/.test(c)) return 1
+  return [1, 2, 3].includes(id) ? id : asked || (/20\d\d届|应届|管培/.test(text(row.JobAdName)) ? 2 : 0)
+}
+export async function beisen(c: Entry, http: Http, known: boolean): Promise<Result> {
+  const base = 'https://' + c.id + '.zhiye.com'
+  let portalId = c.portalId ?? '', note = ''
+  if (!portalId || !known) {
+    const html = await http.text(base + '/')
+    portalId ||= html.match(PORTAL)?.[1] ?? ''
+    const title = html.match(/<title>([^<]*)<\/title>/i)?.[1]?.trim() ?? ''
+    // 只有当页面明确写着另一家单位时才拒绝；通用标题（如“社会招聘”）放行并留痕。
+    if (!c.alias.some(a => title.includes(a))) {
+      if (/公司|集团|银行|证券|大学|医院/.test(title)) throw Error('站点标题不符：' + title.slice(0, 30))
+      note = '站点标题：' + (title.slice(0, 30) || '空')
+    }
+  }
+  const all = new Map<string, Found>()
+  async function pull(filter: { PortalId: string; Category?: string[] }) {
+    let size = 100, total = 0, rows = 0
+    for (let page = 0; page < (size === 100 ? 40 : 200); page++) {
+      const d = await http.json(base + '/api/Jobad/GetJobAdPageList', post(
+        { PageIndex: page, PageSize: size, KeyWords: '', SpecialType: 0, LocId: [], ...filter, DisplayFields: DISPLAY },
+        { Origin: base, Referer: base + '/social/jobs' }))
+      const list: Row[] = Array.isArray(d?.Data) ? d.Data : d?.Data?.List ?? []
+      total = Math.max(total, Number(d?.Count ?? d?.Data?.Count ?? 0))
+      // 个别站点忽略大分页，静默少给。发现首页数量对不上时，改用每页 10 条从头取。
+      if (page === 0 && size === 100 && list.length < Math.min(size, total)) { size = 10; page = -1; continue }
+      if (!list.length) break
+      for (const r of list) {
+        const f = build({
+          key: text(r.Id), title: text(r.JobAdName), type: beisenType(r, +(filter.Category?.[0] ?? 0)),
+          places: Array.isArray(r.LocNames) ? r.LocNames.map(text) : [text(r.LocNames)], posted: r.PostDate, degree: text(r.Degree), years: text(r.YearsOfWorking),
+          body: text(r.Duty) + '\n' + text(r.Require),
+        })
+        rows++
+        if (f && !all.has(f.key)) all.set(f.key, f)
+      }
+      if (rows >= total) break
+    }
+    return total
+  }
+  let total = portalId ? await pull({ PortalId: portalId }) : 0
+  if (!total) for (const k of ['1', '2', '3']) total += await pull({ PortalId: '', Category: [k] })
+  return { jobs: [...all.values()], total, complete: all.size >= total, note }
+}
+
+// ---------- 腾讯 ----------
+export async function tencent(_: Entry, http: Http): Promise<Result> {
+  const all = new Map<string, Found>()
+  let total = 0
+  for (let page = 1; page <= 40; page++) {
+    const d = await http.json('https://careers.tencent.com/tencentcareer/api/post/Query?keyword=&pageIndex=' + page + '&pageSize=100&language=zh-cn&area=cn')
+    const list: Row[] = d?.Data?.Posts ?? []
+    total = Math.max(total, Number(d?.Data?.Count ?? 0))
+    if (!list.length) break
+    for (const r of list) {
+      const f = build({ key: String(r.PostId ?? ''), title: text(r.RecruitPostName), type: 1, places: [text(r.LocationName)], posted: r.LastUpdateTime, years: text(r.RequireWorkYearsName), body: text(r.Responsibility) })
+      if (f) all.set(f.key, f)
+    }
+    if (page * 100 >= total) break
+  }
+  return { jobs: [...all.values()], total, complete: all.size >= total * .98 }
+}
+export const collect = (c: Entry, http: Http, known: boolean) => c.source === 'tencent' ? tencent(c, http) : beisen(c, http, known)
+export { Blocked }

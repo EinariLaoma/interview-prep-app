@@ -1,0 +1,128 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
+import { client, Blocked } from '../collector/http.ts'
+import { beisen, beisenType, DISPLAY, postedDay, tencent, tidyTitle } from '../collector/sources.ts'
+import { merge, metaOf, report } from '../collector/merge.ts'
+import { decode, filterJobs, noFilter } from '../shared/feed.ts'
+import { cityFromTitle, cityOf, dayOf, degreeOf, familyOf, skillsOf, yearsOf } from '../shared/text.ts'
+import { score, target } from '../shared/match.ts'
+
+const reply = x => new Response(typeof x === 'string' ? x : JSON.stringify(x), { status: 200 })
+const id = n => 'c2e7d88e-45f7-43b1-a9a7-' + String(n).padStart(12, '0')
+const entry = { id: 'demo', name: '示例电池', industry: '新能源', alias: ['示例'], portalId: id(0) }
+// 字段形状取自 2026-12-31 中创新航官网公开详情接口的真实返回。
+const row = (n, o = {}) => ({ Id: id(n), JobAdId: 230956311 + n, JobAdName: '电极工艺资深工程师（信阳）(J1438' + n + ')', PostDate: '2026-11-19T14:11:29', Category: '社会招聘', CategoryId: '1', Kind: '全职', LocNames: ['河南省·信阳市·潢川县'], Degree: '本科', YearsOfWorking: '3年', Duty: '负责合浆-涂布工序', Require: 'PFMEA', ...o })
+const site = (all, opt = {}) => {
+  const seen = []
+  const f = async (url, init) => {
+    if (!init?.body) return reply('<title>' + (opt.title ?? '示例电池公司') + '</title><script>{"PortalId":"' + id(9) + '"}</script>')
+    const b = JSON.parse(init.body); seen.push(b)
+    if (opt.small && b.PageSize > 10) return reply({ Count: all.length, Data: all.slice(0, 3) })
+    const list = b.Category ? all.filter(r => r.CategoryId === b.Category[0]) : opt.needCategory ? [] : all
+    // 没点名的字段返回空值，与真实接口一致。
+    const blank = r => ({ ...r, LocNames: b.DisplayFields?.includes('LocId') ? r.LocNames : null, PostDate: b.DisplayFields?.includes('PostDate') ? r.PostDate : '0001-01-01T00:00:00' })
+    return reply({ Count: list.length, Data: list.slice(b.PageIndex * b.PageSize, (b.PageIndex + 1) * b.PageSize).map(blank) })
+  }
+  return { seen, http: client(0, f) }
+}
+
+test('北森：请求点名全部展示字段，城市、日期、学历、年限齐全', async () => {
+  const s = site([row(1)])
+  const r = await beisen(entry, s.http, true)
+  assert.deepEqual(s.seen[0].DisplayFields, DISPLAY)
+  assert(DISPLAY.includes('LocId') && DISPLAY.includes('PostDate'))
+  const j = r.jobs[0]
+  assert.deepEqual([j.title, j.cities, j.degree, j.years, j.type], ['电极工艺资深工程师（信阳）', ['信阳'], 2, 3, 1])
+  assert.equal(j.posted, dayOf(Date.parse('2026-11-19T04:00:00Z')))
+  assert(j.tags.includes('涂布') && j.tags.includes('FMEA'))
+  assert(r.complete)
+})
+test('北森：翻页取全；忽略大分页的站点自动改小页；必须分类的站点逐类取', async () => {
+  const many = Array.from({ length: 241 }, (_, i) => row(i, { CategoryId: i % 3 ? '1' : '2', Category: i % 3 ? '社会招聘' : '校园招聘' }))
+  for (const opt of [{}, { small: true }, { needCategory: true }]) {
+    const s = site(many, opt), r = await beisen(entry, s.http, true)
+    assert.equal(r.jobs.length, 241, JSON.stringify(opt))
+    assert(r.complete)
+    assert.equal(r.jobs.filter(j => j.type === 2).length, 81)
+  }
+})
+test('北森：新站点标题写着别家单位时拒收，通用标题放行并留痕', async () => {
+  await assert.rejects(beisen({ ...entry, portalId: undefined }, site([row(1)], { title: '另一家集团招聘' }).http, false), /标题不符/)
+  const r = await beisen({ ...entry, portalId: undefined }, site([row(1)], { title: '社会招聘' }).http, false)
+  assert.equal(r.jobs.length, 1); assert.match(r.note, /社会招聘/)
+})
+test('403 与 429 立即停，不重试', async () => {
+  let n = 0
+  const http = client(0, async () => { n++; return new Response('', { status: 429 }) })
+  await assert.rejects(http.json('https://x.invalid'), Blocked)
+  assert.equal(n, 1)
+})
+test('腾讯：中文日期与链接编号', async () => {
+  const http = client(0, async () => reply({ Data: { Count: 1, Posts: [{ PostId: '2081596607568195584', RecruitPostName: '后台开发工程师', LocationName: '广州', LastUpdateTime: '2026年12月31日', RequireWorkYearsName: '三年以上工作经验', Responsibility: '' }] } }))
+  const r = await tencent(entry, http)
+  assert.deepEqual([r.jobs[0].cities, r.jobs[0].years, r.jobs[0].posted], [['广州'], 3, dayOf(Date.parse('2026-12-31T04:00:00Z'))])
+})
+const outcome = (jobs, o = {}) => [{ entry, result: { jobs, total: jobs.length, complete: true, ...o } }]
+const found = (n, o = {}) => ({ key: id(n).replace(/-/g, ''), title: '涂布工艺工程师', type: 1, cities: ['常州'], posted: 0, degree: 2, years: 3, tags: ['涂布'], ...o })
+test('合并：基线当天不算新上，之后新增与下线分别计数，首见日期保留', () => {
+  const a = merge(null, outcome([found(1), found(2)]), 100, 'x')
+  assert.equal(metaOf(a, 'h', 100).fresh, 0)
+  const b = merge(a, outcome([found(2), found(3)]), 101, 'x')
+  assert.deepEqual(b.companies[0].log, [[101, 1, 1]])
+  assert.deepEqual(b.jobs.map(j => j[6]), [100, 101])
+  assert.equal(metaOf(b, 'h', 101).fresh, 1)
+  const again = merge(b, outcome([found(2), found(3)]), 101, 'x')
+  assert.deepEqual(again.companies[0].log, [[101, 1, 1]], '同一天重跑不重复计数')
+})
+test('合并：失败、突然清空、未取全都不误判为下线；隔几天再采仍连续', () => {
+  const a = merge(null, outcome([found(1), found(2)]), 100, 'x')
+  assert.equal(merge(a, [{ entry, error: '连接失败' }], 105, 'x').companies[0].s, 'stale')
+  assert.equal(merge(a, [{ entry, error: '连接失败' }], 105, 'x').jobs.length, 2)
+  assert.equal(merge(a, outcome([]), 105, 'x').jobs.length, 2)
+  const part = merge(a, outcome([found(1)], { complete: false, total: 9 }), 105, 'x')
+  assert.equal(part.jobs.length, 2); assert.equal(part.companies[0].log[0][2], 0)
+  const later = merge(a, outcome([found(1)]), 130, 'x')
+  assert.equal(later.jobs[0][6], 100, '30 天没采，首见日期也不清零')
+})
+test('采集质量表统计城市填充率，公开数据不含职位描述', () => {
+  const f = merge(null, outcome([found(1), found(2, { cities: [] })]), 100, 'x')
+  assert.equal(report(f, outcome([])).cityRate, .5)
+  assert(!JSON.stringify(f).includes('负责'))
+})
+test('解码：官网链接由编号还原，筛选支持同义词与全国岗位', () => {
+  const now = Date.parse('2026-12-31T04:00:00Z'), t = dayOf(now)
+  const f = decode(merge(null, outcome([found(1), found(2, { title: '绕线设备工程师', cities: ['全国'], type: 2, posted: t - 1 })]), t, new Date(now).toISOString()), now)
+  assert.equal(f.jobs.find(j => j.kind === '校招').url, 'https://demo.zhiye.com/campus/detail?jobAdId=' + id(2))
+  const words = JSON.parse(readFileSync('data/synonyms.json', 'utf8'))
+  assert.equal(filterJobs(f.jobs, { ...noFilter, text: '卷绕' }, words).length, 1)
+  assert.equal(filterJobs(f.jobs, { ...noFilter, cities: ['合肥'] }).length, 1)
+  assert.equal(filterJobs(f.jobs, { ...noFilter, fresh: true }).length, 1)
+})
+test('文本解析：城市、学历、年限、技能、标题脱敏', () => {
+  assert.deepEqual(['江苏省·常州市·金坛区', '安徽省·合肥市', '广东省·惠州市', '福建省·宁德市', '北京市·海淀区', '马来西亚·吉打', '重庆市·綦江区', '吉林省·长春市', '全国', '广州'].map(cityOf), ['常州', '合肥', '惠州', '宁德', '北京', '马来西亚', '重庆', '长春', '全国', '广州'])
+  assert.deepEqual(['工艺工程师（合肥）', '工艺工程师(无锡)', '厦门-设备工程师', '工艺工程师'].map(cityFromTitle), ['合肥', '无锡', '厦门', ''])
+  assert.equal(degreeOf('', '本科及以上学历，硕士优先'), 2)
+  assert.equal(degreeOf('', '硕士研究生及以上'), 3)
+  assert.equal(degreeOf('', '沟通能力强'), 0)
+  assert.equal(yearsOf('', '有3年以上工艺开发经验'), 3)
+  assert.equal(yearsOf('', '五年以上相关工作经验'), 5)
+  assert.equal(yearsOf('', '沟通能力强'), -1)
+  assert(!skillsOf('Pythonic excellent').includes('Python'))
+  assert.deepEqual(skillsOf('熟悉 PLC、Python 和涂布'), ['涂布', 'PLC', 'Python'])
+  assert.equal(postedDay('0001-01-01T00:00:00'), 0)
+  assert.equal(tidyTitle('工程师(J14381) 联系138' + '0'.repeat(8)), '工程师 联系')
+  assert.equal(beisenType({ JobAdName: '研发实习生', Category: '校园招聘' }), 3)
+  for (const [t, f] of [['电极工艺资深工程师', '工艺制造'], ['出货质量工程师', '质量测试'], ['BMS先进算法工程师', '算法数据'], ['关务专员', '供应链'], ['MES工程师', '软件开发'], ['数字电源硬件开发工程师', '电子硬件']]) assert.equal(familyOf(t), f, t)
+})
+test('匹配：存量岗位都能打分；方向不符封顶；缺依据的项不计零分', () => {
+  const words = JSON.parse(readFileSync('data/synonyms.json', 'utf8'))
+  const g = target({ roles: '工艺工程师', cities: '常州、合肥', kind: '社招', degree: '本科', industries: [] }, '熟悉涂布、FMEA、精益生产', words)
+  const job = { hay: '', title: '涂布工艺工程师', cities: ['常州'], kind: '社招', degree: 2, years: 3, tags: ['涂布', 'FMEA'] }
+  assert.equal(score(job, g).value, 100)
+  assert(score({ ...job, title: '财务经理' }, g).value <= 35)
+  assert.equal(score({ ...job, tags: [], cities: [] }, g).value, 100)
+  assert(score({ ...job, cities: ['深圳'] }, g).value < 85)
+  assert.deepEqual(score({ ...job, tags: ['涂布', 'SPC'] }, g).lack, ['SPC'])
+  assert.equal(score(job, target({ roles: '', cities: '', kind: '', degree: '', industries: [] }, '', words)), null)
+})

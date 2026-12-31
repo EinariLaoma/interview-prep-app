@@ -1,0 +1,37 @@
+// 每日采集入口：node collector/run.ts --prev 上一版.json --out public/feed [--only id,id]
+import { createHash } from 'node:crypto'
+import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { join } from 'node:path'
+import type { RawFeed } from '../shared/feed.ts'
+import { dayOf } from '../shared/text.ts'
+import { client } from './http.ts'
+import { merge, metaOf, report, type Outcome } from './merge.ts'
+import { collect, type Entry } from './sources.ts'
+
+const arg = (k: string) => { const i = process.argv.indexOf('--' + k); return i < 0 ? '' : process.argv[i + 1] }
+const out = arg('out') || 'public/feed', only = arg('only').split(',').filter(Boolean)
+const entries: Entry[] = JSON.parse(readFileSync('data/companies.json', 'utf8')).filter((c: Entry) => !only.length || only.includes(c.id))
+const prev: RawFeed | null = arg('prev') && existsSync(arg('prev')) ? JSON.parse(readFileSync(arg('prev'), 'utf8')) : null
+const known = new Set(prev?.companies.filter(c => c.last > 0).map(c => c.id))
+const outcomes: Outcome[] = entries.map(entry => ({ entry }))
+
+let next = 0
+async function worker() {
+  while (next < outcomes.length) {
+    const o = outcomes[next++], http = client(), t = Date.now()
+    try { o.result = await collect(o.entry, http, known.has(o.entry.id)) } catch (e) { o.error = (e as Error).message }
+    console.log(`${o.entry.name}\t${o.error ?? o.result!.jobs.length + ' / ' + o.result!.total}\t${http.calls()} 次\t${Date.now() - t} ms`)
+  }
+}
+await Promise.all(Array.from({ length: 6 }, worker))
+
+const now = new Date(), today = dayOf(now.getTime())
+const feed = merge(prev, outcomes, today, now.toISOString()), body = JSON.stringify(feed)
+const summary = report(feed, outcomes)
+if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, summary.markdown + '\n')
+else console.log(summary.markdown)
+if (!feed.jobs.length) { console.error('没有取到任何岗位，不覆盖上一版'); process.exit(1) }
+if (summary.cityRate < .8) console.error('::warning::城市填充率低于 80%，请检查 DisplayFields 是否仍然有效')
+mkdirSync(out, { recursive: true })
+writeFileSync(join(out, 'jobs.json'), body)
+writeFileSync(join(out, 'meta.json'), JSON.stringify(metaOf(feed, createHash('sha256').update(body).digest('hex').slice(0, 12), today)))

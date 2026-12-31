@@ -1,0 +1,60 @@
+name: 每日采集与发布
+on:
+  push:
+    branches: [main]
+  schedule:
+    - cron: '17 22 * * *' # 北京时间 06:17
+    - cron: '41 5 * * *' # 北京时间 13:41
+  workflow_dispatch:
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+concurrency:
+  group: site
+  cancel-in-progress: false
+jobs:
+  site:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - run: npm test
+      - name: 取回上一版岗位数据
+        run: |
+          mkdir -p tmp public/feed
+          if git fetch --depth=1 origin data; then
+            git show FETCH_HEAD:jobs.json > tmp/prev.json || rm -f tmp/prev.json
+            git show FETCH_HEAD:jobs.json > public/feed/jobs.json && git show FETCH_HEAD:meta.json > public/feed/meta.json || rm -f public/feed/*
+          fi
+      - name: 从企业官网采集
+        id: collect
+        continue-on-error: true
+        run: |
+          if [ -f tmp/prev.json ]; then npm run collect -- --prev tmp/prev.json --out public/feed; else npm run collect -- --out public/feed; fi
+      - name: 保存本次数据
+        if: steps.collect.outcome == 'success'
+        run: |
+          rm -rf tmp/data && mkdir -p tmp/data && cp public/feed/*.json tmp/data/ && cd tmp/data
+          git init -q -b data
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]'"@"'users.noreply.github.com'
+          git add . && git commit -q -m "岗位数据 $(TZ=Asia/Shanghai date '+%Y-%m-%d %H:%M')"
+          git -c http.extraheader="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$TOKEN" | base64 -w0)" push -q --force "https://github.com/$GITHUB_REPOSITORY.git" data
+        env:
+          TOKEN: ${{ github.token }}
+      - run: npm run build
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist
+      - id: deploy
+        uses: actions/deploy-pages@v4

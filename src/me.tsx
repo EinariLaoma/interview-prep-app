@@ -1,0 +1,98 @@
+import { useRef, useState } from 'react'
+import { ALargeSmall, BookType, CloudUpload, Database, Download, Info, KeyRound, Moon, RefreshCw, Search, ShieldCheck, Smartphone, Sparkles, Target, Trash2, Upload, UserRound } from 'lucide-react'
+import { degrees } from '../shared/text'
+import { Chips, Done, Field, Page, Row, Section, Segment, Sheet, TagField, ago, go, localDate, splitWords, useApp } from './ui'
+import { refresh, useFeed } from './feed'
+import { AI, endpointOf, getSecret, putSecret, safeBase, searchSecret, setSearchSecret } from './keys'
+import { prepare } from './ai'
+import { sanitize } from './privacy'
+import { P, clearKeys, combine, decode, reset, type Data } from './storage'
+import { build, built, version } from './pwa/update'
+
+const roleIdeas = ['工艺工程师', '设备工程师', '质量工程师', '嵌入式', '机械设计', '电气工程师', '软件测试', '数据分析', '产品经理', '供应链']
+export function GoalSheet({ close }: { close: () => void }) {
+  const { data, edit } = useApp(), { feed } = useFeed(), [g, set] = useState(data.personal.preferences), up = (x: Partial<typeof g>) => set({ ...g, ...x })
+  return <Sheet title="求职目标" close={close} tall foot={<Done act={() => edit(d => { d.personal.preferences = { ...d.personal.preferences, ...g, activeResumeId: d.personal.preferences.activeResumeId } }, '目标已保存，岗位重新排过序了')}>保存</Done>}>
+    <TagField name="想做什么岗位" value={g.roles} on={roles => up({ roles })} placeholder="输入岗位，按回车" suggest={roleIdeas} />
+    <TagField name="想去哪些城市" value={g.cities} on={cities => up({ cities })} placeholder="输入城市，按回车" suggest={(feed?.cities.map(c => c[0]).filter(c => c !== '全国') ?? ['深圳', '上海', '苏州', '常州', '杭州', '合肥', '武汉', '成都']).slice(0, 14)} />
+    <section className="sect"><div className="field"><span>找哪一类</span></div><Chips label="招聘类型" options={['校招', '社招', '实习']} value={g.kind ? [g.kind] : []} on={v => up({ kind: v.at(-1) ?? '' })} /></section>
+    <section className="sect"><div className="field"><span>最高学历</span></div><Chips label="学历" options={degrees.slice(1)} value={g.degree ? [g.degree] : []} on={v => up({ degree: v.at(-1) ?? '' })} /></section>
+    <section className="sect"><div className="field"><span>只看这些行业（不选就是都看）</span></div><Chips label="行业" options={feed?.industries.map(x => x[0]) ?? []} value={g.industries} on={industries => up({ industries })} /></section>
+    <p className="note">目标只存在这台设备上，匹配度也在本机计算。</p></Sheet>
+}
+export function Me() {
+  const { data, edit, toast, update, path } = useApp(), s = data.settings, p = data.personal, { feed, meta, busy } = useFeed(), panel = path[1] ?? '', close = () => { if (location.hash.startsWith('#/me/')) go('me') }, open = (x: string) => go('me/' + x)
+  const body = p.revisions[p.resumes[p.preferences.activeResumeId]?.headRevisionId]?.body, exported = Number(localStorage.getItem(P + 'lastExport')), days = exported ? Math.floor((Date.now() - exported) / 86400000) : null
+  const [clearing, wipe] = useState(false)
+  return <Page tone="me" title="我的">
+    <button className="card" style={{ display: 'flex', gap: 16, alignItems: 'center' }} onClick={() => open('goal')}><span className="avatar lg" style={{ '--a': '#8fb8ff', '--b': '#3a5fd9', borderRadius: '50%' } as React.CSSProperties}>{body?.name ? body.name.slice(0, 1) : <UserRound size={30} />}</span><span style={{ flex: 1, minWidth: 0 }}><h2 className="clamp1">{body?.name || '你好'}</h2><span className="muted clamp2">{[p.preferences.roles, p.preferences.cities, p.preferences.kind, p.preferences.degree].filter(Boolean).join(' · ') || '还没有设置求职目标'}</span></span><span className="pill">编辑</span></button>
+    <div className="cols"><div>
+      <section className="list"><Row icon={<Target />} title="求职目标" value={p.preferences.roles ? splitWords(p.preferences.roles).length + ' 个方向' : '去设置'} act={() => open('goal')} /><Row icon={<Sparkles />} color="#7b5cf0" title="AI 助手" value={getSecret(s.services) ? '已接通' : '未设置'} act={() => open('ai')} /><Row icon={<Search />} color="#1287ad" title="全网搜索" value={searchSecret() ? '已接通' : '可不设'} act={() => open('search')} /><Row icon={<ShieldCheck />} color="#1fa862" title="隐私保护" value={s.privacy.terms.length ? s.privacy.terms.length + ' 个词' : undefined} act={() => open('privacy')} /></section>
+      <section className="list"><Row icon={<Moon />} color="#4a5a7c" title="外观" value={{ light: '浅色', dark: '深色', system: '跟随系统' }[s.appearance.theme]} act={() => open('look')} /><Row icon={<BookType />} color="#dd8408" title="岗位同义词" value={p.synonyms.length ? p.synonyms.length + ' 组' : undefined} act={() => open('words')} /></section></div><div>
+      <section className="list"><Row icon={<Database />} color="#1f5fe0" title="备份与恢复" value={days === null ? '还没备份' : ago(days)} act={() => open('backup')} /><Row icon={<Smartphone />} color="#0f8f68" title="放到手机桌面" act={() => open('install')} /></section>
+      <section className="list"><Row icon={<RefreshCw className={busy ? 'spin' : ''} />} color="#e2542f" title="岗位数据" sub={meta ? new Date(meta.at).toLocaleString('zh-CN', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' }) + ' 更新，' + meta.ok + ' 家企业正常' : '还没有数据'} act={() => { void refresh(); toast('正在检查岗位更新') }}><span className="pill">刷新</span></Row><Row icon={<Info />} color="#838ca0" title="关于职途" value={'v' + version} act={() => open('about')} /></section></div></div>
+    {panel === 'goal' && <GoalSheet close={close} />}{panel === 'ai' && <AiSetup close={close} />}{panel === 'search' && <SearchSetup close={close} />}{panel === 'privacy' && <Privacy close={close} />}{panel === 'words' && <Words close={close} />}{panel === 'backup' && <Backup close={close} />}
+    {panel === 'look' && <Sheet title="外观" close={close}><Segment label="主题" value={s.appearance.theme} on={t => edit(d => { d.settings.appearance.theme = t }, '')} options={[['light', '浅色'], ['dark', '深色'], ['system', '跟随系统']]} /><section className="card stack tight"><h3 style={{ display: 'flex', justifyContent: 'space-between' }}><span>文字大小</span><span className="num muted">{s.appearance.fontScale}%</span></h3><div style={{ display: 'flex', alignItems: 'center', gap: 14 }}><ALargeSmall size={18} /><input type="range" aria-label="文字大小" min="85" max="135" step="5" value={s.appearance.fontScale} onChange={e => edit(d => { d.settings.appearance.fontScale = +e.target.value }, '')} /><ALargeSmall size={28} /></div><p className="muted">岗位名称会按这个大小显示。</p></section></Sheet>}
+    {panel === 'install' && <Sheet title="放到手机桌面" close={close}><section className="list flat">{[['iPhone', '用 Safari 打开，点底部的分享按钮，选“添加到主屏幕”'], ['安卓和华为', '用自带浏览器或 Chrome 打开，在菜单里选“添加到桌面”或“安装应用”'], ['以后都从桌面图标打开', '浏览器里和桌面图标里的资料是分开存的。换入口前先在“备份与恢复”里导出一份']].map(([a, b]) => <Row key={a} title={a} sub={b} />)}</section></Sheet>}
+    {panel === 'about' && <Sheet title="关于职途" close={close}><div className="hero"><img src="./icon-192.png" width="84" height="84" alt="" style={{ borderRadius: 20 }} /><h1>职途</h1><p className="muted">v{version} · {localDate(built)} · {build.slice(-8)}</p></div><section className="list flat"><Row title="岗位从哪来" sub={'每天自动读取 ' + (feed?.companies.length ?? 0) + ' 家企业招聘官网的公开列表，只保存标题、城市、日期、要求和链接。以官网为准。'} /><Row title="资料存在哪" sub="简历、投递记录、笔记和密钥都只在这台设备的浏览器里，没有服务器，也没有账号。" /><Row title="检查应用更新" sub={update.status} act={() => void update.check(true)} /><Row title="源代码" sub="GitHub 公开仓库" href="https://github.com/EinariLaoma/interview-prep-app" /></section><button className="btn danger wide" onClick={() => wipe(true)}><Trash2 size={18} />清空这台设备上的资料</button></Sheet>}
+    {clearing && <Sheet title="清空资料" close={() => wipe(false)} foot={<button className="btn danger" onClick={async () => { try { await reset(); location.hash = '/today'; location.reload() } catch { toast('没有清空成功，请关掉其他页面再试', true) } }}>确认清空，不能恢复</button>}><p>会删除这台设备上的简历、投递记录、面试笔记、Offer 和密钥。没有备份的话，任何人都找不回来。</p><button className="btn soft wide" onClick={() => { wipe(false); open('backup') }}>先去备份</button></Sheet>}
+  </Page>
+}
+function AiSetup({ close }: { close: () => void }) {
+  const { data, edit, toast } = useApp(), s = data.settings.services, had = getSecret(s), [key, K] = useState(''), [base, B] = useState(s.baseUrl), [model, M] = useState(s.model), [busy, work] = useState(false), [ok, say] = useState('')
+  function save() {
+    const next = { ...s, baseUrl: base.trim() && safeUrl(base) ? base.trim() : '', model: model.trim(), scope: 'device' as const }
+    if (base.trim() && !safeUrl(base)) { toast('服务地址需要以 https:// 开头', true); return false }
+    if (!key.trim() && !had) { toast('请粘贴密钥', true); return false }
+    if (base.trim() !== s.baseUrl && !key.trim()) { toast('换了服务地址，需要重新填写它的密钥', true); return false }
+    if (!edit(d => { d.settings.services = next }, 'AI 助手已保存')) return false
+    if (key.trim()) putSecret(next, key.trim())
+    return true
+  }
+  async function test() {
+    if (key.trim() || base.trim() !== s.baseUrl || model.trim() !== s.model) return say('先保存，再测试')
+    work(true); say('')
+    try { await prepare(data, '只回答两个字：收到', '测试连接').send(() => { }, AbortSignal.timeout(30000)); say('连接正常') } catch (e) { say((e as Error).message) } finally { work(false) }
+  }
+  return <Sheet title="AI 助手" close={close} tall foot={<Done act={save}>保存</Done>}><section className="card stack"><Field name="DeepSeek 密钥" type="password" value={key} on={K} placeholder={had ? '已保存，留空表示不改' : 'sk-'} hint="在 platform.deepseek.com 注册、充值后创建。一次点评通常不到一分钱。" /></section>
+    <details><summary className="more" style={{ width: 'max-content' }}>用别家的模型</summary><section className="card stack" style={{ marginTop: 12 }}><Field name="服务地址" type="url" value={base} on={B} placeholder={AI.base} hint="任何兼容 OpenAI 格式、允许网页直连的服务都可以。" /><Field name="模型名" value={model} on={M} placeholder={AI.model} /></section></details>
+    {had && <div className="actions"><button className="btn soft" disabled={busy} onClick={() => void test()}>{busy ? '正在测试' : '测试连接'}</button><button className="btn danger" onClick={() => { putSecret(s, ''); toast('密钥已删除'); close() }}>删除密钥</button></div>}{ok && <p role="status">{ok}</p>}
+    <p className="note">会用在三个地方：按岗位出面试题、点评你的回答、对照岗位改简历。密钥只存在这台设备，发出的内容会先隐去姓名、电话、学校和公司。{had && '当前连接：' + new URL(endpointOf(s).base).hostname + '，' + endpointOf(s).model + '。'}</p></Sheet>
+}
+const safeUrl = (u: string) => { try { return !!safeBase(u.trim()) } catch { return false } }
+function SearchSetup({ close }: { close: () => void }) {
+  const { toast } = useApp(), [key, K] = useState('')
+  return <Sheet title="全网搜索" close={close} foot={<Done act={() => { try { setSearchSecret(key.trim()); toast('已保存') } catch (e) { toast((e as Error).message, true); return false } }} disabled={!key.trim()}>保存</Done>}><Field name="Tavily 密钥" type="password" value={key} on={K} placeholder={searchSecret() ? '已保存，粘贴新的可替换' : 'tvly-'} hint="在 tavily.com 注册后获取，有免费额度。用来搜没接入的企业，不填也可以。" />{searchSecret() && <button className="btn danger wide" onClick={() => { setSearchSecret(''); toast('已删除'); close() }}>删除密钥</button>}</Sheet>
+}
+function Privacy({ close }: { close: () => void }) {
+  const { data, edit } = useApp(), [v, set] = useState(data.settings.privacy), [real, R] = useState(''), [alias, A] = useState(''), [sample, S] = useState('')
+  let out: ReturnType<typeof sanitize> | null = null, bad = ''
+  try { out = sample ? sanitize(sample, v, Object.values(data.personal.revisions).map(r => r.body)) : null } catch (e) { bad = (e as Error).message }
+  return <Sheet title="隐私保护" close={close} tall foot={<Done act={() => edit(d => { d.settings.privacy = v })}>保存</Done>}><p className="muted">发给 AI 之前，会自动替换姓名、电话、邮箱、学校、公司和地址。收到回答后再换回来。</p>
+    <section className="sect"><div className="field"><span>怎么替换</span></div><Segment label="替换方式" value={v.mode} on={mode => set({ ...v, mode })} options={[['alias', '换成化名'], ['placeholder', '打码'], ['remove', '直接删掉']]} /></section>
+    <section className="card" style={{ display: 'flex', gap: 14, alignItems: 'center' }}><label htmlFor="ask" style={{ flex: 1 }}><b>每次发送前让我确认</b><p className="note">显示将要发出的全部内容</p></label><input id="ask" type="checkbox" role="switch" className="switch" checked={v.previewBeforeSend} onChange={e => set({ ...v, previewBeforeSend: e.target.checked })} /></section>
+    <Section title="还要隐去的词"><section className="card stack"><div className="two"><Field name="原词" value={real} on={R} placeholder="例如 项目代号" /><Field name="换成（可不填）" value={alias} on={A} /></div><button className="btn soft" disabled={!real.trim()} onClick={() => { set({ ...v, terms: [...v.terms.filter(t => t.real !== real.trim()), { real: real.trim(), alias: alias.trim(), kind: '其他' }] }); R(''); A('') }}>添加</button></section>{v.terms.length > 0 && <section className="list flat">{v.terms.map((t, i) => <Row key={i} title={t.real} sub={'换成 ' + (t.alias || '自动化名')} act={() => set({ ...v, terms: v.terms.filter((_, n) => n !== i) })}><span className="pill">移除</span></Row>)}</section>}</Section>
+    <section className="card stack"><Field name="试一试效果（不会发出去）" area value={sample} on={S} placeholder="粘贴一段话" />{bad ? <p style={{ color: 'var(--red)' }}>{bad}</p> : out && <p className="pre">{out.parts.map((x, i) => x.hit ? <mark key={i} style={{ background: 'var(--green-t)', color: 'var(--green)', borderRadius: 6, padding: '0 4px' }}>{x.content || '（已删）'}</mark> : x.content)}</p>}</section></Sheet>
+}
+function Words({ close }: { close: () => void }) {
+  const { data, edit } = useApp(), [v, set] = useState(''), words = splitWords(v)
+  return <Sheet title="岗位同义词" close={close}><p className="muted">同一种岗位各家叫法不同。写成一组后，搜其中一个就能找到全部。</p><Field name="一组同义词" area value={v} on={set} placeholder="例如 工艺工程师、制程工程师、PE" /><button className="btn fill wide" disabled={words.length < 2 || words.length > 12} onClick={() => { if (edit(d => { d.personal.synonyms.unshift(words) }, '已添加')) set('') }}>添加这一组</button>{data.personal.synonyms.length > 0 && <section className="list flat">{data.personal.synonyms.map((g, i) => <Row key={i} title={g.join('、')} act={() => edit(d => { d.personal.synonyms.splice(i, 1) }, '已移除')}><span className="pill">移除</span></Row>)}</section>}</Sheet>
+}
+function Backup({ close }: { close: () => void }) {
+  const { data, edit, toast } = useApp(), file = useRef<HTMLInputElement>(null), [incoming, set] = useState<Data | null>(null)
+  async function save() {
+    const at = new Date().toISOString(), payload = JSON.stringify({ schemaVersion: 3, appVersion: version, exportedAt: at, data }), name = '职途备份-' + at.slice(0, 10) + '.json', f = new File([payload], name, { type: 'application/json' })
+    if (/(?:sk-|tvly-|AIza)[\w-]{12,}/.test(payload)) return toast('内容里像是有密钥，请先删掉再备份', true)
+    if (navigator.canShare?.({ files: [f] }) && matchMedia('(pointer:coarse)').matches) { try { await navigator.share({ files: [f] }) } catch (e) { if ((e as Error).name === 'AbortError') return } }
+    else { const u = URL.createObjectURL(f), a = document.createElement('a'); a.href = u; a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(u), 8000) }
+    localStorage.setItem(P + 'lastExport', String(Date.now())); toast('备份已导出，请确认文件存好了')
+  }
+  function restore(mode: 'merge' | 'replace') {
+    if (!incoming) return
+    try { const next = mode === 'merge' ? combine(data, incoming) : structuredClone(incoming); if (edit(d => { delete d.demo; Object.assign(d, next) }, '已恢复')) { if (mode === 'replace') clearKeys(); set(null); close() } } catch { toast('没有恢复成功，原来的资料没有变', true) }
+  }
+  const n = (x: object) => Object.keys(x).length
+  return <Sheet title="备份与恢复" close={close}><p className="muted">资料只存在这台设备的浏览器里。换手机、清理浏览器或换入口之前，先导出一份。</p><section className="list"><Row icon={<Download />} title="导出备份" sub="可以存到“文件”或发给自己。含简历原文，别发给别人" act={() => void save()} /><Row icon={<Upload />} color="#1fa862" title="从备份恢复" sub="旧版体验站导出的备份也能用" act={() => file.current?.click()} /></section><input type="file" accept=".json,application/json" className="vh" tabIndex={-1} aria-hidden ref={file} onChange={async e => { const f = e.target.files?.[0]; e.target.value = ''; if (f) try { if (f.size > 1e7) throw Error(); set(decode(await f.text())) } catch { toast('这个文件不是职途的备份，或者已经损坏', true) } }} />
+    <p className="note" style={{ display: 'flex', gap: 8 }}><KeyRound size={16} />密钥不会进备份，换设备后要重新填。</p>
+    {incoming && <Sheet title="恢复这份备份" close={() => set(null)}><section className="list flat"><Row title="岗位" value={n(incoming.personal.jobs)} /><Row title="投递记录" value={n(incoming.personal.applications)} /><Row title="简历" value={n(incoming.personal.resumes)} /></section><button className="btn fill wide" onClick={() => restore('merge')}><CloudUpload size={19} />和现在的资料合并</button><button className="btn danger wide" onClick={() => { if (confirm('现在的资料会被这份备份完全替换，继续吗？')) restore('replace') }}>用备份替换现在的资料</button></Sheet>}</Sheet>
+}
