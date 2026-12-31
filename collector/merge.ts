@@ -49,7 +49,7 @@ export function metaOf(feed: RawFeed, hash: string, today: number): Meta {
   const days = new Map<number, [number, number, number]>()
   for (const c of feed.companies) for (const [d, a, g] of c.log) { const x = days.get(d) ?? [d, 0, 0]; x[1] += a; x[2] += g; days.set(d, x) }
   return {
-    v: 1, at: feed.at, hash, jobs: feed.jobs.length, companies: feed.companies.length, ok: feed.companies.filter(c => c.s === 'ok' || c.s === 'partial').length,
+    v: 1, at: feed.at, hash, jobs: feed.jobs.length, companies: feed.companies.length, ok: feed.companies.filter((c, i) => c.s !== 'fail' && feed.jobs.some(j => j[0] === i)).length,
     fresh: feed.jobs.filter(j => isFresh(j[5], j[6], feed.companies[j[0]].since, today)).length, days: [...days.values()].sort((a, b) => a[0] - b[0]).slice(-14),
   }
 }

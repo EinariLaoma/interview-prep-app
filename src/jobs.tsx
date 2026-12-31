@@ -1,7 +1,8 @@
 import { useDeferredValue, useEffect, useMemo, useRef, useState } from 'react'
 import { ArrowDownWideNarrow, Building2, ChevronDown, CloudOff, Compass, Ellipsis, ExternalLink, Globe, LoaderCircle, PencilLine, SearchX, SlidersHorizontal } from 'lucide-react'
-import { filterJobs, noFilter, type Company, type Filter } from '../shared/feed'
+import { filterJobs, noFilter, type Company, type Filter, type Job } from '../shared/feed'
 import { clean, cityOf, degrees, skillsOf } from '../shared/text'
+import { rank } from '../shared/match'
 import { expressions } from '../shared/tavily'
 import { webSearch, type WebHit } from '../shared/websearch'
 import platforms from '../data/platforms.json'
@@ -26,7 +27,8 @@ export function Jobs() {
   const jobs = useMemo(() => {
     if (!feed) return []
     const out = filterJobs(feed.jobs, slow, groups)
-    return by === 'match' && goal ? [...out].sort((a, b) => (map.get(b.id)?.value ?? -1) - (map.get(a.id)?.value ?? -1)) : out
+    const at = (j: Job) => rank(map.get(j.id)?.value ?? -1, feed.today - (j.posted || j.seen))
+    return by === 'match' && goal ? out.map(j => [at(j), j] as const).sort((a, b) => b[0] - a[0]).map(x => x[1]) : out
   }, [feed, slow, groups, by, map])
   const { n, end } = useMore(jobs.length, 40, JSON.stringify([slow, by]))
   const extra = f.industries.length + +!!f.degree, any = f.text || f.cities.length || f.families.length || f.kind || f.fresh || extra
@@ -57,7 +59,7 @@ export function Jobs() {
 
 function CitySheet({ value, on, close }: { value: string[]; on: (v: string[]) => void; close: () => void }) {
   const { feed } = useFeed(), { data } = useApp(), [q, type] = useState('')
-  const mine = data.personal.preferences.cities.split('、').map(cityOf).filter(Boolean), all = (feed?.cities ?? []).filter(([c]) => c !== '全国')
+  const mine = data.personal.preferences.cities.split('、').map(cityOf).filter(Boolean), all = (feed?.cities ?? []).filter(([c]) => !['全国', '海外'].includes(c))
   const shown = q ? all.filter(([c]) => c.includes(q.trim())) : all.slice(0, 48), toggle = (c: string) => on(value.includes(c) ? value.filter(x => x !== c) : [...value, c])
   return <Sheet title="城市" close={close} tall foot={<><button className="btn soft" onClick={() => on([])}>不限</button><Done act={() => { }}>好了</Done></>}><SearchBox label="搜索城市" value={q} on={type} placeholder="搜索城市" />
     {!q && mine.length > 0 && <section className="sect"><h2>我的意向城市</h2><Chips label="意向城市" options={[...new Set(mine)]} value={value} on={on} /></section>}
@@ -65,7 +67,7 @@ function CitySheet({ value, on, close }: { value: string[]; on: (v: string[]) =>
 }
 function Companies({ open, close }: { open: (c: Company) => void; close: () => void }) {
   const { feed } = useFeed(), { data } = useApp(), [q, type] = useState(''), follows = data.personal.follows
-  const list = (feed?.companies ?? []).filter(c => clean(c.n + c.i).includes(clean(q))).sort((a, b) => +follows.includes(b.id) - +follows.includes(a.id) || b.count - a.count)
+  const list = (feed?.companies ?? []).filter(c => c.count > 0 && clean(c.n + c.i).includes(clean(q))).sort((a, b) => +follows.includes(b.id) - +follows.includes(a.id) || b.count - a.count)
   return <Sheet title="按企业看" close={close} tall><SearchBox label="搜索企业" value={q} on={type} placeholder="企业名或行业" />
     <section className="list" style={{ '--inset': '77px' } as React.CSSProperties}>{list.map(c => <Row key={c.id} lead={<Avatar name={c.n} />} title={c.n} sub={c.i + (c.fresh ? ' · 新上 ' + c.fresh : '') + (c.s === 'fail' ? ' · 暂未取到' : '')} value={<span className="num">{c.count || ''}</span>} act={() => open(c)} />)}</section>
     {!list.length && <p className="muted">没有接入这家。可以在“招聘平台和口碑”里找官网入口，或用全网搜索。</p>}</Sheet>

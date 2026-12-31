@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useSyncExternalStore } from 'react'
 import { decode, type Feed, type Meta } from '../shared/feed'
-import { score, target, type Score } from '../shared/match'
+import { rank, score, target, type Score } from '../shared/match'
 import type { Job } from '../shared/feed'
 import type { Person } from './storage'
 import synonyms from '../data/synonyms.json'
@@ -69,7 +69,8 @@ export function useMatches(p: Person) {
       const s = score(job, t)
       if (s) { map.set(job.id, s); if (s.value >= 60) list.push({ job, score: s }) }
     }
-    list.sort((a, b) => b.score.value - a.score.value || (b.job.posted || b.job.seen) - (a.job.posted || a.job.seen))
+    const at = (h: Hit) => rank(h.score.value, (feed?.today ?? 0) - (h.job.posted || h.job.seen))
+    list.sort((a, b) => at(b) - at(a) || (b.job.posted || b.job.seen) - (a.job.posted || a.job.seen))
     return memo = { key, feed, map, list }
   }, [key, feed])
 }

@@ -6,7 +6,7 @@ import { beisen, beisenType, DISPLAY, postedDay, tencent, tidyTitle } from '../c
 import { merge, metaOf, report } from '../collector/merge.ts'
 import { decode, filterJobs, noFilter } from '../shared/feed.ts'
 import { cityFromTitle, cityOf, dayOf, degreeOf, familyOf, skillsOf, yearsOf } from '../shared/text.ts'
-import { score, target } from '../shared/match.ts'
+import { rank, score, target } from '../shared/match.ts'
 
 const reply = x => new Response(typeof x === 'string' ? x : JSON.stringify(x), { status: 200 })
 const id = n => 'c2e7d88e-45f7-43b1-a9a7-' + String(n).padStart(12, '0')
@@ -100,7 +100,7 @@ test('解码：官网链接由编号还原，筛选支持同义词与全国岗�
   assert.equal(filterJobs(f.jobs, { ...noFilter, fresh: true }).length, 1)
 })
 test('文本解析：城市、学历、年限、技能、标题脱敏', () => {
-  assert.deepEqual(['江苏省·常州市·金坛区', '安徽省·合肥市', '广东省·惠州市', '福建省·宁德市', '北京市·海淀区', '马来西亚·吉打', '重庆市·綦江区', '吉林省·长春市', '全国', '广州'].map(cityOf), ['常州', '合肥', '惠州', '宁德', '北京', '马来西亚', '重庆', '长春', '全国', '广州'])
+  assert.deepEqual(['江苏省·常州市·金坛区', '安徽省·合肥市', '广东省·惠州市', '福建省·宁德市', '北京市·海淀区', '马来西亚·吉打', '重庆市·綦江区', '吉林省·长春市', '全国', '广州', '国外', '其他', '新加坡共和国'].map(cityOf), ['常州', '合肥', '惠州', '宁德', '北京', '马来西亚', '重庆', '长春', '全国', '广州', '海外', '', '新加坡'])
   assert.deepEqual(['工艺工程师（合肥）', '工艺工程师(无锡)', '厦门-设备工程师', '工艺工程师'].map(cityFromTitle), ['合肥', '无锡', '厦门', ''])
   assert.equal(degreeOf('', '本科及以上学历，硕士优先'), 2)
   assert.equal(degreeOf('', '硕士研究生及以上'), 3)
@@ -113,7 +113,7 @@ test('文本解析：城市、学历、年限、技能、标题脱敏', () => {
   assert.equal(postedDay('0001-01-01T00:00:00'), 0)
   assert.equal(tidyTitle('工程师(J14381) 联系138' + '0'.repeat(8)), '工程师 联系')
   assert.equal(beisenType({ JobAdName: '研发实习生', Category: '校园招聘' }), 3)
-  for (const [t, f] of [['电极工艺资深工程师', '工艺制造'], ['出货质量工程师', '质量测试'], ['BMS先进算法工程师', '算法数据'], ['关务专员', '供应链'], ['MES工程师', '软件开发'], ['数字电源硬件开发工程师', '电子硬件']]) assert.equal(familyOf(t), f, t)
+  for (const [t, f] of [['电极工艺资深工程师', '工艺制造'], ['出货质量工程师', '质量测试'], ['BMS先进算法工程师', '算法数据'], ['关务专员', '供应链'], ['MES工程师', '软件开发'], ['数字电源硬件开发工程师', '电子硬件'], ['骨科医师（2027年校招）', '医药生物'], ['壳体开发助理工程师', '机械结构'], ['逻辑器件研发专家-Logic Device Expert', '电子硬件'], ['非车查勘定损岗', '金融财务'], ['电池系统工程师', '研发工程']]) assert.equal(familyOf(t), f, t)
 })
 test('匹配：存量岗位都能打分；方向不符封顶；缺依据的项不计零分', () => {
   const words = JSON.parse(readFileSync('data/synonyms.json', 'utf8'))
@@ -124,5 +124,6 @@ test('匹配：存量岗位都能打分；方向不符封顶；缺依据的项�
   assert.equal(score({ ...job, tags: [], cities: [] }, g).value, 100)
   assert(score({ ...job, cities: ['深圳'] }, g).value < 85)
   assert.deepEqual(score({ ...job, tags: ['涂布', 'SPC'] }, g).lack, ['SPC'])
+  assert(rank(90, 10) === 90 && rank(90, 120) === 85 && rank(90, 400) === 75)
   assert.equal(score(job, target({ roles: '', cities: '', kind: '', degree: '', industries: [] }, '', words)), null)
 })

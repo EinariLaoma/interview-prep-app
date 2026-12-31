@@ -14,7 +14,7 @@ export function GoalSheet({ close }: { close: () => void }) {
   const { data, edit } = useApp(), { feed } = useFeed(), [g, set] = useState(data.personal.preferences), up = (x: Partial<typeof g>) => set({ ...g, ...x })
   return <Sheet title="求职目标" close={close} tall foot={<Done act={() => edit(d => { d.personal.preferences = { ...d.personal.preferences, ...g, activeResumeId: d.personal.preferences.activeResumeId } }, '目标已保存，岗位重新排过序了')}>保存</Done>}>
     <TagField name="想做什么岗位" value={g.roles} on={roles => up({ roles })} placeholder="输入岗位，按回车" suggest={roleIdeas} />
-    <TagField name="想去哪些城市" value={g.cities} on={cities => up({ cities })} placeholder="输入城市，按回车" suggest={(feed?.cities.map(c => c[0]).filter(c => c !== '全国') ?? ['深圳', '上海', '苏州', '常州', '杭州', '合肥', '武汉', '成都']).slice(0, 14)} />
+    <TagField name="想去哪些城市" value={g.cities} on={cities => up({ cities })} placeholder="输入城市，按回车" suggest={(feed?.cities.map(c => c[0]).filter(c => !['全国', '海外'].includes(c)) ?? ['深圳', '上海', '苏州', '常州', '杭州', '合肥', '武汉', '成都']).slice(0, 14)} />
     <section className="sect"><div className="field"><span>找哪一类</span></div><Chips label="招聘类型" options={['校招', '社招', '实习']} value={g.kind ? [g.kind] : []} on={v => up({ kind: v.at(-1) ?? '' })} /></section>
     <section className="sect"><div className="field"><span>最高学历</span></div><Chips label="学历" options={degrees.slice(1)} value={g.degree ? [g.degree] : []} on={v => up({ degree: v.at(-1) ?? '' })} /></section>
     <section className="sect"><div className="field"><span>只看这些行业（不选就是都看）</span></div><Chips label="行业" options={feed?.industries.map(x => x[0]) ?? []} value={g.industries} on={industries => up({ industries })} /></section>

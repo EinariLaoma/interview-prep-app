@@ -58,7 +58,6 @@
  {"id": "goke", "name": "国科微", "industry": "半导体", "alias": ["国科微"]},
  {"id": "mthreads", "name": "摩尔线程", "industry": "半导体", "alias": ["摩尔线程"]},
  {"id": "cnnc", "name": "中核集团", "industry": "能源与公用事业", "alias": ["中核", "中核集团", "核工业"]},
- {"id": "spic", "name": "国家电投", "industry": "能源与公用事业", "alias": ["国家电力投资", "国家电投"]},
  {"id": "shenergy", "name": "申能集团", "industry": "能源与公用事业", "alias": ["申能", "申能集团"]},
  {"id": "ptm-biolab", "name": "景杰生物", "industry": "医药与医疗", "alias": ["景杰生物"], "portalId": "d893d2fb-618d-4dde-8d80-54ee7e2db405"},
  {"id": "mindray", "name": "迈瑞医疗", "industry": "医药与医疗", "alias": ["迈瑞", "迈瑞医疗"]},
@@ -86,6 +85,5 @@
  {"id": "ccccltd", "name": "中国交建", "industry": "建筑与地产", "alias": ["中交", "中国交建", "交通建设"]},
  {"id": "yzkgbdagroup", "name": "亦庄控股", "industry": "建筑与地产", "alias": ["亦庄", "亦庄控股"]},
  {"id": "grantthornton", "name": "致同", "industry": "专业服务", "alias": ["致同"]},
- {"id": "ccthr", "name": "中国诚通", "industry": "专业服务", "alias": ["中国诚通", "诚通"]},
  {"id": "genertec", "name": "通用技术集团", "industry": "专业服务", "alias": ["通用技术", "通用技术集团"]}
 ]

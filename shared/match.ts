@@ -59,3 +59,5 @@ function partial(title: string, role: string) {
   return n >= .5 ? .4 : 0
 }
 export const tier = (v: number) => v >= 80 ? '很匹配' : v >= 60 ? '较匹配' : v >= 40 ? '可以看看' : '关联不大'
+/** 排序用：发布超过两个月的岗位逐渐后移，最多扣 15 分。显示的匹配度不受影响。 */
+export const rank = (value: number, ageDays: number) => value - Math.min(15, Math.max(0, ageDays - 60) / 12)

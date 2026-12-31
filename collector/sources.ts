@@ -54,7 +54,7 @@ export async function beisen(c: Entry, http: Http, known: boolean): Promise<Resu
   const all = new Map<string, Found>()
   async function pull(filter: { PortalId: string; Category?: string[] }) {
     let size = 100, total = 0, rows = 0
-    for (let page = 0; page < (size === 100 ? 40 : 200); page++) {
+    for (let page = 0; page < (size === 100 ? 100 : 300); page++) {
       const d = await http.json(base + '/api/Jobad/GetJobAdPageList', post(
         { PageIndex: page, PageSize: size, KeyWords: '', SpecialType: 0, LocId: [], ...filter, DisplayFields: DISPLAY },
         { Origin: base, Referer: base + '/social/jobs' }))

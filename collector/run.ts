@@ -24,6 +24,12 @@ async function worker() {
   }
 }
 await Promise.all(Array.from({ length: 6 }, worker))
+// 跨国网络偶尔抖动：连接失败的站点隔一会儿再逐个试一次。被拒绝（403、429）的不再试。
+const again = outcomes.filter(o => o.error === '连接失败' || o.error?.startsWith('HTTP 5'))
+if (again.length) {
+  await new Promise(r => setTimeout(r, 30000))
+  for (const o of again) try { o.result = await collect(o.entry, client(800), known.has(o.entry.id)); delete o.error; console.log(o.entry.name + '\t补采 ' + o.result.jobs.length) } catch (e) { o.error = (e as Error).message; console.log(o.entry.name + '\t补采仍失败：' + o.error) }
+}
 
 const now = new Date(), today = dayOf(now.getTime())
 const feed = merge(prev, outcomes, today, now.toISOString()), body = JSON.stringify(feed)

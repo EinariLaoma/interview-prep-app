@@ -33,7 +33,7 @@ try {
   await step('设置目标，岗位按匹配度排序', async () => {
     await go('me/goal'); await p.getByLabel('想做什么岗位').fill('工艺工程师、'); await p.getByLabel('想去哪些城市').fill('常州、'); await btn('社招').click(); await btn('保存').click()
     await go('jobs'); await p.getByText('按匹配度').waitFor()
-    const v = await p.locator('.job .ring').evaluateAll(a => a.map(x => +x.innerText)); assert(v.length >= 40 && v.every((x, i) => !i || v[i - 1] >= x))
+    const v = await p.locator('.job .ring').evaluateAll(a => a.map(x => +x.innerText)); assert(v.length >= 40 && v.every((x, i) => !i || v[i - 1] >= x - 15) && v[0] >= 60)
   })
   await step('搜索与筛选', async () => {
     await p.getByLabel('搜索职位').fill('卷绕'); await p.waitForTimeout(300)

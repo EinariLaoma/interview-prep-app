@@ -108,6 +108,7 @@ export function CompanySheet({ company: c, close }: { company: Company; close: (
     <div className="hero"><Avatar name={c.n} size="xl" /><h1>{c.n}</h1><p className="muted">{c.i}</p></div>
     <div className="facts"><div><small>在招</small><b className="num">{c.count}</b></div><div><small>近三天新上</small><b className="num">{c.fresh}</b></div><div><small>七天新增</small><b className="num">{c.log.length ? added : '—'}</b></div><div><small>七天下线</small><b className="num">{c.log.length ? gone : '—'}</b></div></div>
     {c.spark.length > 2 && <section className="card stack tight"><h3>在招数量变化</h3><div className="spark" role="img" aria-label={'从 ' + c.spark[0][1] + ' 个到 ' + c.spark.at(-1)![1] + ' 个'}>{c.spark.map(([d, v]) => <i key={d} style={{ '--v': v * 100 / max } as CSSProperties} />)}</div></section>}
+    {c.s === 'ok' && c.c > c.count && <p className="note">官网共列出 {c.c} 个，其中 {c.c - c.count} 个超过一年多没更新，没有收录。</p>}
     {c.s !== 'ok' && <p className="note">{c.s === 'partial' ? '官网共 ' + c.c + ' 个岗位，这次没有取全，完整列表请看官网。' : '最近一次更新没连上官网，显示的是上次的结果。'}</p>}
     <section className="list"><Row icon={<ExternalLink />} title="打开招聘官网" sub={new URL(c.official).hostname} href={c.official} /></section>
     <section className="list">{jobs.slice(0, n).map(j => <JobRow key={j.id} job={j} score={map.get(j.id)?.value} open={() => open(fromJob(j))} />)}</section>
