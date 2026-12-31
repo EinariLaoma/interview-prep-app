@@ -31,13 +31,15 @@ export function merge(prev: RawFeed | null, outcomes: Outcome[], today: number, 
         if (f.posted && today - f.posted > MAX_AGE) continue
         now.set(f.key, { ...f, seen: old?.jobs.get(f.key)?.seen ?? today })
       }
-      const added = old ? [...now.keys()].filter(k => !old.jobs.has(k)).length : 0
+      const base = !old?.c.last
+      const added = !base ? [...now.keys()].filter(k => !old.jobs.has(k)).length : 0
       const gone = old && result.complete ? [...old.jobs.keys()].filter(k => !now.has(k)).length : 0
       if (!result.complete) for (const [k, j] of old?.jobs ?? []) if (!now.has(k)) now.set(k, j)
       list = [...now.values()]
       const spark = [...(old?.c.spark ?? []).filter(([d]) => d !== today), [today, list.length] as [number, number]].slice(-30)
-      const same = old?.c.log.find(([d]) => d === today)
-      const log = old ? [...old.c.log.filter(([d]) => d !== today), [today, added + (same?.[1] ?? 0), gone + (same?.[2] ?? 0)] as [number, number, number]].slice(-14) : []
+      // 建立基线的那天，全部岗位都是第一次见到，不能算新增。
+      const past = (old?.c.log ?? []).filter(([d]) => d !== since), same = past.find(([d]) => d === today)
+      const log = since !== today ? [...past.filter(([d]) => d !== today), [today, added + (same?.[1] ?? 0), gone + (same?.[2] ?? 0)] as [number, number, number]].slice(-14) : []
       company = { ...head, s: result.complete ? 'ok' : 'partial', c: result.total, since, last: today, spark, log }
     }
     const index = companies.push(company) - 1

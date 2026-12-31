@@ -85,6 +85,12 @@ test('合并：失败、突然清空、未取全都不误判为下线；隔几�
   const later = merge(a, outcome([found(1)]), 130, 'x')
   assert.equal(later.jobs[0][6], 100, '30 天没采，首见日期也不清零')
 })
+test('合并：之前一直没连上的企业，首次成功当天只建基线', () => {
+  const a = merge(null, [{ entry, error: '连接失败' }], 100, 'x')
+  const b = merge(a, outcome([found(1), found(2)]), 101, 'x')
+  assert.deepEqual([b.companies[0].since, b.companies[0].log], [101, []])
+  assert.deepEqual(merge(b, outcome([found(1), found(3)]), 102, 'x').companies[0].log, [[102, 1, 1]])
+})
 test('采集质量表统计城市填充率，公开数据不含职位描述', () => {
   const f = merge(null, outcome([found(1), found(2, { cities: [] })]), 100, 'x')
   assert.equal(report(f, outcome([])).cityRate, .5)
