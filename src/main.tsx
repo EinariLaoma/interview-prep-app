@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { BriefcaseBusiness, CircleAlert, CircleCheck, Mic, Send, Sun, UserRound } from 'lucide-react'
 import { AppContext, go, useApp } from './ui'
@@ -36,18 +36,18 @@ function App() {
   const page = path[0]
   useEffect(() => { scrollTo(0, 0) }, [page, path[0] === 'prep' ? path[1] : ''])
   useEffect(() => {
-    const move = () => route(readPath()), sync = (e: StorageEvent) => { if (e.key === P + 'root') location.reload() }, scroll = () => document.documentElement.classList.toggle('scrolled', scrollY > 12)
+    const move = () => route(readPath()), sync = (e: StorageEvent) => { if (e.key === P + 'root') location.reload() }, scroll = () => { const e = document.querySelector<HTMLElement>('.edge'); if (e) { e.style.opacity = String(Math.min(1, Math.max(0, scrollY / 8))); e.style.setProperty('--fade', 24 + Math.min(40, Math.max(0, scrollY - 60) / 3) + 'px') } }
     addEventListener('hashchange', move); addEventListener('storage', sync); addEventListener('scroll', scroll, { passive: true })
     void keepStorage()
     return () => { removeEventListener('hashchange', move); removeEventListener('storage', sync); removeEventListener('scroll', scroll) }
   }, [])
   const theme = data?.settings.appearance.theme ?? 'system', scale = data?.settings.appearance.fontScale ?? 100
   useEffect(() => { document.documentElement.style.fontSize = scale + '%' }, [scale])
-  useEffect(() => {
+  useLayoutEffect(() => {
     const media = matchMedia('(prefers-color-scheme:dark)'), apply = () => {
       const root = document.documentElement, dark = theme === 'dark' || (theme === 'system' && media.matches)
-      root.dataset.theme = dark ? 'dark' : 'light'; root.dataset.sky = skyOf(new Date().getHours())
-      const color = page === 'today' ? getComputedStyle(root).getPropertyValue('--sky1').trim() : dark ? '#090b11' : '#f2f3f8'
+      root.dataset.theme = dark ? 'dark' : 'light'; root.dataset.sky = skyOf(new Date().getHours()); root.dataset.page = page
+      const color = getComputedStyle(root).getPropertyValue('--cap').trim()
       document.querySelector('meta[name=theme-color]')?.setAttribute('content', color)
     }
     apply(); media.addEventListener('change', apply); const t = setInterval(apply, 600000)
@@ -59,7 +59,7 @@ function App() {
     catch (e) { toast(e instanceof DOMException ? '手机空间不足或浏览器不允许保存，请先备份' : (e as Error).message.slice(0, 120), true); return false }
   }
   const views: Record<string, ReactNode> = { today: <Today />, jobs: <Jobs />, track: <Track />, prep: <Prep />, me: <Me /> }
-  return <AppContext.Provider value={{ data, edit, toast, update, path }}><div className="edge" />{views[page] ?? views.today}<TabBar />
+  return <AppContext.Provider value={{ data, edit, toast, update, path }}><div className="backdrop" /><div className="edge" />{views[page] ?? views.today}<TabBar />
     {msg && <div role="status" key={msg.k} className={'toast glass' + (msg.bad ? ' bad' : '')}>{msg.bad ? <CircleAlert size={20} /> : <CircleCheck size={20} />}{msg.s}</div>}</AppContext.Provider>
 }
 // 主屏幕模式下部分系统报告的顶部安全区为 0，但页面其实铺满整屏，这里补上灵动岛高度。
@@ -67,6 +67,8 @@ const vv = window.visualViewport
 function fit() {
   const root = document.documentElement, standalone = matchMedia('(display-mode: standalone)').matches || (navigator as Navigator & { standalone?: boolean }).standalone
   const full = !!standalone && /iPhone/.test(navigator.userAgent) && innerWidth <= 480 && innerHeight >= screen.height - 1 && innerHeight >= 800
+  // 系统自己画顶部那一条时，页面从它下面开始，标题贴近一些，不再空出一截
+  root.style.setProperty('--lead', standalone && /iPhone/.test(navigator.userAgent) && !full ? '8px' : '18px')
   root.style.setProperty('--safe-top', full ? 'max(59px, env(safe-area-inset-top, 0px))' : 'env(safe-area-inset-top, 0px)')
   root.classList.toggle('kb', !!vv && innerHeight - vv.height > 120 && !!document.activeElement?.matches('input:not([type=checkbox]):not([type=range]),textarea'))
 }

@@ -28,8 +28,14 @@
 :root[data-theme=dark][data-sky=dawn]{--sky1:#27336b;--sky2:#5b3f63;--sky3:#2b2136;--orb:#ffd0a0}
 :root[data-theme=dark][data-sky=dusk]{--sky1:#2a2a66;--sky2:#5d3553;--sky3:#2a1d30;--orb:#ffb37a}
 :root[data-theme=dark][data-sky=night]{--sky1:#0d1533;--sky2:#1a2350;--sky3:#12152a;--orb:#eef2ff}
+/* 屏幕最上沿的颜色。新版 iOS 用 body 底色去涂灵动岛那一条，所以 body、固定底幕、滚动淡出带必须同为 --cap，三者接在一起看不出分界。 */
+:root{--cap:var(--sky1)}
+:root[data-page=jobs]{--cap:#d6e4ff}:root[data-page=track]{--cap:#cdeee2}:root[data-page=prep]{--cap:#e3dbff}:root[data-page=me]{--cap:#dbe3f0}
+:root[data-theme=dark][data-page=jobs]{--cap:#13234a}:root[data-theme=dark][data-page=track]{--cap:#0c2c26}:root[data-theme=dark][data-page=prep]{--cap:#241b47}:root[data-theme=dark][data-page=me]{--cap:#1a2130}
+@media (prefers-color-scheme:dark){:root:not([data-theme]){--bg:#090b11;--sky1:#0d1533}}
 html{background:var(--bg);scroll-padding:120px 0 140px}
-body{color:var(--ink);background:var(--bg);font-size:1rem;line-height:1.5;overflow-wrap:anywhere;min-height:100dvh;touch-action:manipulation}
+.backdrop{position:fixed;inset:0;z-index:-2;pointer-events:none;background:linear-gradient(var(--cap),color-mix(in srgb,var(--cap) 45%,var(--bg)) 130px,var(--bg) 340px) var(--cap)}
+body{color:var(--ink);background:var(--cap);font-size:1rem;line-height:1.5;overflow-wrap:anywhere;min-height:100dvh;touch-action:manipulation}
 html.locked{overflow:hidden}
 button,input,textarea,select{font:inherit;color:inherit;border:0;background:none;border-radius:0}
 button,a,summary,label.row,select{cursor:pointer}
@@ -58,8 +64,8 @@ summary{list-style:none}summary::-webkit-details-marker{display:none}
 @media (prefers-reduced-transparency:reduce){.glass{background:var(--card);backdrop-filter:none;-webkit-backdrop-filter:none}}
 
 /* —— 页面骨架 —— */
-.page{max-width:760px;margin:0 auto;padding:calc(var(--safe-top,var(--top)) + 18px) calc(var(--pad) + var(--right)) calc(128px + var(--bottom)) calc(var(--pad) + var(--left));display:grid;gap:26px;grid-template-columns:minmax(0,1fr);align-content:start}
-.wash{position:absolute;inset:0 0 auto;height:420px;z-index:-1;pointer-events:none;overflow:hidden;-webkit-mask:linear-gradient(#000 20%,transparent);mask:linear-gradient(#000 20%,transparent)}
+.page{max-width:760px;margin:0 auto;padding:calc(var(--safe-top,var(--top)) + var(--lead,18px)) calc(var(--pad) + var(--right)) calc(128px + var(--bottom)) calc(var(--pad) + var(--left));display:grid;gap:26px;grid-template-columns:minmax(0,1fr);align-content:start}
+.wash{position:absolute;inset:0 0 auto;height:420px;z-index:-1;pointer-events:none;overflow:hidden;-webkit-mask:linear-gradient(transparent,#000 30%,transparent);mask:linear-gradient(transparent,#000 30%,transparent)}
 .wash::before{content:"";position:absolute;inset:-40% -20% 0;background:radial-gradient(48% 60% at 18% 34%,var(--w1),transparent 70%),radial-gradient(44% 56% at 84% 22%,var(--w2),transparent 70%)}
 .wash{--w1:#cfe0ff;--w2:#e2dcff}
 .wash[data-tone=track]{--w1:#c9f0e0;--w2:#d5e6ff}
@@ -70,8 +76,8 @@ summary{list-style:none}summary::-webkit-details-marker{display:none}
 [data-theme=dark] .wash[data-tone=prep]{--w1:#2a2052;--w2:#401d33}
 [data-theme=dark] .wash[data-tone=me]{--w1:#1d2331;--w2:#14233f}
 #root{position:relative;isolation:isolate;overflow-x:clip}
-.edge{position:fixed;inset:0 0 auto;height:calc(var(--safe-top,var(--top)) + 10px);z-index:20;pointer-events:none;-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);-webkit-mask:linear-gradient(#000 55%,transparent);mask:linear-gradient(#000 55%,transparent);opacity:0;transition:opacity .2s}
-.scrolled .edge{opacity:1}
+.edge{--fade:24px;position:fixed;inset:0 0 auto;height:calc(var(--safe-top,var(--top)) + var(--fade) + 2px);z-index:20;pointer-events:none;background:var(--cap);opacity:0;-webkit-mask:linear-gradient(#000 calc(100% - var(--fade)),rgba(0,0,0,.74) calc(100% - var(--fade)*.7),rgba(0,0,0,.28) calc(100% - var(--fade)*.33),transparent);mask:linear-gradient(#000 calc(100% - var(--fade)),rgba(0,0,0,.74) calc(100% - var(--fade)*.7),rgba(0,0,0,.28) calc(100% - var(--fade)*.33),transparent)}
+.locked .edge{opacity:1!important}
 .head{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;min-height:50px}
 .head h1{font-size:2.125rem;line-height:1.18;font-weight:750;letter-spacing:-.02em}
 .head p{color:var(--ink2);font-size:.9375rem;margin-top:2px}
@@ -210,7 +216,7 @@ input[type=range]{width:100%;accent-color:var(--accent);height:44px;touch-action
 @keyframes up{from{opacity:0;transform:translateY(14px)}}
 
 /* —— 今日 —— */
-.sky{position:absolute;inset:0 0 auto;height:calc(var(--safe-top,var(--top)) + 496px);z-index:-1;overflow:hidden;background:linear-gradient(180deg,var(--sky1),var(--sky2) 46%,var(--sky3) 72%,transparent);-webkit-mask:linear-gradient(#000 62%,transparent);mask:linear-gradient(#000 62%,transparent)}
+.sky{position:absolute;inset:0 0 auto;height:calc(var(--safe-top,var(--top)) + 496px);z-index:-1;overflow:hidden;background:linear-gradient(180deg,var(--sky1),var(--sky2) 46%,var(--sky3) 72%,transparent);-webkit-mask:linear-gradient(transparent,#000 32px,#000 62%,transparent);mask:linear-gradient(transparent,#000 32px,#000 62%,transparent)}
 .sky .orb{position:absolute;right:10%;top:calc(var(--safe-top,var(--top)) + 34px);width:104px;height:104px;border-radius:50%;background:radial-gradient(circle at 36% 32%,#fff,var(--orb) 62%);box-shadow:0 0 0 22px color-mix(in srgb,var(--orb) var(--h1,26%),transparent),0 0 0 54px color-mix(in srgb,var(--orb) var(--h2,13%),transparent),0 0 120px 40px color-mix(in srgb,var(--orb) 42%,transparent)}
 [data-theme=dark] .sky .orb{--h1:11%;--h2:5%}
 [data-sky=night] .sky .orb{width:74px;height:74px}
@@ -334,5 +340,10 @@ input[type=range]{width:100%;accent-color:var(--accent);height:44px;touch-action
   .hello h1{font-size:2.75rem}
   @keyframes zoom{from{transform:scale(.94);opacity:0}}
 }
-@media (max-width:899px){.cols,.cols>*{display:contents}}
+@media (max-width:899px){
+  .cols,.cols>*{display:contents}
+  /* 遮罩从上沿的透明渐变到全暗：弹层打开时，灵动岛那一条也不会和页面断开 */
+  .scrim{background:linear-gradient(transparent,rgba(8,12,26,.34) 96px)}
+  .sheet.tall{box-shadow:none}
+}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-delay:0s!important;transition-duration:.01ms!important}}
