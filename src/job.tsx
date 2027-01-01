@@ -4,7 +4,7 @@ import type { Company, Feed, Job } from '../shared/feed'
 import { score, target, tier } from '../shared/match'
 import { clean, dayOf, dayToDate, degrees, familyOf, skillsOf, type Family } from '../shared/text'
 import { Done, Avatar, Field, Meter, Ring, Row, Sheet, ago, useApp, hueOf, go } from './ui'
-import { groupsOf, resumeText, useFeed, useMatches } from './feed'
+import { groupsOf, resumeForAi, resumeText, useFeed, useMatches } from './feed'
 import { now, stages, type Person, type Posting } from './storage'
 import { TrackSheet } from './track'
 import { PracticeSheet, startPractice } from './prep'
@@ -92,7 +92,7 @@ export function JobSheet({ view: v, close }: { view: View; close: () => void }) 
     {panel === 'track' && <TrackSheet jobId={v.id} preset={went && !app ? 'applied' : undefined} close={() => show('')} />}
     {panel === 'company' && v.live && <CompanySheet company={v.live.company} close={() => show('')} />}
     {panel === 'practice' && <PracticeSheet id={session} close={() => show('')} />}
-    {panel === 'ai' && <AiSheet title="简历修改建议" system={prompts.resume} make={() => jobText(full) + '\n\n【我的简历】\n' + (resumeText(p) || '（还没有填写简历）')} close={() => show('')} />}
+    {panel === 'ai' && <AiSheet title="简历修改建议" system={prompts.resume} make={() => ({ job: jobText(full), mine: '\n\n【我的简历】\n' + (resumeForAi(p) || '（还没有填写简历）') })} close={() => show('')} />}
     {panel === 'desc' && <Sheet title="职位描述" close={() => show('')} foot={<Done act={() => edit(d => { ensureSaved(d.personal, v); const j = d.personal.jobs[v.id]; j.description = desc.trim(); if (!v.live) j.tags = skillsOf(v.title + '\n' + desc).slice(0, 12) })}><Pencil size={18} />保存</Done>}><Field name="粘贴职位描述" area rows={14} value={desc} on={write} placeholder="在官网长按复制职责和要求，粘贴到这里。只存在你的手机上。" /></Sheet>}
   </Sheet>
 }

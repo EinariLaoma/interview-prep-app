@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type 
 import { createRoot } from 'react-dom/client'
 import { BriefcaseBusiness, CircleAlert, CircleCheck, Mic, Send, Sun, UserRound } from 'lucide-react'
 import { AppContext, go, useApp } from './ui'
+import { dropOldSecrets } from './keys'
 import { P, keepStorage, readData, save, type Data } from './storage'
 import { useUpdate } from './pwa/update'
 import { useFeedLoader } from './feed'
@@ -38,7 +39,7 @@ function App() {
   useEffect(() => {
     const move = () => route(readPath()), sync = (e: StorageEvent) => { if (e.key === P + 'root') location.reload() }, scroll = () => { const e = document.querySelector<HTMLElement>('.edge'); if (e) { e.style.opacity = String(Math.min(1, Math.max(0, scrollY / 8))); e.style.setProperty('--fade', 24 + Math.min(40, Math.max(0, scrollY - 60) / 3) + 'px') } }
     addEventListener('hashchange', move); addEventListener('storage', sync); addEventListener('scroll', scroll, { passive: true })
-    void keepStorage()
+    void keepStorage(); dropOldSecrets()
     return () => { removeEventListener('hashchange', move); removeEventListener('storage', sync); removeEventListener('scroll', scroll) }
   }, [])
   const theme = data?.settings.appearance.theme ?? 'system', scale = data?.settings.appearance.fontScale ?? 100

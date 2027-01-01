@@ -21,12 +21,14 @@ const change=z.object({id:key,from:stage.optional(),to:stage,at:instant,memo:txt
 const application=z.object({id:key,jobId:key,stage,history:z.array(change).min(1),submittedAt:instant.optional(),submittedRevisionId:key.optional(),nextAction:txt.optional()})
 const agenda=z.object({id:key,jobId:key,applicationId:key,title:txt,startAt:instant,timezone:txt,status:z.enum(['open','done','cancelled']),kind:z.enum(['interview','test','follow-up','other']),location:txt})
 const note=z.object({id:key,applicationId:key,revisionId:key.optional(),stage,happenedAt:instant,questions:z.array(txt),notes:txt})
-const identity=z.object({real:txt,alias:txt,kind:txt})
+// action：换成 alias / 删掉 / 确认不是隐私。旧版没有填替代内容的词，会重新要求填写。
+const identity=z.object({real:txt,alias:txt,kind:txt,action:z.enum(['replace','drop','keep']).default('replace')})
 const profile=z.object({name:txt,phone:txt,email:txt,city:txt,role:txt,school:txt,company:txt,education:txt,work:txt,projects:txt,skills:txt,awards:txt})
 const rev=z.object({id:key,resumeId:key,body:profile,createdAt:txt})
 const settings=z.object({
  appearance:z.object({theme:z.enum(['light','dark','system']),fontScale:z.number().int().min(85).max(135).default(100)}).default({theme:'system'}),
- privacy:z.object({mode:z.enum(['alias','placeholder','remove']),terms:z.array(identity),previewBeforeSend:z.boolean().catch(true)}).default({mode:'alias',terms:[],previewBeforeSend:true}),
+ // mode 和 previewBeforeSend 已经不再起作用：替换一律由使用者逐条决定，发送前一律先看全文。保留字段只为兼容旧备份。
+ privacy:z.object({mode:z.literal('alias').catch('alias'),terms:z.array(identity),previewBeforeSend:z.literal(true).catch(true)}).default({mode:'alias',terms:[],previewBeforeSend:true}),
  services:z.object({baseUrl:link,model:z.string().regex(/^[a-z\d_.:/-]{0,128}$/i),proxy:link,scope:z.enum(['session','device']),proxyScope:z.enum(['session','device']).default('session')}).default({baseUrl:'',model:'',proxy:'',scope:'device'})
 })
 const workspace=z.object({

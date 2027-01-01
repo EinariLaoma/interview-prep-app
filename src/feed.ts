@@ -57,6 +57,11 @@ export const resumeText = (p: Person) => {
   const v = p.revisions[p.resumes[p.preferences.activeResumeId]?.headRevisionId]?.body
   return v ? [v.role, v.education, v.work, v.projects, v.skills, v.awards].join('\n') : ''
 }
+/** 给 AI 看的简历：分段带标题，既方便模型理解，也让隐私识别知道哪一段是学校、哪一段是公司。 */
+export const resumeForAi = (p: Person) => {
+  const v = p.revisions[p.resumes[p.preferences.activeResumeId]?.headRevisionId]?.body
+  return v ? ([['求职意向', v.role], ['教育背景', v.education], ['工作经历', v.work], ['项目经历', v.projects], ['专业技能', v.skills], ['证书与成果', v.awards]] as const).filter(x => x[1].trim()).map(([k, s]) => '【' + k + '】\n' + s.trim()).join('\n') : ''
+}
 /** 全部在招岗位都打分，不再只看“新增”。 */
 export function useMatches(p: Person) {
   const { feed } = useFeed()

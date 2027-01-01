@@ -2,9 +2,9 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { blank, check, combine, decode, emptyBody, now, P, readData, reset, save } from '../src/storage.ts'
-import { sanitize } from '../src/privacy.ts'
-import { getSecret, putSecret, safeBase } from '../src/keys.ts'
-import { parseQuestions, prepare, readStream } from '../src/ai.ts'
+import { review } from '../src/privacy.ts'
+import { dropOldSecrets, getSecret, putSecret } from '../src/keys.ts'
+import { inspect, parseQuestions, prepare, readStream } from '../src/ai.ts'
 import { ics } from '../shared/ics.ts'
 import { calculate, compare } from '../shared/offer.ts'
 import { webSearch } from '../shared/websearch.ts'
@@ -60,38 +60,83 @@ test('没有简历也能记录投递；引用不存在的简历仍被拒绝', ()
   d.personal.applications.a.submittedRevisionId = '不存在'
   assert.throws(() => check(d))
 })
-test('脱敏：三种方式都不泄露，化名可还原，密钥拦截', () => {
-  const body = { ...emptyBody(), name: '样例甲', company: '示范工坊', school: '示范大学' }
-  const input = ['样例甲', '示范工坊', '示范大学', '139' + '0'.repeat(8), 'a' + '@example.invalid', '微信号 test123'].join('，')
-  for (const mode of ['alias', 'placeholder', 'remove']) {
-    const out = sanitize(input, { mode, terms: [], previewBeforeSend: true }, [body])
-    for (const w of input.split('，')) assert(!out.text.includes(w), mode + w)
-    if (mode === 'alias') assert.equal(out.restore(out.text), input)
-  }
-  assert.throws(() => sanitize('tvly-' + '0'.repeat(16), blank().settings.privacy))
+// 以下简历全部虚构；手机号、证件号拆开写，避免误中仓库扫描
+const ph = '138' + '0013' + '8000', idn = '11010519491231' + '002X', mail = 'demo' + '@example.invalid'
+const policy = (...terms) => ({ mode: 'alias', terms, previewBeforeSend: true })
+const look = (mine, terms = [], job = '', bodies = []) => review({ job, mine }, policy(...terms), bodies)
+const reals = r => r.items.map(i => i.kind + ':' + i.real)
+const cv = ['【工作经历】', '王小样', '男 | 2003年5月 | 共青团员 | 籍贯安徽六安 | 汉族 | 未婚 | 23岁', '手机：' + ph, '微信：wxy_2003', 'QQ：12345678', mail, '身份证' + idn, '家庭住址：合肥市蜀山区黄山路100号3栋502室', 'github.com/wangxiaoyang',
+  '2024.07-2024.09 国轩高科 工艺实习生，主管张伟', '2024年10月 - 至今 鑫锐达自动化 设备工程师', '部门经理陈建国直接带教，参与“蓝鲸项目”，良率从 92% 提升到 97%', '【教育背景】', '2021.09-2025.06 合肥工业大学 材料成型 学号2021210001', '导师：李教授', 'Hefei University of Technology', '小样负责汇报'].join('\n')
+test('隐私识别：没写标签的姓名、属性、简称、英文校名、项目代号都能找到', () => {
+  const got = reals(look(cv))
+  for (const x of ['姓名:王小样', '姓名:小样', '性别:男', '出生年月:2003年5月', '政治面貌:共青团员', '籍贯:安徽六安', '民族:汉族', '婚育:未婚', '年龄:23', '电话:' + ph, '微信:wxy_2003', 'QQ:12345678', '邮箱:' + mail, '证件号:' + idn, '地址:合肥市蜀山区黄山路100号3栋502室', '主页:github.com/wangxiaoyang', '公司:国轩高科', '姓名:张伟', '公司:鑫锐达自动化', '姓名:陈建国', '项目代号:蓝鲸项目', '院校:合肥工业大学', '编号:2021210001', '姓名:李教授', '院校:Hefei University of Technology']) assert(got.includes(x), '漏掉 ' + x + '\n' + got.join('\n'))
 })
-test('脱敏：经历正文里的学校和公司也会隐去，目标企业名不受影响', () => {
-  const body = { ...emptyBody(), education: '毕业于示范理工大学 材料成型', work: '2023-2025 就职于样例新能源科技有限公司，负责涂布' }
-  const out = sanitize('目标：招商局集团 工艺工程师\n' + body.education + '\n' + body.work, { mode: 'alias', terms: [], previewBeforeSend: true }, [body])
-  assert(!out.text.includes('示范理工') && !out.text.includes('样例新能源')); assert(out.text.includes('招商局集团') && out.text.includes('涂布'))
-  assert(out.restore(out.text).includes('示范理工大学'))
+test('隐私识别：换几种写法也能找到（标签带空格、称呼、英文简历、口语化经历）', () => {
+  const cases = [
+    ['姓    名：赵一鸣    性    别：女\n民    族：土家族    籍    贯：湖北省恩施市\n跟随刘工完成变流器测试', ['赵一鸣', '女', '土家族', '湖北省恩施市', '刘工']],
+    ['欧阳子涵 | 女 | 25岁\n现住：上海市浦东新区张江镇碧波路500弄12号楼\n汇报对象：质量总监 Peter Wang\n宁波舜宇车载    2021/06–2022/06    品质工程师', ['欧阳子涵', '25', '上海市浦东新区张江镇碧波路500弄12号楼', 'Peter Wang', '宁波舜宇车载']],
+    ['我叫孙浩，来自河南驻马店，做事踏实\n昆山XX电子厂 2017年-2019年 操作工\n与同事王磊一起改善，获厂长陈总表扬，证号 T320481199001', ['河南驻马店', '昆山XX电子厂', '王磊', '陈总', 'T320481199001']],
+    ['Name: Chen Wei (陈伟)\nDOB: 1998-03-12   Gender: Male\nAddress: Room 502, No.100 Huangshan Road, Hefei\n2020.07 - Present  Contemporary Amperex Technology Co., Limited\nReported to Mr. Zhang; led project "Falcon"', ['Chen Wei (陈伟)', '1998-03-12', 'Male', 'Room 502, No.100 Huangshan Road, Hefei', 'Contemporary Amperex Technology Co., Limited', 'Mr. Zhang', 'Falcon']],
+    ['马俊杰  已婚  1990年生\n2015年3月至2018年12月在东莞市长安镇宏发五金厂做钳工\n2019年至今在常州时代星云从事设备维修，班组长是老李\n家住常州市金坛区直溪镇', ['马俊杰', '1990年', '东莞市长安镇宏发五金厂', '常州时代星云', '老李', '常州市金坛区直溪镇']],
+  ]
+  for (const [s, want] of cases) { const got = look('【工作经历】\n' + s).items.map(i => i.real); for (const w of want) assert(got.includes(w), '漏掉 ' + w + '\n' + got.join('\n')) }
 })
-test('AI：发出的就是预览的内容，姓名公司不外发，回来后还原；密钥按地址隔离', async t => {
-  const d = sample(), s = d.settings.services
-  putSecret(s, fakeKey)
-  assert.equal(getSecret({ ...s, baseUrl: 'https://other.example' }), '')
-  assert.throws(() => safeBase('http://a.example')); assert.throws(() => safeBase('https://a.example?x=1'))
-  const plan = prepare(d, '系统', '样例甲在示范工坊工作')
-  assert(!plan.text.includes('样例甲') && !plan.text.includes('示范工坊') && plan.hidden === 2)
+test('隐私识别：正常的工艺和技能描述不误伤', () => {
+  const r = look(['【工作经历】', '项目管理', '负责生产计划与质量管理，高级工程师 3 人，对接供应商推动 8D 报告', '使用 Python、Node.js、PLC、SolidWorks 完成方案设计', '2023 年 5 月完成设备验收，连续 3 个月无停机，OEE 由 78% 提到 85%', '温度控制在 120 度，安全生产标准化', '【项目经历】', '锂电池卷绕机张力控制优化 2023.10-2024.05', '获国家奖学金，熟悉万用表、示波器', '参与公司涂布机改造，方案获得集团二等奖，员工培训 20 场', '对接西门子 S7-1500 PLC，施工阶段负责安全检查'].join('\n'))
+  assert.deepEqual(reals(r), []); assert.equal(r.left, 0); assert(r.text.includes('完成方案设计'))
+})
+test('隐私：程序不自己编替代内容；有一项没处理就没有可发送的文本', () => {
+  const r = look(cv)
+  assert.equal(r.text, null); assert.equal(r.left, r.items.length); assert(r.items.every(i => !i.choice))
+  const all = r.items.map(i => ({ real: i.real, kind: i.kind, alias: '', action: 'drop' }))
+  assert.equal(look(cv, all.slice(1)).text, null)
+  const done = look(cv, all)
+  assert.equal(done.left, 0); for (const i of r.items) if (i.real.length > 1) assert(!done.text.includes(i.real), i.real)
+  // 旧版词库里没填替代内容的词，不能当作已处理
+  assert.equal(look('负责鲲鹏线', [{ real: '鲲鹏线', alias: '', kind: '其他', action: 'replace' }]).text, null)
+})
+test('隐私：替代内容的约束，还原准确', () => {
+  const t = (real, alias, action = 'replace') => ({ real, alias, kind: '公司', action }), s = '就职于国轩高科，曾在蜂巢能源实习，负责涂布'
+  const r = look(s, [t('国轩高科', '甲电池厂'), t('蜂巢能源', '乙电池厂')])
+  assert.equal(r.text, '就职于甲电池厂，曾在乙电池厂实习，负责涂布'); assert.equal(r.restore(r.text), s); assert.deepEqual(r.aliases, ['甲电池厂', '乙电池厂'])
+  for (const [a, b] of [['同名厂', '同名厂'], ['涂布', '乙电池厂'], ['原国轩高科', '乙电池厂'], ['蜂巢能源二厂', '乙电池厂'], ['甲', '乙电池厂']]) { const x = look(s, [t('国轩高科', a), t('蜂巢能源', b)]); assert.equal(x.text, null, a); assert(x.items.some(i => i.problem)) }
+  // 联系方式不允许“照发”，其他误报可以
+  assert.equal(look(ph, [{ real: ph, alias: '', kind: '电话', action: 'keep' }]).text, null)
+  assert.equal(look('曾在国轩高科实习', [t('国轩高科', '', 'keep')]).text, '曾在国轩高科实习')
+  // 名和姓名分别替换，长的先还原
+  const n = look('【工作经历】\n王小样\n小样负责汇报', [{ real: '王小样', alias: '陈默言', kind: '姓名', action: 'replace' }, { real: '小样', alias: '默言', kind: '姓名', action: 'replace' }])
+  assert.equal(n.text, '【工作经历】\n陈默言\n默言负责汇报'); assert.equal(n.restore(n.text), '【工作经历】\n王小样\n小样负责汇报')
+  assert.throws(() => look('tvly-' + '0'.repeat(16)), /密钥/)
+})
+test('隐私：AI 改写了替代词能发现；岗位信息里的企业名不受影响，招聘方联系方式删掉', () => {
+  const t = [{ real: '国轩高科', alias: '江城电池制造厂', kind: '公司', action: 'replace' }], r = look('曾在国轩高科实习，想加入招商局', t, '招商局集团 工艺工程师 ' + mail + '\n')
+  assert(r.text.startsWith('招商局集团 工艺工程师 \n')); assert(r.text.endsWith('想加入招商局'))
+  assert.deepEqual(r.altered('在江城电池制造厂做过'), []); assert.deepEqual(r.altered('在江城电池制造有限公司做过'), ['江城电池制造厂']); assert.deepEqual(r.altered('讲讲你的实习'), [])
+})
+test('AI：发出的就是看到的，没处理完发不出去，回来后还原；只连 DeepSeek', async t => {
+  const d = sample(), mine = '样例甲在示范工坊工作'
+  localStorage.setItem(P + 'credential_chat_https://other.example', 'old'); putSecret(fakeKey); localStorage.setItem(P + 'credential_chat_https://other.example', 'old'); dropOldSecrets()
+  assert.equal(getSecret(), fakeKey); assert.equal(localStorage.getItem(P + 'credential_chat_https://other.example'), null)
+  assert.throws(() => prepare(d, '系统', { job: '', mine }), /2 处个人信息没处理/)
+  d.settings.privacy.terms = [{ real: '样例甲', alias: '周明远', kind: '姓名', action: 'replace' }, { real: '示范工坊', alias: '江城电池厂', kind: '公司', action: 'replace' }]
+  const plan = prepare(d, '系统', { job: '', mine })
+  assert.equal(plan.text, '周明远在江城电池厂工作'); assert.equal(plan.hidden, 2); assert.equal(inspect(d, { job: '', mine }).text, plan.text)
+  assert(plan.system.includes('「周明远」') && !plan.system.includes('样例甲'))
   let sent
-  t.mock.method(globalThis, 'fetch', async (u, o) => { sent = [u, JSON.parse(o.body)]; const w = plan.text.slice(0, 3); return new Response('data: {"choices":[{"delta":{"content":"' + w[0] + '"}}]}\n\ndata: {"choices":[{"delta":{"content":"' + w.slice(1) + '好"}}]}\n\ndata: [DONE]\n\n', { headers: { 'content-type': 'text/event-stream' } }) })
+  t.mock.method(globalThis, 'fetch', async (u, o) => { sent = [u, JSON.parse(o.body), o.body]; return new Response('data: {"choices":[{"delta":{"content":"周"}}]}\n\ndata: {"choices":[{"delta":{"content":"明远好"}}]}\n\ndata: [DONE]\n\n', { headers: { 'content-type': 'text/event-stream' } }) })
   const out = await plan.send(() => { })
-  assert.equal(sent[0], 'https://api.deepseek.com/chat/completions')
-  assert.equal(sent[1].model, 'deepseek-flash')
-  assert.equal(sent[1].messages[1].content, plan.text)
-  assert.equal(out, '样例甲好')
+  assert.equal(sent[0], 'https://api.deepseek.com/chat/completions'); assert.equal(sent[1].model, 'deepseek-flash')
+  assert.deepEqual(sent[1].messages.map(m => m.content), [plan.system, plan.text]); assert(!/样例甲|示范工坊/.test(sent[2]))
+  assert.deepEqual(out, { text: '样例甲好', altered: [] })
   t.mock.method(globalThis, 'fetch', async () => new Response('', { status: 402 }))
   await assert.rejects(plan.send(() => { }), /余额不足/)
+  const csp = readFileSync('index.html', 'utf8').match(/connect-src ([^;]+);/)[1]
+  assert.equal(csp, "'self' https://api.deepseek.com https://api.tavily.com")
+})
+test('旧备份里的隐私设置能读入，旧的打码和免确认选项失效', () => {
+  const d = blank(); const old = JSON.parse(JSON.stringify(d)); old.settings.privacy = { mode: 'remove', terms: [{ real: '鲲鹏线', alias: '', kind: '其他' }], previewBeforeSend: false }
+  const v = decode(JSON.stringify({ schemaVersion: 3, exportedAt: now(), data: old })).settings.privacy
+  assert.deepEqual(v, { mode: 'alias', terms: [{ real: '鲲鹏线', alias: '', kind: '其他', action: 'replace' }], previewBeforeSend: true })
 })
 test('流式读取：跨块切断的行也能拼回来', async () => {
   const enc = new TextEncoder(), raw = 'data: {"choices":[{"delta":{"content":"你好"}}]}\n\ndata: {"choices":[{"delta":{"content":"呀"}}]}', bytes = enc.encode(raw)

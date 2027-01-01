@@ -1,11 +1,11 @@
-import { useRef, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import { ALargeSmall, BookType, CloudUpload, Database, Download, Info, KeyRound, Moon, RefreshCw, Search, ShieldCheck, Smartphone, Sparkles, Target, Trash2, Upload, UserRound } from 'lucide-react'
 import { degrees } from '../shared/text'
 import { Chips, Done, Field, Page, Row, Section, Segment, Sheet, TagField, ago, go, localDate, splitWords, useApp } from './ui'
-import { refresh, useFeed } from './feed'
-import { AI, endpointOf, getSecret, putSecret, safeBase, searchSecret, setSearchSecret } from './keys'
+import { refresh, resumeForAi, useFeed } from './feed'
+import { AI, getSecret, modelOf, putSecret, searchSecret, setSearchSecret } from './keys'
 import { prepare } from './ai'
-import { sanitize } from './privacy'
+import { GuardList, GuardText, useGuard } from './guard'
 import { P, clearKeys, combine, decode, reset, type Data } from './storage'
 import { build, built, version } from './pwa/update'
 
@@ -27,7 +27,7 @@ export function Me() {
   return <Page tone="me" title="我的">
     <button className="card" style={{ display: 'flex', gap: 16, alignItems: 'center' }} onClick={() => open('goal')}><span className="avatar lg" style={{ '--a': '#8fb8ff', '--b': '#3a5fd9', borderRadius: '50%' } as React.CSSProperties}>{body?.name ? body.name.slice(0, 1) : <UserRound size={30} />}</span><span style={{ flex: 1, minWidth: 0 }}><h2 className="clamp1">{body?.name || '你好'}</h2><span className="muted clamp2">{[p.preferences.roles, p.preferences.cities, p.preferences.kind, p.preferences.degree].filter(Boolean).join(' · ') || '还没有设置求职目标'}</span></span><span className="pill">编辑</span></button>
     <div className="cols"><div>
-      <section className="list"><Row icon={<Target />} title="求职目标" value={p.preferences.roles ? splitWords(p.preferences.roles).length + ' 个方向' : '去设置'} act={() => open('goal')} /><Row icon={<Sparkles />} color="#7b5cf0" title="AI 助手" value={getSecret(s.services) ? '已接通' : '未设置'} act={() => open('ai')} /><Row icon={<Search />} color="#1287ad" title="全网搜索" value={searchSecret() ? '已接通' : '可不设'} act={() => open('search')} /><Row icon={<ShieldCheck />} color="#1fa862" title="隐私保护" value={s.privacy.terms.length ? s.privacy.terms.length + ' 个词' : undefined} act={() => open('privacy')} /></section>
+      <section className="list"><Row icon={<Target />} title="求职目标" value={p.preferences.roles ? splitWords(p.preferences.roles).length + ' 个方向' : '去设置'} act={() => open('goal')} /><Row icon={<Sparkles />} color="#7b5cf0" title="AI 助手" value={getSecret() ? '已接通' : '未设置'} act={() => open('ai')} /><Row icon={<Search />} color="#1287ad" title="全网搜索" value={searchSecret() ? '已接通' : '可不设'} act={() => open('search')} /><Row icon={<ShieldCheck />} color="#1fa862" title="隐私保护" value={s.privacy.terms.length ? s.privacy.terms.length + ' 个词' : undefined} act={() => open('privacy')} /></section>
       <section className="list"><Row icon={<Moon />} color="#4a5a7c" title="外观" value={{ light: '浅色', dark: '深色', system: '跟随系统' }[s.appearance.theme]} act={() => open('look')} /><Row icon={<BookType />} color="#dd8408" title="岗位同义词" value={p.synonyms.length ? p.synonyms.length + ' 组' : undefined} act={() => open('words')} /></section></div><div>
       <section className="list"><Row icon={<Database />} color="#1f5fe0" title="备份与恢复" value={days === null ? '还没备份' : ago(days)} act={() => open('backup')} /><Row icon={<Smartphone />} color="#0f8f68" title="放到手机桌面" act={() => open('install')} /></section>
       <section className="list"><Row icon={<RefreshCw className={busy ? 'spin' : ''} />} color="#e2542f" title="岗位数据" sub={meta ? new Date(meta.at).toLocaleString('zh-CN', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' }) + ' 更新，' + meta.ok + ' 家企业正常' : '还没有数据'} act={() => { void refresh(); toast('正在检查岗位更新') }}><span className="pill">刷新</span></Row><Row icon={<Info />} color="#838ca0" title="关于职途" value={'v' + version} act={() => open('about')} /></section></div></div>
@@ -39,40 +39,34 @@ export function Me() {
   </Page>
 }
 function AiSetup({ close }: { close: () => void }) {
-  const { data, edit, toast } = useApp(), s = data.settings.services, had = getSecret(s), [key, K] = useState(''), [base, B] = useState(s.baseUrl), [model, M] = useState(s.model), [busy, work] = useState(false), [ok, say] = useState('')
+  const { data, edit, toast } = useApp(), s = data.settings.services, had = getSecret(), [key, K] = useState(''), [model, M] = useState(s.model), [busy, work] = useState(false), [ok, say] = useState('')
   function save() {
-    const next = { ...s, baseUrl: base.trim() && safeUrl(base) ? base.trim() : '', model: model.trim(), scope: 'device' as const }
-    if (base.trim() && !safeUrl(base)) { toast('服务地址需要以 https:// 开头', true); return false }
     if (!key.trim() && !had) { toast('请粘贴密钥', true); return false }
-    if (base.trim() !== s.baseUrl && !key.trim()) { toast('换了服务地址，需要重新填写它的密钥', true); return false }
-    if (!edit(d => { d.settings.services = next }, 'AI 助手已保存')) return false
-    if (key.trim()) putSecret(next, key.trim())
+    if (!edit(d => { d.settings.services = { ...s, baseUrl: '', model: model.trim(), scope: 'device' } }, 'AI 助手已保存')) return false
+    if (key.trim()) putSecret(key.trim())
     return true
   }
   async function test() {
-    if (key.trim() || base.trim() !== s.baseUrl || model.trim() !== s.model) return say('先保存，再测试')
+    if (key.trim() || model.trim() !== s.model) return say('先保存，再测试')
     work(true); say('')
-    try { await prepare(data, '只回答两个字：收到', '测试连接').send(() => { }, AbortSignal.timeout(30000)); say('连接正常') } catch (e) { say((e as Error).message) } finally { work(false) }
+    try { await prepare(data, '只回答两个字：收到', { job: '测试连接', mine: '' }).send(() => { }, AbortSignal.timeout(30000)); say('连接正常') } catch (e) { say((e as Error).message) } finally { work(false) }
   }
   return <Sheet title="AI 助手" close={close} tall foot={<Done act={save}>保存</Done>}><section className="card stack"><Field name="DeepSeek 密钥" type="password" value={key} on={K} placeholder={had ? '已保存，留空表示不改' : 'sk-'} hint="在 platform.deepseek.com 注册、充值后创建。一次点评通常不到一分钱。" /></section>
-    <details><summary className="more" style={{ width: 'max-content' }}>用别家的模型</summary><section className="card stack" style={{ marginTop: 12 }}><Field name="服务地址" type="url" value={base} on={B} placeholder={AI.base} hint="任何兼容 OpenAI 格式、允许网页直连的服务都可以。" /><Field name="模型名" value={model} on={M} placeholder={AI.model} /></section></details>
-    {had && <div className="actions"><button className="btn soft" disabled={busy} onClick={() => void test()}>{busy ? '正在测试' : '测试连接'}</button><button className="btn danger" onClick={() => { putSecret(s, ''); toast('密钥已删除'); close() }}>删除密钥</button></div>}{ok && <p role="status">{ok}</p>}
-    <p className="note">会用在三个地方：按岗位出面试题、点评你的回答、对照岗位改简历。密钥只存在这台设备，发出的内容会先隐去姓名、电话、学校和公司。{had && '当前连接：' + new URL(endpointOf(s).base).hostname + '，' + endpointOf(s).model + '。'}</p></Sheet>
+    <details><summary className="more" style={{ width: 'max-content' }}>换一个模型</summary><section className="card stack" style={{ marginTop: 12 }}><Field name="模型名" value={model} on={M} placeholder={AI.model} hint="只能用 DeepSeek 提供的模型，留空就是默认的。" /></section></details>
+    {had && <div className="actions"><button className="btn soft" disabled={busy} onClick={() => void test()}>{busy ? '正在测试' : '测试连接'}</button><button className="btn danger" onClick={() => { putSecret(''); toast('密钥已删除'); close() }}>删除密钥</button></div>}{ok && <p role="status">{ok}</p>}
+    <p className="note">会用在三个地方：按岗位出面试题、点评你的回答、对照岗位改简历。每次都先处理个人信息、看过全文，你点了发送才会发出。应用只能连接 DeepSeek 和 Tavily，连不到别处。{had && '当前模型：' + modelOf(s) + '。'}</p></Sheet>
 }
-const safeUrl = (u: string) => { try { return !!safeBase(u.trim()) } catch { return false } }
 function SearchSetup({ close }: { close: () => void }) {
   const { toast } = useApp(), [key, K] = useState('')
   return <Sheet title="全网搜索" close={close} foot={<Done act={() => { try { setSearchSecret(key.trim()); toast('已保存') } catch (e) { toast((e as Error).message, true); return false } }} disabled={!key.trim()}>保存</Done>}><Field name="Tavily 密钥" type="password" value={key} on={K} placeholder={searchSecret() ? '已保存，粘贴新的可替换' : 'tvly-'} hint="在 tavily.com 注册后获取，有免费额度。用来搜没接入的企业，不填也可以。" />{searchSecret() && <button className="btn danger wide" onClick={() => { setSearchSecret(''); toast('已删除'); close() }}>删除密钥</button>}</Sheet>
 }
 function Privacy({ close }: { close: () => void }) {
-  const { data, edit } = useApp(), [v, set] = useState(data.settings.privacy), [real, R] = useState(''), [alias, A] = useState(''), [sample, S] = useState('')
-  let out: ReturnType<typeof sanitize> | null = null, bad = ''
-  try { out = sample ? sanitize(sample, v, Object.values(data.personal.revisions).map(r => r.body)) : null } catch (e) { bad = (e as Error).message }
-  return <Sheet title="隐私保护" close={close} tall foot={<Done act={() => edit(d => { d.settings.privacy = v })}>保存</Done>}><p className="muted">发给 AI 之前，会自动替换姓名、电话、邮箱、学校、公司和地址。收到回答后再换回来。</p>
-    <section className="sect"><div className="field"><span>怎么替换</span></div><Segment label="替换方式" value={v.mode} on={mode => set({ ...v, mode })} options={[['alias', '换成化名'], ['placeholder', '打码'], ['remove', '直接删掉']]} /></section>
-    <section className="card" style={{ display: 'flex', gap: 14, alignItems: 'center' }}><label htmlFor="ask" style={{ flex: 1 }}><b>每次发送前让我确认</b><p className="note">显示将要发出的全部内容</p></label><input id="ask" type="checkbox" role="switch" className="switch" checked={v.previewBeforeSend} onChange={e => set({ ...v, previewBeforeSend: e.target.checked })} /></section>
-    <Section title="还要隐去的词"><section className="card stack"><div className="two"><Field name="原词" value={real} on={R} placeholder="例如 项目代号" /><Field name="换成（可不填）" value={alias} on={A} /></div><button className="btn soft" disabled={!real.trim()} onClick={() => { set({ ...v, terms: [...v.terms.filter(t => t.real !== real.trim()), { real: real.trim(), alias: alias.trim(), kind: '其他' }] }); R(''); A('') }}>添加</button></section>{v.terms.length > 0 && <section className="list flat">{v.terms.map((t, i) => <Row key={i} title={t.real} sub={'换成 ' + (t.alias || '自动化名')} act={() => set({ ...v, terms: v.terms.filter((_, n) => n !== i) })}><span className="pill">移除</span></Row>)}</section>}</Section>
-    <section className="card stack"><Field name="试一试效果（不会发出去）" area value={sample} on={S} placeholder="粘贴一段话" />{bad ? <p style={{ color: 'var(--red)' }}>{bad}</p> : out && <p className="pre">{out.parts.map((x, i) => x.hit ? <mark key={i} style={{ background: 'var(--green-t)', color: 'var(--green)', borderRadius: 6, padding: '0 4px' }}>{x.content || '（已删）'}</mark> : x.content)}</p>}</section></Sheet>
+  const { data } = useApp(), resume = resumeForAi(data.personal), input = useMemo(() => ({ job: '', mine: resume }), [resume]), g = useGuard(input), [real, R] = useState(''), [alias, A] = useState('')
+  const rest = g.terms.filter(t => !g.r?.items.some(i => i.real === t.real))
+  const add = (action: 'replace' | 'drop') => { g.put(real.trim(), '自己加的', { action, alias: action === 'drop' ? '' : alias.trim() }); R(''); A('') }
+  return <Sheet title="隐私保护" close={close} tall><p className="muted">简历和记录只存在这台设备上。用 AI 功能时，下面这些信息会先换掉或删掉。换成什么由你填，程序不会替你编；有一项没处理，就不能发送。</p>
+    {resume ? <><GuardList g={g} /><GuardText g={g} /></> : <section className="card"><p className="muted">放一份简历进来后，这里会列出需要处理的个人信息，可以提前填好。</p></section>}
+    <Section title="再加一个要隐去的词"><section className="card stack"><div className="two"><Field name="原词" value={real} on={R} placeholder="例如 公司简称" /><Field name="换成" value={alias} on={A} placeholder="你来填" /></div><div className="actions"><button className="btn small soft" disabled={real.trim().length < 2} onClick={() => add('drop')}>删掉它</button><button className="btn small fill" disabled={real.trim().length < 2 || !alias.trim()} onClick={() => add('replace')}>换成这个</button></div></section>{rest.length > 0 && <section className="list flat">{rest.map(t => <Row key={t.real} title={t.real} sub={t.action === 'drop' ? '发送时删掉' : t.action === 'keep' ? '不是隐私，照发' : t.alias ? '换成 ' + t.alias : '还没填换成什么'} act={() => g.put(t.real, t.kind, null)}><span className="pill">移除</span></Row>)}</section>}</Section></Sheet>
 }
 function Words({ close }: { close: () => void }) {
   const { data, edit } = useApp(), [v, set] = useState(''), words = splitWords(v)

@@ -215,6 +215,25 @@ input[type=range]{width:100%;accent-color:var(--accent);height:44px;touch-action
 @keyframes fade{from{opacity:0}}
 @keyframes up{from{opacity:0;transform:translateY(14px)}}
 
+/* —— 发送前处理个人信息 —— */
+.decides{display:grid;gap:0;padding-block:4px}
+.decide{display:grid;gap:10px;padding:16px 0}
+.decide+.decide{border-top:1px solid var(--hair)}
+.decide .what{display:flex;align-items:center;gap:9px;min-width:0}
+.decide .what b{min-width:0;overflow-wrap:anywhere;font-weight:640}
+.decide .what small{color:var(--ink3);white-space:nowrap}
+.decide .state{margin-left:auto;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;flex-shrink:0;color:var(--amber);background:var(--amber-t)}
+.decide.ok .state{color:var(--green);background:var(--green-t)}
+.decide .opts{display:flex;flex-wrap:wrap;gap:10px}
+.decide .chip[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.bad{color:var(--red);font-size:.875rem}
+.outgoing{cursor:text;line-height:1.8;font-size:.9375rem;color:var(--ink)}
+.foot .btn:disabled{opacity:1;background:color-mix(in srgb,var(--accent) 45%,var(--bg));box-shadow:none}
+.outgoing mark{border-radius:6px;padding:1px 5px;color:var(--green);background:var(--green-t);cursor:pointer}
+.outgoing mark.todo{color:var(--amber);background:var(--amber-t)}
+.outgoing mark.keep{color:inherit;background:var(--sunk)}
+.outgoing mark.cut::after{content:"已删";font-size:.75rem;opacity:.8}
+
 /* —— 今日 —— */
 .sky{position:absolute;inset:0 0 auto;height:calc(var(--safe-top,var(--top)) + 496px);z-index:-1;overflow:hidden;background:linear-gradient(180deg,var(--sky1),var(--sky2) 46%,var(--sky3) 72%,transparent);-webkit-mask:linear-gradient(transparent,#000 32px,#000 62%,transparent);mask:linear-gradient(transparent,#000 32px,#000 62%,transparent)}
 .sky .orb{position:absolute;right:10%;top:calc(var(--safe-top,var(--top)) + 34px);width:104px;height:104px;border-radius:50%;background:radial-gradient(circle at 36% 32%,#fff,var(--orb) 62%);box-shadow:0 0 0 22px color-mix(in srgb,var(--orb) var(--h1,26%),transparent),0 0 0 54px color-mix(in srgb,var(--orb) var(--h2,13%),transparent),0 0 120px 40px color-mix(in srgb,var(--orb) 42%,transparent)}

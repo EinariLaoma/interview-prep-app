@@ -1,12 +1,12 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { ChevronLeft, ChevronRight, Clock, FileText, Lightbulb, LoaderCircle, Mic, Plus, Sparkles, Upload } from 'lucide-react'
 import bank from '../data/questions.json'
 import { families, skillsOf } from '../shared/text'
 import { AiText, Chips, Done, Empty, Field, Page, Row, Section, Segment, Sheet, go, localDate, useApp } from './ui'
-import { aiReady, parseQuestions, prepare, prompts } from './ai'
+import { parseQuestions, prompts } from './ai'
 import { AiSheet } from './assist'
 import { extract, parse } from './resume'
-import { resumeText, useFeed } from './feed'
+import { resumeForAi, useFeed } from './feed'
 import { fromPosting, jobText, type View } from './job'
 import { emptyBody, id, now, type Body, type Person } from './storage'
 
@@ -39,21 +39,16 @@ function Talk() {
     {open && <PracticeSheet id={open} close={() => set('')} />}</>
 }
 export function PracticeSheet({ id: key, close }: { id: string; close: () => void }) {
-  const { data, edit, toast } = useApp(), s = data.personal.practice[key], [i, set] = useState(() => Math.max(0, s?.items.findIndex(x => !x.answer.trim()) ?? 0)), [text, write] = useState(s?.items[i]?.answer ?? ''), [tip, show] = useState(false), [ai, ask] = useState(false), [sec, tick] = useState(0), [making, make] = useState(false), ctrl = useRef<AbortController | null>(null)
+  const { data, edit, toast } = useApp(), s = data.personal.practice[key], [i, set] = useState(() => Math.max(0, s?.items.findIndex(x => !x.answer.trim()) ?? 0)), [text, write] = useState(s?.items[i]?.answer ?? ''), [tip, show] = useState(false), [ai, ask] = useState<'' | 'review' | 'questions'>(''), [sec, tick] = useState(0)
   useEffect(() => { tick(0); const t = setInterval(() => tick(x => x + 1), 1000); return () => clearInterval(t) }, [i])
-  useEffect(() => () => ctrl.current?.abort(), [])
   if (!s) return null
   const x = s.items[i], job = s.jobId ? data.personal.jobs[s.jobId] : undefined, view = job && fromPosting(job, null)
   const store = (feedback?: string) => { if (text !== x.answer || feedback != null) return edit(d => { const t = d.personal.practice[key].items[i]; t.answer = text; if (feedback != null) t.feedback = feedback }, ''); return true }
   const move = (n: number) => { if (!store()) return; const next = i + n; if (next >= s.items.length) { toast('这一场练完了'); return close() } set(next); write(s.items[next].answer); show(false) }
-  const context = () => (view ? jobText(view) : '【目标方向】' + s.title) + '\n\n【我的简历】\n' + (resumeText(data.personal) || '（还没有填写简历）')
-  async function custom() {
-    const a = ctrl.current = new AbortController()
-    make(true)
-    try {
-      const q = parseQuestions(await prepare(data, prompts.questions, context()).send(() => { }, a.signal))
-      if (edit(d => { d.personal.practice[key].items = q.map(v => ({ ...v, answer: '', feedback: '' })) }, '已换成针对这个岗位的题')) { set(0); write(''); show(false) }
-    } catch (e) { if (!a.signal.aborted) toast((e as Error).message, true) } finally { if (!a.signal.aborted) make(false) }
+  const context = (more = '') => ({ job: view ? jobText(view) : '【目标方向】' + s.title, mine: '\n\n【我的简历】\n' + (resumeForAi(data.personal) || '（还没有填写简历）') + more })
+  function replace(reply: string) {
+    const q = parseQuestions(reply)
+    if (edit(d => { d.personal.practice[key].items = q.map(v => ({ ...v, answer: '', feedback: '' })) }, '已换成针对这个岗位的题')) { set(0); write(''); show(false); ask('') }
   }
   const fresh = s.items.every(v => !v.answer.trim()) && !text.trim()
   return <Sheet title={'第 ' + (i + 1) + ' 题，共 ' + s.items.length + ' 题'} close={() => { store(); close() }} tall foot={<>{i > 0 && <button className="btn soft" style={{ flex: '0 0 56px', padding: 0 }} aria-label="上一题" onClick={() => move(-1)}><ChevronLeft /></button>}<button className="btn fill" onClick={() => move(1)}>{i + 1 === s.items.length ? '练完了' : '下一题'}{i + 1 < s.items.length && <ChevronRight size={19} />}</button></>}>
@@ -62,9 +57,10 @@ export function PracticeSheet({ id: key, close }: { id: string; close: () => voi
     <p className="quote">{x.q}</p>
     {tip ? <section className="card stack tight"><h3 style={{ display: 'flex', gap: 8, alignItems: 'center' }}><Lightbulb size={19} color="var(--amber)" />怎么答</h3><p className="muted">{x.tip}</p></section> : <button className="more" style={{ gap: 6 }} onClick={() => show(true)}><Lightbulb size={17} />没思路，看提示</button>}
     <Field name="你的回答" area rows={7} value={text} on={write} placeholder="点一下键盘上的麦克风，直接说出来。一到两分钟为宜。" />
-    <div className="actions"><button className="btn small soft" disabled={text.trim().length < 10} onClick={() => { if (store()) ask(true) }}><Sparkles size={17} />AI 点评</button>{fresh && <button className="btn small soft" disabled={making} onClick={() => aiReady(data) ? data.settings.privacy.previewBeforeSend && !confirm('将把岗位信息和脱敏后的简历发给 AI 来出题，继续吗？') ? undefined : void custom() : go('me/ai')}>{making ? <LoaderCircle className="spin" size={17} /> : <Sparkles size={17} />}{making ? '正在出题' : '让 AI 按岗位出题'}</button>}</div>
+    <div className="actions"><button className="btn small soft" disabled={text.trim().length < 10} onClick={() => { if (store()) ask('review') }}><Sparkles size={17} />AI 点评</button>{fresh && <button className="btn small soft" onClick={() => ask('questions')}><Sparkles size={17} />让 AI 按岗位出题</button>}</div>
     {x.feedback && !ai && <section className="card"><AiText text={x.feedback} /></section>}
-    {ai && <AiSheet title="AI 点评" system={prompts.feedback} make={() => context() + '\n\n【面试题】\n' + x.q + '\n\n【我的回答】\n' + text} done={t => store(t)} close={() => ask(false)} />}
+    {ai === 'review' && <AiSheet title="AI 点评" system={prompts.feedback} make={() => context('\n\n【面试题】\n' + x.q + '\n\n【我的回答】\n' + text)} done={t => store(t)} close={() => ask('')} />}
+    {ai === 'questions' && <AiSheet title="按岗位出题" system={prompts.questions} make={() => context()} done={replace} render={() => <p className="muted" role="status" style={{ display: 'flex', gap: 10, alignItems: 'center' }}><LoaderCircle className="spin" size={20} />正在出题</p>} close={() => ask('')} />}
   </Sheet>
 }
 

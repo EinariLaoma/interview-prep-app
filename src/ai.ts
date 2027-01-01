@@ -1,31 +1,39 @@
-import { sanitize } from './privacy.ts'
-import { endpointOf, getSecret } from './keys.ts'
+import { review, type Input, type Review } from './privacy.ts'
+import { AI, getSecret, modelOf } from './keys.ts'
 import type { Data } from './storage.ts'
 
-export type Plan = { host: string; model: string; text: string; hidden: number; send: (onText: (s: string) => void, signal?: AbortSignal) => Promise<string> }
-export const aiReady = (data: Data) => !!getSecret(data.settings.services)
+export type Reply = { text: string; altered: string[] }
+export type Plan = { text: string; system: string; hidden: number; send: (onText: (s: string) => void, signal?: AbortSignal) => Promise<Reply> }
+export const aiReady = () => !!getSecret()
+const LIMIT = 16000
+/** 看一遍要发的内容里有哪些个人信息、哪些还没决定怎么处理。只在本机运行。 */
+export function inspect(data: Data, input: Input): Review {
+  const job = input.job.slice(0, 7000)
+  return review({ job, mine: input.mine.slice(0, LIMIT - job.length) }, data.settings.privacy, Object.values(data.personal.revisions).map(r => r.body))
+}
 /**
- * 所有发往模型的内容都只能从这里走：先脱敏，再生成“看到什么就发什么”的预览。
- * send 发送的就是预览里的 text，返回后把替身还原成真实姓名、公司。
+ * 所有发往模型的内容都只能从这里走。有一处个人信息还没决定怎么处理，就直接报错，拿不到发送函数。
+ * 发出的是 system 和 text 两段，界面上展示的也是这两段。
  */
-export function prepare(data: Data, system: string, user: string): Plan {
-  const s = data.settings.services, secret = getSecret(s), { base, model } = endpointOf(s)
+export function prepare(data: Data, system: string, input: Input): Plan {
+  const secret = getSecret()
   if (!secret) throw Error('请先在“我的 → AI 助手”里填写密钥')
-  const profiles = Object.values(data.personal.revisions).map(r => r.body)
-  const safe = sanitize(user.slice(0, 16000), data.settings.privacy, profiles)
-  if (safe.text.includes(secret)) throw Error('内容里含有密钥，已拦截')
+  const safe = inspect(data, input), text = safe.text
+  if (text === null) throw Error('还有 ' + safe.left + ' 处个人信息没处理，不能发送')
+  const rules = system + (safe.aliases.length ? '材料里的部分姓名、学校、公司已换成替代词：' + safe.aliases.map(a => '「' + a + '」').join('、') + '。提到它们时必须一字不差照抄，不要翻译、缩写、改写或加字，也不要猜测真实身份。' : '') + (safe.hidden ? '材料里有些个人信息已经删去，不要追问，也不要补写。' : '')
+  if ((rules + text).includes(secret)) throw Error('内容里含有密钥，已拦截')
   return {
-    host: new URL(base).hostname, model, text: safe.text, hidden: safe.count,
+    text, system: rules, hidden: safe.hidden,
     async send(onText, signal) {
-      const r = await fetch(base + '/chat/completions', {
-        method: 'POST', credentials: 'omit', cache: 'no-store', signal,
+      const r = await fetch(AI.base + '/chat/completions', {
+        method: 'POST', credentials: 'omit', cache: 'no-store', redirect: 'error', signal,
         headers: { Authorization: 'Bearer ' + secret, 'Content-Type': 'application/json' },
-        body: JSON.stringify({ model, stream: true, messages: [{ role: 'system', content: system }, { role: 'user', content: safe.text }] }),
-      }).catch(e => { throw e.name === 'AbortError' ? e : Error('连不上 ' + new URL(base).hostname + '，请检查网络') })
-      if (!r.ok) throw Error(({ 401: '密钥无效', 402: '账户余额不足', 404: '模型名不对', 429: '请求太频繁，稍后再试' } as Record<number, string>)[r.status] ?? '服务返回错误 ' + r.status)
+        body: JSON.stringify({ model: modelOf(data.settings.services), stream: true, messages: [{ role: 'system', content: rules }, { role: 'user', content: text }] }),
+      }).catch(e => { throw e.name === 'AbortError' ? e : Error('连不上 DeepSeek，请检查网络') })
+      if (!r.ok) throw Error(({ 400: '请求不被接受，检查模型名', 401: '密钥无效', 402: '账户余额不足', 404: '模型名不对', 429: '请求太频繁，稍后再试' } as Record<number, string>)[r.status] ?? '服务返回错误 ' + r.status)
       const full = await readStream(r, t => onText(safe.restore(t)), signal)
       if (!full.trim()) throw Error('模型没有返回内容，请重试')
-      return safe.restore(full)
+      return { text: safe.restore(full), altered: safe.altered(full) }
     },
   }
 }
