@@ -1,5 +1,6 @@
 import { useMemo, useRef, useState } from 'react'
 import { ALargeSmall, BookType, CloudUpload, Database, Download, Info, KeyRound, Moon, RefreshCw, Search, ShieldCheck, Smartphone, Sparkles, Target, Trash2, Upload, UserRound } from 'lucide-react'
+import { kindsOf } from '../shared/match'
 import { degrees } from '../shared/text'
 import { Chips, Done, Field, Page, Row, Section, Segment, Sheet, TagField, ago, go, localDate, splitWords, useApp } from './ui'
 import { refresh, resumeForAi, useFeed } from './feed'
@@ -15,7 +16,7 @@ export function GoalSheet({ close }: { close: () => void }) {
   return <Sheet title="求职目标" close={close} tall foot={<Done act={() => edit(d => { d.personal.preferences = { ...d.personal.preferences, ...g, activeResumeId: d.personal.preferences.activeResumeId } }, '目标已保存，岗位重新排过序了')}>保存</Done>}>
     <TagField name="想做什么岗位" value={g.roles} on={roles => up({ roles })} placeholder="输入岗位，按回车" suggest={roleIdeas} />
     <TagField name="想去哪些城市" value={g.cities} on={cities => up({ cities })} placeholder="输入城市，按回车" suggest={(feed?.cities.map(c => c[0]).filter(c => !['全国', '海外'].includes(c)) ?? ['深圳', '上海', '苏州', '常州', '杭州', '合肥', '武汉', '成都']).slice(0, 14)} />
-    <section className="sect"><div className="field"><span>找哪一类</span></div><Chips label="招聘类型" options={['校招', '社招', '实习']} value={g.kind ? [g.kind] : []} on={v => up({ kind: v.at(-1) ?? '' })} /></section>
+    <section className="sect"><div className="field"><span>找哪一类（可以多选）</span></div><Chips label="招聘类型" options={['社招', '校招', '实习']} value={kindsOf(g.kind)} on={v => up({ kind: v.join('、') })} /><p className="note">{kindsOf(g.kind).length ? '只推荐选中的类型，和没写明类型的岗位。' : '不选就只看社招。应届生记得选上校招。'}</p></section>
     <section className="sect"><div className="field"><span>最高学历</span></div><Chips label="学历" options={degrees.slice(1)} value={g.degree ? [g.degree] : []} on={v => up({ degree: v.at(-1) ?? '' })} /></section>
     <section className="sect"><div className="field"><span>只看这些行业（不选就是都看）</span></div><Chips label="行业" options={feed?.industries.map(x => x[0]) ?? []} value={g.industries} on={industries => up({ industries })} /></section>
     <p className="note">目标只存在这台设备上，匹配度也在本机计算。</p></Sheet>

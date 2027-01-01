@@ -2,15 +2,19 @@ import { expand, type Job } from './feed.ts'
 import { clean, cityOf, degrees, skillsOf } from './text.ts'
 
 export type Goal = { roles: string; cities: string; kind: string; degree: string; industries: string[] }
-export type Target = { roles: string[][]; cities: string[]; kind: string; degree: number; industries: string[]; skills: Set<string>; ready: boolean }
+export type Target = { roles: string[][]; cities: string[]; kinds: string[]; degree: number; industries: string[]; skills: Set<string>; ready: boolean }
 export type Part = { name: string; got: number; full: number; note: string }
 export type Score = { value: number; parts: Part[]; have: string[]; lack: string[] }
 
 const split = (s: string) => s.split(/[,，、;；/\n]+/).map(x => x.trim()).filter(Boolean)
+/** 想找的招聘类型，可以多选，用顿号分隔存放。 */
+export const kindsOf = (s: string) => split(s).filter(k => ['社招', '校招', '实习'].includes(k))
+/** 没选类型时只给社招：校招和实习有身份门槛，不能替使用者默认。官网没写明类型的一律保留。 */
+export const wants = (kinds: string[], kind: string) => kind === '其他' || (kinds.length ? kinds.includes(kind) : kind === '社招')
 export function target(goal: Goal, resume: string, groups: string[][]): Target {
   const roles = split(goal.roles).map(r => expand(r, groups))
   return {
-    roles, cities: split(goal.cities).map(c => cityOf(c) || c), kind: goal.kind, degree: Math.max(0, degrees.indexOf(goal.degree)),
+    roles, cities: split(goal.cities).map(c => cityOf(c) || c), kinds: kindsOf(goal.kind), degree: Math.max(0, degrees.indexOf(goal.degree)),
     industries: goal.industries, skills: new Set(skillsOf(resume)), ready: roles.length > 0,
   }
 }
@@ -41,13 +45,15 @@ export function score(job: Pick<Job, 'hay' | 'title' | 'cities' | 'kind' | 'degr
   }
   const gate: string[] = []
   let ok = 1, known = false
-  if (t.kind && job.kind !== '其他') { known = true; if (t.kind !== job.kind) { ok -= .6; gate.push('这是' + job.kind) } }
+  const fits = wants(t.kinds, job.kind)
+  if (job.kind !== '其他') { known ||= t.kinds.length > 0 || !fits; if (!fits) { ok = 0; gate.push('这是' + job.kind + (t.kinds.length ? '，你选的是' + t.kinds.join('、') : '，你的目标里没有选')) } }
   if (t.degree && job.degree) { known = true; if (job.degree > t.degree) { ok -= .7; gate.push('要求' + degrees[job.degree]) } }
-  if ((t.kind === '校招' || t.kind === '实习') && job.years > 0) { known = true; ok -= .6; gate.push('要求 ' + job.years + ' 年经验') }
+  if (t.kinds.length && !t.kinds.includes('社招') && job.years > 0) { known = true; ok -= .6; gate.push('要求 ' + job.years + ' 年经验') }
   if (known) parts.push({ name: '投递门槛', got: 10 * Math.max(0, ok), full: 10, note: gate.join('，') || '学历和类型符合' })
   const full = parts.reduce((s, p) => s + p.full, 0), got = parts.reduce((s, p) => s + p.got, 0)
   // 方向不对时封顶，避免“城市对、技能对、但不是这行”的岗位排到前面。
-  const cap = best >= .9 ? 100 : best >= .5 ? 78 : best ? 60 : 35
+  // 招聘类型不对就投不了，不管方向多对都不推荐。
+  const cap = !fits ? 30 : best >= .9 ? 100 : best >= .5 ? 78 : best ? 60 : 35
   return { value: Math.round(Math.min(cap, got * 100 / full)), parts, have, lack }
 }
 function partial(title: string, role: string) {

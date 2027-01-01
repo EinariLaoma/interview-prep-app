@@ -215,6 +215,21 @@ input[type=range]{width:100%;accent-color:var(--accent);height:44px;touch-action
 @keyframes fade{from{opacity:0}}
 @keyframes up{from{opacity:0;transform:translateY(14px)}}
 
+.clamp3,.clamp4{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden}.clamp4{-webkit-line-clamp:4}
+/* —— 岗位详情与调研 —— */
+.row.fact{display:grid;grid-template-columns:72px minmax(0,1fr);gap:12px;align-items:baseline}.row.fact small{color:var(--ink2);font-size:.875rem}.row.fact b{font-weight:560;overflow-wrap:anywhere}
+.jd p{line-height:1.75}.jd .fold{max-height:15.5em;overflow:hidden;-webkit-mask:linear-gradient(#000 70%,transparent);mask:linear-gradient(#000 70%,transparent)}
+.jd .more{margin-top:8px}
+.row .want{color:var(--ink2);margin-top:3px}
+.pay{color:var(--amber);font-size:.9375rem;font-weight:680;white-space:nowrap}
+.hid{display:flex;flex-wrap:wrap;align-items:center;gap:4px 14px}.hid .more{font-size:.875rem}
+.row.hit{align-items:flex-start}.row.hit .t{gap:5px}
+.points{display:grid;gap:14px}.points p{line-height:1.65}
+.refs{display:inline-flex;gap:5px;margin-left:7px;vertical-align:1px}
+.refs a{position:relative;min-width:21px;height:21px;padding:0 5px;border-radius:7px;display:inline-grid;place-items:center;font-size:.75rem;font-weight:650;color:var(--accent);background:var(--tint)}
+.refs a::after{content:"";position:absolute;inset:-12px -3px}
+.lead-text{font-size:1.0625rem;line-height:1.65;font-weight:540}
+
 /* —— 发送前处理个人信息 —— */
 .decides{display:grid;gap:0;padding-block:4px}
 .decide{display:grid;gap:10px;padding:16px 0}

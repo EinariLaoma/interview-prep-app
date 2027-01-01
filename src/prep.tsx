@@ -16,7 +16,7 @@ const shuffle = <T,>(a: T[]) => a.map(v => [Math.random(), v] as const).sort((x,
 export function pickQuestions(family: string, kind: string, tags: string[]) {
   const item = ([q, topic, tip]: [string, string, string]) => ({ q, topic, tip, answer: '', feedback: '' }), common = banks['通用']
   return [common[0], ...shuffle(banks[family] ?? []).slice(0, 3), ...tags.slice(0, 2).map(t => ['岗位要求里写了“' + t + '”。讲一次你用它解决实际问题的经历。', '技能', '先说当时的问题，再说你具体怎么用、怎么判断有效。没用过就说最接近的经验和你打算怎么补。'] as [string, string, string]),
-    ...shuffle(kind === '校招' || kind === '实习' ? banks['校招'] : common.slice(1, -1)).slice(0, 2), common.at(-1)!].map(item)
+    ...shuffle(/校招|实习/.test(kind) && !kind.includes('社招') ? banks['校招'] : common.slice(1, -1)).slice(0, 2), common.at(-1)!].map(item)
 }
 export function startPractice(p: Person, v: Pick<View, 'id' | 'title' | 'company' | 'family' | 'kind' | 'tags'> | null, family = '', kind = '') {
   const k = id()

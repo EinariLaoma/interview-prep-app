@@ -1,9 +1,10 @@
 import { packKey, type Source } from '../shared/feed.ts'
 import { cityFromTitle, cityOf, dayOf, degreeOf, skillsOf, yearsOf } from '../shared/text.ts'
+import { kindOfText, salaryOf, tidyBody, type RawDetail } from '../shared/jd.ts'
 import { Blocked, post, type Http } from './http.ts'
 
 export type Entry = { id: string; name: string; industry: string; alias: string[]; portalId?: string; source?: Source }
-export type Found = { key: string; title: string; type: number; cities: string[]; posted: number; degree: number; years: number; tags: string[] }
+export type Found = { key: string; title: string; type: number; cities: string[]; posted: number; degree: number; years: number; tags: string[]; salary?: string; detail?: RawDetail }
 export type Result = { jobs: Found[]; total: number; complete: boolean; note?: string }
 
 const text = (x: unknown) => typeof x === 'string' ? x.replace(/<[^>]*>/g, ' ').replace(/&nbsp;/g, ' ').trim() : ''
@@ -15,20 +16,24 @@ export function postedDay(v: unknown): number {
   const m = String(v ?? '').match(/(20\d\d)\D{1,2}(\d{1,2})\D{1,2}(\d{1,2})/)
   return m ? dayOf(Date.UTC(+m[1], +m[2] - 1, +m[3]) - 8 * 3600000) : 0
 }
-function build(o: { key: string; title: string; type: number; places: string[]; posted: unknown; degree?: string; years?: string; body: string }): Found | null {
+function build(o: { key: string; title: string; type: number; places: string[]; posted: unknown; degree?: string; years?: string; duty: string; need: string; salary?: unknown; more?: [unknown, unknown, unknown, unknown, unknown] }): Found | null {
   const title = tidyTitle(o.title), key = packKey(o.key)
   if (!title || !/^[a-z0-9]{4,40}$/.test(key)) return null
+  const duty = tidyBody(o.duty), need = tidyBody(o.need), body = duty + '\n' + need, [count, dept, place, type, perks] = o.more ?? []
+  // 分类写着社招、标题却写着“校招”“2027届”的，以标题为准
+  if (o.type < 2 && kindOfText(title) === '校招') o.type = 2
   const cities = [...new Set(o.places.map(cityOf).filter(Boolean))]
   if (!cities.length) { const c = cityFromTitle(o.title); if (c) cities.push(c) }
   return {
-    key, title, type: o.type, cities: cities.slice(0, 6), posted: postedDay(o.posted), degree: degreeOf(o.degree ?? '', o.body),
-    years: o.type > 1 && !o.years ? 0 : yearsOf(o.years ?? '', o.body), tags: skillsOf(title + '\n' + o.body).slice(0, 12),
+    key, title, type: o.type, cities: cities.slice(0, 6), posted: postedDay(o.posted), degree: degreeOf(o.degree ?? '', body),
+    years: o.type > 1 && !o.years ? 0 : yearsOf(o.years ?? '', body), tags: skillsOf(title + '\n' + body).slice(0, 12),
+    salary: salaryOf(o.salary), detail: duty || need ? [duty, need, Math.min(999, Math.max(0, Number(count) || 0)), tidyBody(dept, 40), tidyBody(place, 80), tidyBody(type, 30), tidyBody(perks, 200)] : undefined,
   }
 }
 
 // ---------- 北森 ----------
 // 关键：不在 DisplayFields 里点名的字段，接口一律返回空值。旧版没带这个参数，城市、日期、学历才会全部“缺失”。
-export const DISPLAY = ['Category', 'Kind', 'LocId', 'PostDate', 'Degree', 'YearsOfWorking', 'Salary']
+export const DISPLAY = ['Category', 'Kind', 'LocId', 'PostDate', 'Degree', 'YearsOfWorking', 'Salary', 'HeadCount', 'Org', 'DetailAddress', 'ClassificationOne', 'Duty', 'Require', 'Welfare', 'WorkTime']
 export const PORTAL = /"PortalId"\s*:\s*"([a-f0-9-]{36})"/i
 type Row = Record<string, unknown>
 export function beisenType(row: Row, asked = 0) {
@@ -67,7 +72,7 @@ export async function beisen(c: Entry, http: Http, known: boolean): Promise<Resu
         const f = build({
           key: text(r.Id), title: text(r.JobAdName), type: beisenType(r, +(filter.Category?.[0] ?? 0)),
           places: Array.isArray(r.LocNames) ? r.LocNames.map(text) : [text(r.LocNames)], posted: r.PostDate, degree: text(r.Degree), years: text(r.YearsOfWorking),
-          body: text(r.Duty) + '\n' + text(r.Require),
+          duty: String(r.Duty ?? ''), need: String(r.Require ?? ''), salary: r.Salary, more: [r.HeadCount, r.Org, r.DetailAddress, r.ClassificationOne, [r.Welfare, r.WorkTime].flat().filter(x => typeof x === 'string' && x).join('，')],
         })
         rows++
         if (f && !all.has(f.key)) all.set(f.key, f)
@@ -91,7 +96,7 @@ export async function tencent(_: Entry, http: Http): Promise<Result> {
     total = Math.max(total, Number(d?.Data?.Count ?? 0))
     if (!list.length) break
     for (const r of list) {
-      const f = build({ key: String(r.PostId ?? ''), title: text(r.RecruitPostName), type: 1, places: [text(r.LocationName)], posted: r.LastUpdateTime, years: text(r.RequireWorkYearsName), body: text(r.Responsibility) })
+      const f = build({ key: String(r.PostId ?? ''), title: text(r.RecruitPostName), type: 1, places: [text(r.LocationName)], posted: r.LastUpdateTime, years: text(r.RequireWorkYearsName), duty: String(r.Responsibility ?? ''), need: '', more: [0, r.BGName, '', r.CategoryName, ''] })
       if (f) all.set(f.key, f)
     }
     if (page * 100 >= total) break

@@ -33,7 +33,8 @@ jobs:
           mkdir -p tmp public/feed
           if git fetch --depth=1 origin data; then
             git show FETCH_HEAD:jobs.json > tmp/prev.json || rm -f tmp/prev.json
-            git show FETCH_HEAD:jobs.json > public/feed/jobs.json && git show FETCH_HEAD:meta.json > public/feed/meta.json || rm -f public/feed/*
+            git show FETCH_HEAD:jobs.json > public/feed/jobs.json && git show FETCH_HEAD:meta.json > public/feed/meta.json || rm -rf public/feed/*
+            if git cat-file -e FETCH_HEAD:d 2>/dev/null; then git archive FETCH_HEAD d | tar -x -C tmp && cp -r tmp/d public/feed/d; fi
           fi
       - name: 从企业官网采集
         id: collect
@@ -43,7 +44,7 @@ jobs:
       - name: 保存本次数据
         if: steps.collect.outcome == 'success'
         run: |
-          rm -rf tmp/data && mkdir -p tmp/data && cp public/feed/*.json tmp/data/ && cd tmp/data
+          rm -rf tmp/data && mkdir -p tmp/data && cp -r public/feed/. tmp/data/ && cd tmp/data
           git init -q -b data
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]'"@"'users.noreply.github.com'

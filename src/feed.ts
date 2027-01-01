@@ -1,8 +1,9 @@
-import { useEffect, useMemo, useSyncExternalStore } from 'react'
+import { useEffect, useMemo, useState, useSyncExternalStore } from 'react'
 import { decode, type Feed, type Meta } from '../shared/feed'
 import { rank, score, target, type Score } from '../shared/match'
 import type { Job } from '../shared/feed'
 import type { Person } from './storage'
+import { openDetail, shardOf, type Detail, type RawDetail } from '../shared/jd'
 import synonyms from '../data/synonyms.json'
 import { P } from './storage'
 
@@ -40,6 +41,31 @@ export async function refresh() {
 }
 export function useFeed() {
   return useSyncExternalStore(f => { subs.add(f); return () => { subs.delete(f) } }, () => state)
+}
+/** 岗位详情：打开哪个岗位才取它所在的那一片（几十 KB），取过的断网也能看。 */
+const pieces = new Map<string, Promise<Record<string, RawDetail>>>()
+async function piece(s: string) {
+  const path = './feed/d/' + s + '.json', c = await store()
+  try {
+    const r = await fetch(path + '?h=' + (state.meta?.hash ?? ''), { signal: AbortSignal.timeout(20000) })
+    if (!r.ok) throw Error()
+    await c?.put(path, r.clone()).catch(() => { })
+    return await r.json() as Record<string, RawDetail>
+  } catch (e) { const old = await c?.match(path); if (old) return await old.json() as Record<string, RawDetail>; throw e }
+}
+export type DetailState = { status: 'none' | 'loading' | 'ready' | 'error'; d: Detail | null; retry: () => void }
+export function useDetail(job: Job | null): DetailState {
+  const [v, set] = useState<{ id: string; status: DetailState['status']; d: Detail | null }>({ id: '', status: 'loading', d: null }), [n, again] = useState(0)
+  useEffect(() => {
+    if (!job) return
+    let live = true
+    const s = shardOf(job.key), k = (state.meta?.hash ?? '') + s
+    if (!pieces.has(k)) pieces.set(k, piece(s).catch(e => { pieces.delete(k); throw e }))
+    pieces.get(k)!.then(x => { if (live) set({ id: job.id, status: x[job.key] ? 'ready' : 'none', d: x[job.key] ? openDetail(x[job.key]) : null }) }, () => { if (live) set({ id: job.id, status: 'error', d: null }) })
+    return () => { live = false }
+  }, [job, n])
+  const mine = job && v.id === job.id
+  return { status: !job ? 'none' : mine ? v.status : 'loading', d: mine ? v.d : null, retry: () => { set({ id: '', status: 'loading', d: null }); again(n + 1) } }
 }
 export function useFeedLoader() {
   useEffect(() => {

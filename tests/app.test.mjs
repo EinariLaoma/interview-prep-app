@@ -5,10 +5,11 @@ import { blank, check, combine, decode, emptyBody, now, P, readData, reset, save
 import { review } from '../src/privacy.ts'
 import { dropOldSecrets, getSecret, putSecret } from '../src/keys.ts'
 import { inspect, parseQuestions, prepare, readStream } from '../src/ai.ts'
+import { checkPoints, pickSources, shortName } from '../src/evidence.ts'
 import { ics } from '../shared/ics.ts'
 import { calculate, compare } from '../shared/offer.ts'
 import { webSearch } from '../shared/websearch.ts'
-import { canonical, expressions, planSearch } from '../shared/tavily.ts'
+import { canonical, expressions, planSearch, provider } from '../shared/tavily.ts'
 import { parse } from '../src/resume.ts'
 import { families } from '../shared/text.ts'
 
@@ -181,4 +182,22 @@ test('企业名单：编号唯一、行业有效、都有核对用的名称', ()
   const c = JSON.parse(readFileSync('data/companies.json', 'utf8')), i = JSON.parse(readFileSync('data/industries.json', 'utf8'))
   assert.equal(new Set(c.map(x => x.id)).size, c.length); assert(c.length >= 85)
   for (const x of c) assert(i.includes(x.industry) && x.alias.length && /^[a-z0-9-]+$/.test(x.id), x.id)
+})
+
+test('企业调研：不相干的网页不要；没来源、编号不对、数字对不上的结论都去掉', () => {
+  const r = (title, content, url) => ({ title, content, url })
+  const src = pickSources('示例电池科技股份有限公司', [{ topic: '薪资', list: [r('示例电池工资', '示例电池工艺岗月薪 8000-12000 元，年终 2 个月', 'https://a.example/1'), r('别家工资', '另一家公司月薪 30000', 'https://a.example/2'), r('示例电池', '重复', 'https://a.example/1'), r('示例电池', '带令牌', 'https://a.example/3?token=x'), r('示例电池', 'http 的', 'http://a.example/4')] }, { topic: '口碑', list: [r('示例电池怎么样', '有人说加班多，单休', 'https://b.example/1')] }])
+  assert.equal(shortName('宁德时代新能源科技股份有限公司'), '宁德时代新能源'); assert.equal(shortName('中国人保'), '中国人保'); assert.deepEqual(src.map(s => s.url), ['https://a.example/1', 'https://b.example/1'])
+  const two = [{ title: '示例电池工资', url: 'https://a.example/1', host: 'a.example', text: '工艺岗月薪 8000-12000 元', topic: '薪资' }, { title: '示例电池怎么样', url: 'https://b.example/1', host: 'b.example', text: '有人说加班多', topic: '口碑' }]
+  const out = checkPoints('```json\n' + JSON.stringify({ sum: '加班偏多', pay: [{ t: '工艺岗月薪 8000-12000 元', s: [1] }, { t: '月薪 15000 元', s: [1] }, { t: '月薪 8000 元', s: [2] }, { t: '没有来源', s: [] }, { t: '编号不存在', s: [9] }], bad: [{ t: '有人说加班多', s: [2, 2] }], life: 'x' }) + '\n```', two)
+  assert.deepEqual(out.pay, [{ t: '工艺岗月薪 8000-12000 元', s: [1] }]); assert.deepEqual(out.bad, [{ t: '有人说加班多', s: [2] }]); assert.deepEqual(out.life, []); assert.equal(out.dropped, 4); assert.equal(out.sum, '加班偏多')
+  assert.equal(checkPoints('{"sum":"平均 99999 元","pay":[{"t":"月薪 8000 元","s":[1]}]}', two).sum, ''); assert.throws(() => checkPoints('抱歉', two), /格式不对/)
+})
+test('企业调研：检索词不含个人信息，结果能存、能备份合并', async t => {
+  let body; t.mock.method(globalThis, 'fetch', async (u, o) => { body = JSON.parse(o.body); return new Response(JSON.stringify({ results: [] })) })
+  await provider.look('k', '示例电池 薪资', AbortSignal.timeout(1000)); assert.equal(body.query, '示例电池 薪资'); assert.equal(body.max_results, 8)
+  await assert.rejects(provider.look('k', '139' + '0'.repeat(8), AbortSignal.timeout(1000)), /敏感/)
+  const d = blank(), one = at => ({ id: '示例', company: '示例', role: '', at, sum: '', pay: [{ t: '月薪', s: [1] }], life: [], good: [], bad: [], interview: [], risk: [], sources: [{ title: 'a', url: 'https://a.example/1', host: 'a.example', text: 'b', topic: '薪资' }] })
+  const e = blank(); d.personal.research['示例'] = one('2026-12-01T00:00:00.000Z'); e.personal.research['示例'] = one('2026-12-20T00:00:00.000Z')
+  assert.equal(combine(d, e).personal.research['示例'].at, '2026-12-20T00:00:00.000Z'); assert.equal(combine(e, d).personal.research['示例'].at, '2026-12-20T00:00:00.000Z')
 })

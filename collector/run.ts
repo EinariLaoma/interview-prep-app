@@ -1,11 +1,12 @@
 // 每日采集入口：node collector/run.ts --prev 上一版.json --out public/feed [--only id,id]
 import { createHash } from 'node:crypto'
-import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { appendFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import type { RawFeed } from '../shared/feed.ts'
 import { dayOf } from '../shared/text.ts'
 import { client } from './http.ts'
-import { merge, metaOf, report, type Outcome } from './merge.ts'
+import { SHARDS, type RawDetail } from '../shared/jd.ts'
+import { merge, metaOf, report, shards, type Outcome } from './merge.ts'
 import { collect, type Entry } from './sources.ts'
 
 const arg = (k: string) => { const i = process.argv.indexOf('--' + k); return i < 0 ? '' : process.argv[i + 1] }
@@ -34,6 +35,9 @@ if (again.length) {
 const now = new Date(), today = dayOf(now.getTime())
 const feed = merge(prev, outcomes, today, now.toISOString()), body = JSON.stringify(feed)
 const summary = report(feed, outcomes)
+// 上一版的详情分片放在 --prev 文件旁边的 d 目录；先全部读进内存，因为输出可能写到同一处。
+const prevDir = arg('prev') ? join(arg('prev'), '..', 'd') : '', details = shards(feed, outcomes, s => { const f = join(prevDir, s + '.json'); try { return prevDir && existsSync(f) ? JSON.parse(readFileSync(f, 'utf8')) as Record<string, RawDetail> : {} } catch { return {} } })
+summary.markdown += `\n\n岗位职责或要求：**${details.n}/${feed.jobs.length}** 个，官网写明薪资：**${feed.jobs.filter(j => j[10]).length}** 个`
 if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, summary.markdown + '\n')
 else console.log(summary.markdown)
 if (!feed.jobs.length) { console.error('没有取到任何岗位，不覆盖上一版'); process.exit(1) }
@@ -41,3 +45,8 @@ if (summary.cityRate < .8) console.error('::warning::城市填充率低于 80%�
 mkdirSync(out, { recursive: true })
 writeFileSync(join(out, 'jobs.json'), body)
 writeFileSync(join(out, 'meta.json'), JSON.stringify(metaOf(feed, createHash('sha256').update(body).digest('hex').slice(0, 12), today)))
+
+const dir = join(out, 'd')
+rmSync(dir, { recursive: true, force: true }); mkdirSync(dir, { recursive: true })
+for (let i = 0; i < SHARDS; i++) { const s = i.toString(16).padStart(3, '0'); writeFileSync(join(dir, s + '.json'), JSON.stringify(details.out.get(s) ?? {})) }
+console.log('详情 ' + details.n + ' / ' + feed.jobs.length)

@@ -1,6 +1,6 @@
 import { cityOf, clean, dayOf, families, familyOf, type Family } from './text.ts'
 
-/** 公开岗位数据的压缩格式。只含标题、城市、日期、学历、年限、技能词和岗位编号，不含职位描述全文。 */
+/** 公开岗位数据的压缩格式。只含列表要用的字段；职责和要求的全文在 d/ 目录分片存放，见 jd.ts。 */
 export type RawCompany = {
   id: string; n: string; i: string; src: Source
   /** ok 完整 · partial 未取全 · stale 本次失败沿用上次 · fail 尚无数据 */
@@ -17,8 +17,8 @@ export type RawCompany = {
   log: [number, number, number][]
 }
 export type Source = 'beisen' | 'tencent'
-/** [企业序号, 标题, 岗位编号, 类型, 城市序号[], 发布日, 首次发现日, 学历, 年限, 技能序号[]] */
-export type RawJob = [number, string, string, number, number[], number, number, number, number, number[]]
+/** [企业序号, 标题, 岗位编号, 类型, 城市序号[], 发布日, 首次发现日, 学历, 年限, 技能序号[], 官网写明的薪资] */
+export type RawJob = [number, string, string, number, number[], number, number, number, number, number[], string?]
 export type RawFeed = { v: 1; at: string; companies: RawCompany[]; cities: string[]; tags: string[]; jobs: RawJob[] }
 export type Meta = { v: 1; at: string; hash: string; jobs: number; companies: number; ok: number; fresh: number; days: [number, number, number][] }
 
@@ -28,7 +28,7 @@ export type Company = RawCompany & { index: number; count: number; fresh: number
 export type Job = {
   id: string; key: string; company: Company; title: string; kind: Kind; cities: string[]
   posted: number; seen: number; degree: number; years: number; tags: string[]; family: Family
-  isNew: boolean; url: string; hay: string
+  salary: string; isNew: boolean; url: string; hay: string
 }
 export type Feed = { at: number; today: number; companies: Company[]; jobs: Job[]; byId: Map<string, Job>; cities: [string, number][]; families: [Family, number][]; industries: [string, number][] }
 
@@ -56,7 +56,7 @@ export function decode(raw: RawFeed, now = Date.now()): Feed {
   const today = dayOf(now)
   const companies: Company[] = raw.companies.map((c, index) => ({ ...c, index, count: 0, fresh: 0, official: siteUrl(c.src, c.id) }))
   const jobs: Job[] = []
-  for (const [ci, title, key, k, cityIdx, posted, seen, degree, years, tagIdx] of raw.jobs) {
+  for (const [ci, title, key, k, cityIdx, posted, seen, degree, years, tagIdx, salary] of raw.jobs) {
     const company = companies[ci]
     if (!company) continue
     const cities = cityIdx.map(i => raw.cities[i]), fresh = isFresh(posted, seen, company.since, today)
@@ -64,7 +64,7 @@ export function decode(raw: RawFeed, now = Date.now()): Feed {
     if (fresh) company.fresh++
     jobs.push({
       id: company.src + '/' + company.id + '/' + key, key, company, title, kind: kinds[k] ?? '其他', cities, posted, seen, degree, years,
-      tags: tagIdx.map(i => raw.tags[i]), family: familyOf(title), isNew: fresh,
+      tags: tagIdx.map(i => raw.tags[i]), family: familyOf(title), salary: salary ?? '', isNew: fresh,
       url: jobUrl(company.src, company.id, key, k), hay: clean(title + ' ' + company.n),
     })
   }

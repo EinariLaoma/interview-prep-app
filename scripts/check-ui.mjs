@@ -88,6 +88,35 @@ try {
     for (let k = bad.length; k--;) if (/Content Security Policy|example\.com/.test(bad[k])) bad.splice(k, 1); for (let k = outside.length; k--;) if (/^https:\/\/api\.deepseek\.com\//.test(outside[k])) outside.splice(k, 1)
     await c.close()
   })
+  await step('没选校招就不出现校招；选了才出现，可多选', async () => {
+    const c = await browser.newContext({ viewport: { width: 440, height: 956 }, isMobile: true, hasTouch: true, locale: 'zh-CN', serviceWorkers: 'block', reducedMotion: 'reduce' }), q = await c.newPage(); watch(q)
+    const b = n => q.getByRole('button', { name: n, exact: true }), tags = () => q.locator('.job .tags').allInnerTexts().then(a => a.join(' '))
+    await q.goto(url + '#/jobs'); await q.locator('.job').first().waitFor(); await q.getByLabel('搜索职位').fill('工程师'); await q.waitForTimeout(300); assert(/校招/.test(await tags()))
+    await q.goto(url + '#/me/goal'); await q.getByLabel('想做什么岗位').fill('工艺工程师'); await b('保存').click(); await q.waitForTimeout(450)
+    await q.goto(url + '#/jobs'); await q.getByText('没选校招和实习，收起').waitFor(); assert(!/校招|实习/.test(await tags()))
+    await q.getByText('一起看').click(); await q.waitForTimeout(200); await q.getByText('只看目标类型').click()
+    await q.goto(url + '#/today'); await q.waitForTimeout(300); assert(!/校招|实习/.test((await q.locator('.pick').allInnerTexts()).join(' ')))
+    await q.goto(url + '#/me/goal'); await b('校招').click(); await b('实习').click(); await b('保存').click(); await q.waitForTimeout(450); await q.goto(url + '#/jobs'); await q.getByText('只看校招、实习').waitFor(); assert(!/社招/.test(await tags())); await c.close()
+  })
+  await step('岗位详情有要求和职责；企业调研手动触发，结论带来源，对不上的去掉', async () => {
+    const c = await browser.newContext({ viewport: { width: 440, height: 956 }, isMobile: true, hasTouch: true, locale: 'zh-CN', serviceWorkers: 'block', reducedMotion: 'reduce' }), q = await c.newPage(); watch(q)
+    const b = n => q.getByRole('button', { name: n, exact: true }), cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*' }, asked = [], sent = []
+    let name = ''
+    await c.route('https://api.tavily.com/**', r => { if (r.request().method() === 'OPTIONS') return r.fulfill({ status: 204, headers: cors }); const x = r.request().postDataJSON(); asked.push(x); const k = asked.length; return r.fulfill({ headers: cors, json: { results: x.include_domains ? [{ title: '工艺工程师', content: '工艺工程师 岗位', raw_content: '工作地点：常州\n薪资 10K-15K/月\n岗位职责：\n负责涂布\n任职要求：\n本科，3年以上工作经验', url: 'https://' + x.include_domains[0] + '/job/1' }, { title: '2027届校招 工艺工程师', content: '校园招聘', url: 'https://' + x.include_domains[0] + '/job/2' }] : [{ title: name + '怎么样', content: '工艺岗月薪 8000-12000 元，有人说加班多', url: 'https://src.example/' + k }, { title: '别家', content: '月薪 99999 元', url: 'https://other.example/' + k }] } }) })
+    await c.route('https://api.deepseek.com/**', r => { if (r.request().method() === 'OPTIONS') return r.fulfill({ status: 204, headers: cors }); sent.push(r.request().postDataJSON()); return r.fulfill({ headers: { ...cors, 'content-type': 'text/event-stream' }, body: 'data: ' + JSON.stringify({ choices: [{ delta: { content: JSON.stringify({ sum: '加班偏多', pay: [{ t: '工艺岗月薪 8000-12000 元', s: [1] }, { t: '月薪 99999 元', s: [1] }], bad: [{ t: '有人说加班多', s: [2] }] }) } }] }) + '\n\ndata: [DONE]\n\n' }) })
+    await q.goto(url + '#/jobs'); await q.locator('.job').first().click(); await q.getByText('任职要求', { exact: true }).waitFor(); await q.getByText('岗位职责', { exact: true }).waitFor(); await q.getByText('部门', { exact: true }).waitFor()
+    name = await q.locator('.sheet .bar h2').innerText(); await q.getByText('调研这家企业').click(); await q.getByText('去填写搜索密钥').waitFor(); assert.equal(asked.length, 0)
+    await q.goto(url + '#/me/search'); await q.getByLabel('Tavily 密钥').fill('tvly-' + 'x'.repeat(20)); await b('保存').click(); await q.waitForTimeout(450); await q.goto(url + '#/me/ai'); await q.getByLabel('DeepSeek 密钥').fill('k-' + 'x'.repeat(20)); await b('保存').click(); await q.waitForTimeout(450)
+    await q.goto(url + '#/jobs'); await q.locator('.job').first().click(); await q.getByText('调研这家企业').click(); await q.waitForTimeout(200); assert.equal(asked.length, 0)
+    await b('开始调研').click(); await q.getByText('工艺岗月薪 8000-12000 元').first().waitFor(); assert.equal(asked.length, 5); assert.equal(sent.length, 1); assert(!/99999/.test(sent[0].messages[1].content)); assert.equal(await q.getByText('月薪 99999 元').count(), 0); await q.getByText('有 1 条和来源对不上').waitFor(); assert.equal(await q.locator('.refs a').first().getAttribute('href'), 'https://src.example/1')
+    await b('关闭').last().click(); await q.waitForTimeout(450); await q.getByText('已调研过，点开查看').waitFor(); await b('关闭').last().click(); await q.waitForTimeout(450)
+    // 全网搜索结果：能看到城市、薪资、要求；没选校招的收起
+    await q.goto(url + '#/me/goal'); await q.getByLabel('想做什么岗位').fill('工艺工程师'); await b('保存').click(); await q.waitForTimeout(450); await q.goto(url + '#/jobs'); await q.getByLabel('更多找岗位的方式').click(); await q.getByText('用搜索引擎补充没接入的企业').click(); await b('搜索').click(); await q.locator('.row.hit').first().waitFor(); await q.waitForTimeout(300)
+    const hit = await q.locator('.row.hit').first().innerText(); assert(/常州/.test(hit) && /10–15K\/月/.test(hit) && /本科/.test(hit) && /3 年起/.test(hit), hit); await q.getByText('收起 3 条').waitFor()
+    await q.locator('.row.hit').first().click(); await q.getByText('任职要求', { exact: true }).waitFor(); await q.getByText('加到我的岗位').click(); assert.equal(await q.getByLabel('城市').last().inputValue(), '常州')
+    for (let k = outside.length; k--;) if (/^https:\/\/api\.(deepseek|tavily)\.com\//.test(outside[k])) outside.splice(k, 1)
+    await c.close()
+  })
   await step('手动添加岗位', async () => { await go('track'); await p.getByLabel('手动添加岗位').click(); await p.getByLabel('企业').fill('宁德时代'); await p.getByLabel('岗位名称').fill('卷绕工程师'); await btn('添加').click(); await p.getByText('宁德时代').first().waitFor() })
   await step('导出备份、清空、恢复后一致', async () => {
     await go('me/backup'); const before = await data(); const [d] = await Promise.all([p.waitForEvent('download'), p.getByText('导出备份').click()]), file = await d.path()

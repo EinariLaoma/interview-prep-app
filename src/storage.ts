@@ -14,6 +14,11 @@ const listing=z.object({id:key,company:txt,companyId:key,title:txt,city:txt,url:
 export type Posting=z.infer<typeof listing>
 const practice=z.object({id:key,jobId:key.optional(),title:txt,createdAt:instantText(),items:z.array(z.object({q:txt,tip:txt,topic:txt,answer:txt,feedback:txt})).max(40)})
 export type Practice=z.infer<typeof practice>
+// 企业调研：每条结论都带来源编号，编号从 1 开始，对应 sources 的顺序。
+const point=z.object({t:txt,s:z.array(z.number().int().min(1).max(60)).max(12)})
+const research=z.object({id:key,company:txt,role:txt,at:z.string().datetime(),sum:txt,pay:z.array(point).max(12),life:z.array(point).max(12),good:z.array(point).max(12),bad:z.array(point).max(12),interview:z.array(point).max(12),risk:z.array(point).max(12),sources:z.array(z.object({title:txt,url:link,host:txt,text:txt,topic:txt})).max(60)})
+export type Research=z.infer<typeof research>
+export const goodLink=(s:string)=>!!s&&link.safeParse(s).success
 export const stages={watching:'关注中',applied:'已投递',written:'笔试',first:'一面',second:'二面',final:'终面',offer:'Offer',archived:'已归档'}
 const stage=z.enum(['watching','applied','written','first','second','final','offer','archived'])
 const instant=z.string().datetime()
@@ -39,6 +44,7 @@ const workspace=z.object({
  offers:z.record(key,offerSchema).default({}),
  preferences:z.object({roles:txt,cities:txt,phase:txt,activeResumeId:txt,kind:txt.default(''),degree:txt.default(''),industries:z.array(z.string().max(60)).max(30).default([])}).default({roles:'',cities:'',phase:'准备中',activeResumeId:''}),
  practice:z.record(key,practice).default({}),
+ research:z.record(key,research).default({}),
  follows:z.array(key).max(500).default([]),
  jobs:z.record(key,listing).default({}),
  sources:z.record(key,z.object({id:key,title:txt,companyId:key,excerpt:txt,url:link,capturedAt:txt})).default({}),
@@ -64,7 +70,7 @@ export const blank=():Data=>schema.parse({personal:{}})
 export function check(d:unknown):Data{
  const data=schema.parse(d)
  for(const w of [data.personal,data.demo])if(w){
-  for(const module of [w.jobs,w.sources,w.companies,w.companyAliases,w.resumes,w.revisions,w.watchGroups,w.applications,w.agenda,w.interviewNotes,w.offers,w.practice]){
+  for(const module of [w.jobs,w.sources,w.companies,w.companyAliases,w.resumes,w.revisions,w.watchGroups,w.applications,w.agenda,w.interviewNotes,w.offers,w.practice,w.research]){
    for(const [k,row] of Object.entries(module))if(k!==row.id)throw Error('记录编号不符')
   }
   const active=new Set<string>()
@@ -135,6 +141,7 @@ export function combine(current:Data,incoming:Data){
     dest[v.id]=v
    }
   }
+  for(const [k,v] of Object.entries(b.research))if(!a.research[k]||a.research[k].at<v.at)a.research[k]=v
   a.follows=[...new Set([...a.follows,...b.follows])]
   if(!a.preferences.activeResumeId)a.preferences.activeResumeId=map.get(b.preferences.activeResumeId)??b.preferences.activeResumeId
  }
