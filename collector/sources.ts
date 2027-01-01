@@ -26,7 +26,7 @@ function build(o: { key: string; title: string; type: number; places: string[]; 
   if (!cities.length) { const c = cityFromTitle(o.title); if (c) cities.push(c) }
   return {
     key, title, type: o.type, cities: cities.slice(0, 6), posted: postedDay(o.posted), degree: degreeOf(o.degree ?? '', body),
-    years: o.type > 1 && !o.years ? 0 : yearsOf(o.years ?? '', body), tags: skillsOf(title + '\n' + body).slice(0, 12),
+    years: o.type > 1 && !o.years ? 0 : yearsOf(o.years ?? '', body), tags: skillsOf((title + '\n' + body).replace(/(?:社会|校园|公开|实习生?)招聘|招聘(?:公告|人数|流程|官网)/g, ' ')).slice(0, 12),
     salary: salaryOf(o.salary), detail: duty || need ? [duty, need, Math.min(999, Math.max(0, Number(count) || 0)), tidyBody(dept, 40), tidyBody(place, 80), tidyBody(type, 30), tidyBody(perks, 200)] : undefined,
   }
 }

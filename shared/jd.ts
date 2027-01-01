@@ -12,7 +12,7 @@ export const detailText = (d: Detail) => [d.duty && '岗位职责：\n' + d.duty
 /** 官网正文常带网页标签和招聘专员的联系方式。标签去掉，联系方式不转载，要联系请去官网。 */
 export function tidyBody(raw: unknown, max = 3000): string {
   if (typeof raw !== 'string') return ''
-  return raw.replace(/<\s*(?:br|\/p|\/div|\/li|\/h\d|\/tr)[^>]*>/gi, '\n').replace(/<[^>]*>/g, ' ').replace(/&nbsp;/g, ' ').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, '&')
+  return raw.replace(/<\s*(?:br|\/p|\/div|\/li|\/h\d|\/tr)[^>]*>/gi, '\n').replace(/<[^>]*>/g, ' ').replace(/&nbsp;/g, ' ').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&(?:bull|middot);/g, '·').replace(/&[lr]dquo;/g, '"').replace(/&[lr]squo;/g, "'").replace(/&(?:mdash|ndash);/g, '–').replace(/&(?:ensp|emsp|thinsp);/g, ' ').replace(/&amp;/g, '&')
     .replace(/[\w.+-]+@[\w-]+(?:\.[\w-]+)+/g, '（邮箱见官网）').replace(/(?<!\d)(?:\+?86[- ]?)?1[3-9]\d(?:[- ]?\d{4}){2}(?!\d)/g, '（电话见官网）').replace(/((?:微信|QQ|V信)(?:号|群)?\s*[:：]\s*)[\w-]{5,}/gi, '$1见官网')
     .replace(/\r/g, '').replace(/[ \t\u3000]+/g, ' ').split('\n').map(s => s.trim()).filter(Boolean).join('\n').slice(0, max)
 }

@@ -155,7 +155,7 @@ test('详情分片：新采的覆盖旧的，采集失败的企业沿用上一�
 })
 test('招聘类型：标题写着校招的按校招算；没选就只推社招，选了就只推选中的，可多选', async () => {
   const r = await beisen(entry, site([row(1, { JobAdName: '2027届校招-工艺工程师' }), row(2, { JobAdName: '2026届社会招聘 工艺工程师' })]).http, true)
-  assert.deepEqual(r.jobs.map(j => j.type), [2, 1]); assert.equal(kindOfText('咨询助理（校招）实习'), '实习')
+  assert.deepEqual(r.jobs.map(j => j.type), [2, 1]); assert(!r.jobs[1].tags.includes('招聘')); assert.equal(kindOfText('咨询助理（校招）实习'), '实习')
   const job = kind => ({ hay: '', title: '工艺工程师', cities: ['常州'], kind, degree: 2, years: -1, tags: [] }), val = (pick, kind) => score(job(kind), target({ roles: '工艺工程师', cities: '常州', kind: pick, degree: '本科', industries: [] }, '', [])).value
   assert(val('', '社招') >= 90 && val('', '其他') >= 90); assert(val('', '校招') <= 30 && val('', '实习') <= 30)
   assert(val('社招', '校招') <= 30 && val('校招', '社招') <= 30); assert(val('校招', '校招') >= 90)
@@ -166,5 +166,5 @@ test('网页摘录里读城市、学历、年限、薪资和要求，读不到�
   const f = factsOf('工艺工程师招聘', '工作地点：常州市金坛区\n薪资：10K-15K/月\n岗位职责：\n负责涂布工序\n任职要求：\n本科及以上学历，3年以上工作经验，熟悉 SPC\n公司介绍：示例')
   assert.deepEqual([f.cities, f.degree, f.years, f.salary, f.duty, f.need], [['常州'], 2, 3, '10–15K/月', '负责涂布工序', '本科及以上学历，3年以上工作经验，熟悉 SPC'])
   const e = factsOf('招聘信息', '欢迎加入'); assert.deepEqual([e.cities, e.degree, e.years, e.salary, e.kind, e.need], [[], 0, -1, '', '', ''])
-  assert.equal(tidyBody('<b>a</b> &amp; b'), 'a & b')
+  assert.equal(tidyBody('<b>a</b> &amp; b'), 'a & b'); assert.equal(tidyBody('&bull;负责 R&D'), '·负责 R&D')
 })
