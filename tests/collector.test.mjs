@@ -233,7 +233,7 @@ const hrow = (n, o = {}) => ({ postId: 'aa' + String(n).padStart(6, '0'), postNa
 test('大易：三类分别翻页取全，标题去掉编号，详情补学历和年限，两边都挂的算社招', async () => {
   const s = hotSite({ 2: Array.from({ length: 17 }, (_, i) => hrow(i)), 1: [hrow(3), hrow(50, { postName: '2027届研发' })], 12: [] }), r = await hotjob(hot, s.http)
   assert.equal(r.jobs.length, 18); assert.deepEqual([r.jobs[0].title, r.jobs[0].cities, r.jobs[0].degree, r.jobs[0].years, r.jobs[0].salary], ['热管理工程师', ['珠海', '全国'], 2, 3, '']); assert(r.jobs[0].tags.includes('FMEA'))
-  assert.equal(r.jobs.find(j => j.key === 'aa000003').type, 1); assert.equal(r.jobs.find(j => j.title === '2027届研发').type, 2); assert(s.calls.includes('l:2:2'))
+  assert.equal(r.jobs.find(j => j.key === 'aa000003').type, 1); assert.equal(r.jobs.find(j => j.title === '2027届研发').type, 2); assert(s.calls.includes('l:2:2')); assert(r.complete && r.exact, '重复挂出的不算没取全')
 })
 test('大易：上次取过、标题和日期没变的不再取；单个详情失败不影响其他；官网关闭就报错', async () => {
   const rows = [hrow(1), hrow(2), hrow(3)], first = await hotjob(hot, hotSite({ 2: rows }).http), prior = k => { const j = first.jobs.find(x => x.key === k); return j && { ...j, full: k !== 'aa000002' } }

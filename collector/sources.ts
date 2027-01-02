@@ -115,11 +115,13 @@ export async function hotjob(c: Entry, http: Http, prior: Prior = () => undefine
   const api = (path: string, o: Record<string, string>) => http.json('https://wecruit.hotjob.cn/wecruit/positionInfo/' + path + '/' + c.host + '?iSaJAx=isAjax&request_locale=zh_CN', form(o))
   // 同一个岗位两边都挂时，以先看到的社招为准
   const kinds: [string, number][] = [['2', 1], ['1', 2], ['12', 3]], rows = new Map<string, [Row, number]>(), start = now()
-  let total = 0
+  // listed 数的是列表给出的条数。同一岗位社招校招都挂时会重复，拿去重后的数量和总数比，会误判成没取全
+  let total = 0, listed = 0
   for (const [code, type] of kinds) for (let page = 1; page <= 200; page++) {
     const d = await api('listPosition', { isFrompb: 'true', recruitType: code, pageSize: '15', currentPage: String(page) })
     if (d?.type === 'error') throw Error(text(d.msg).slice(0, 40) || '官网返回错误')
     const list: Row[] = d?.data?.pageForm?.pageData ?? []
+    listed += list.length
     for (const r of list) { const k = packKey(String(r.postId ?? '')); if (k && !rows.has(k)) rows.set(k, [r, type]) }
     if (page === 1) total += Number(d?.data?.positonNum ?? 0) || list.length
     if (!list.length || page >= Number(d?.data?.pageForm?.totalPage ?? 1)) break
@@ -146,7 +148,7 @@ export async function hotjob(c: Entry, http: Http, prior: Prior = () => undefine
     const f = d?.data && make(k, r, type, d.data)
     if (f) out.set(k, f)
   }
-  return { jobs: [...out.values()], total, complete: rows.size >= total * .98, exact: rows.size >= total, note: queue.length > n ? '还有 ' + (queue.length - n) + ' 个岗位的详情，下次接着取' : '' }
+  return { jobs: [...out.values()], total, complete: listed >= total * .98, exact: listed >= total, note: queue.length > n ? '还有 ' + (queue.length - n) + ' 个岗位的详情，下次接着取' : '' }
 }
 export const collect = (c: Entry, http: Http, known: boolean, prior?: Prior) => c.source === 'tencent' ? tencent(c, http) : c.source === 'hotjob' ? hotjob(c, http, prior) : beisen(c, http, known)
 export { Blocked }
