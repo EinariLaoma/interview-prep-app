@@ -15,7 +15,7 @@ export function expressions(role:string,city:string,words:string[],company=''):E
 export function planSearch(item:Expression){
  const query=item.query.trim()
  if(!query||query.length>300||!domains[item.group]||/(?:https?:|@|1[3-9]\d{9}|(?:sk|tvly)-[\w-]{8,})/i.test(query))throw Error('检索式为空、过长或含敏感信息')
- return {query,include_domains:domains[item.group],search_depth:'basic',max_results:10,include_answer:false,include_raw_content:false,include_usage:true,auto_parameters:false}
+ return {query,include_domains:domains[item.group],search_depth:'basic',max_results:10,include_answer:false,include_raw_content:'text',include_usage:true,auto_parameters:false}
 }
 export function canonical(raw:string,group:number){
  try{
@@ -36,7 +36,17 @@ export const provider={
   if(!response.ok)throw Error('HTTP '+response.status)
   const data=await response.json()
   if(!Array.isArray(data?.results))throw Error('响应格式异常')
-  return {credits:Number.isFinite(data.usage?.credits)?Number(data.usage.credits):null,results:data.results.slice(0,10) as {title:string;content:string;url:string}[]}
+  return {credits:Number.isFinite(data.usage?.credits)?Number(data.usage.credits):null,results:data.results.slice(0,10) as {title:string;content:string;raw_content?:string|null;url:string}[]}
+ },
+ // 企业调研用：不限站点，只发企业名、岗位名和固定的主题词。
+ async look(key:string,query:string,signal:AbortSignal){
+  const q=query.trim()
+  if(!q||q.length>120||/(?:https?:|@|1[3-9]\d{9}|(?:sk|tvly)-[\w-]{8,})/i.test(q))throw Error('检索词为空、过长或含敏感信息')
+  const response=await fetch(this.url,{method:'POST',headers:{Authorization:'Bearer '+key,'Content-Type':'application/json'},body:JSON.stringify({query:q,topic:'general',country:'china',search_depth:'basic',max_results:8,chunks_per_source:3,include_answer:false,include_raw_content:false}),credentials:'omit',redirect:'error',cache:'no-store',signal})
+  if(!response.ok)throw Error('HTTP '+response.status)
+  const data=await response.json()
+  if(!Array.isArray(data?.results))throw Error('响应格式异常')
+  return data.results.slice(0,8) as {title:string;content:string;url:string}[]
  }
 }
 export function scoreHit(title:string,abstract:string,words:string[],city:string){

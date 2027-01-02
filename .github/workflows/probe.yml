@@ -7,10 +7,11 @@ permissions:
 jobs:
   probe:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: 24 }
-      - run: node probe/probe.mjs
+      - run: mkdir -p o && node --experimental-strip-types --no-warnings collector/run.ts --out o --only farasisenergy,ganfenglithium,highpowertech,pylontech,dmegc,chinacamel,mailveken,goldencell,lgensol,desaydc,dklt,cetc18,ronbay,hbwanrun,cxtc,xtc-xny,dynanonic,capchem,tianqilithium-hr,liyuanheng,yhwins,yhwins2,sunwodacampus,ginlong,deye,hyperstrong,sofarsolar,whes,soaring,apsystems,eastups,hellotech,tongwei,risen,aikosolar,zhonghuan,yfrn,arctechsolar,linton,mywind,mywind5,aulton,winline,linkcharging,starcharge,vmax,enpower,gongniu,autel,inovance,nrec,sokon,evebattery,atl,ampace,zenergy,cngr,brunp,huayou,megmeet,sinofuse,crpower > o/log.txt 2>&1 || tail -50 o/log.txt
+      - run: node probe/after.mjs
       - run: gzip -9c probe-out.json | base64 -w 0 | fold -w 3000 | sed 's/^/@@/'
