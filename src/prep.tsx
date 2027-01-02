@@ -1,7 +1,7 @@
-import { useEffect, useMemo, useState } from 'react'
-import { ChevronLeft, ChevronRight, Clock, FileText, Lightbulb, LoaderCircle, Mic, NotebookPen, Plus, Sparkles, Trash2, Upload } from 'lucide-react'
+import { lazy, Suspense, useEffect, useMemo, useState } from 'react'
+import { ChevronLeft, ChevronRight, Clock, EyeOff, FileText, Lightbulb, LoaderCircle, Mic, NotebookPen, Plus, ShieldAlert, ShieldCheck, Sparkles, Trash2, Upload } from 'lucide-react'
 import { families, skillsOf } from '../shared/text'
-import { AiText, Chips, Done, Empty, Field, Page, Row, Section, Segment, Sheet, go, localDate, shareFile, useApp } from './ui'
+import { AiText, Chips, Done, Empty, Field, Page, Row, Section, Segment, Sheet, go, localDate, useApp } from './ui'
 import { parseQuestions, prompts } from './ai'
 import { AiSheet } from './assist'
 import { banks, pickQuestions } from './questions'
@@ -10,6 +10,10 @@ import { resumeForAi, useFeed } from './feed'
 import { fromPosting, jobText, type View } from './job'
 import { emptyBody, id, now, removeResume, type Body, type Person } from './storage'
 import { Again, drop, peek, useKept } from './kept'
+import { GuardList, GuardText, useGuard } from './guard'
+import { veil, wholeText } from './privacy'
+
+const Studio = lazy(() => import('./studio'))
 
 export function startPractice(p: Person, v: Pick<View, 'id' | 'title' | 'company' | 'family' | 'kind' | 'tags'> | null, family = '', kind = '') {
   const k = id()
@@ -58,17 +62,15 @@ export function PracticeSheet({ id: key, close }: { id: string; close: () => voi
 }
 
 /* —— 简历 —— */
-const labels: Record<keyof Body, string> = { name: '姓名', phone: '电话', email: '邮箱', city: '所在城市', role: '求职意向', school: '毕业院校', education: '教育背景', company: '最近任职公司', work: '工作或实习经历', projects: '项目经历', skills: '专业技能', awards: '证书与成果' }
-const long = ['education', 'work', 'projects', 'skills', 'awards'] as const
+const labels: Record<keyof Body, string> = { name: '姓名', phone: '电话', email: '邮箱', city: '所在城市', role: '求职意向', school: '毕业院校', education: '教育背景', company: '最近任职公司', work: '工作或实习经历', projects: '项目经历', skills: '专业技能', awards: '证书与成果', summary: '自我评价', more: '其他个人信息' }
+const long = ['education', 'work', 'projects', 'skills', 'awards', 'summary'] as const
 export const resumeRate = (b?: Body) => b ? Math.round((['name', 'role', 'education', 'work', 'projects', 'skills'] as const).filter(k => b[k].trim()).length / 6 * 100) : 0
 function Resumes() {
-  const { data, edit, toast } = useApp(), p = data.personal, active = p.preferences.activeResumeId, [draft, set] = useState<{ key: string; label: string; body: Body } | null>(null), [history, H] = useState(''), [, again] = useState(0), worked = p.preferences.years >= 1
+  const { data, edit, toast } = useApp(), p = data.personal, active = p.preferences.activeResumeId, [draft, set] = useState<{ key: string; label: string; body: Body } | null>(null), [history, H] = useState(''), [, again] = useState(0), [studio, S] = useState<{ id: string; veiled?: boolean } | null>(null), [hide, V] = useState('')
   const open = (key = '', rev = '') => { const r = p.resumes[key], v = p.revisions[rev || r?.headRevisionId]; set({ key, label: r?.label ?? (active ? '新简历' : '主简历'), body: v?.body ?? emptyBody() }) }
   const list = Object.values(p.resumes)
-  async function word(label: string, b: Body) {
-    const { resumeDocx } = await import('./docx'), name = [b.name.trim(), b.role.trim().split(/[、,，/]/)[0], '简历'].filter(Boolean).join('-').replace(/[^\p{L}\p{N} ._-]/gu, '') || label
-    if (await shareFile(new File([resumeDocx(b, worked) as BlobPart], name + '.docx', { type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' }))) toast('已导出，投之前打开检查一遍排版')
-  }
+  // 每份简历还差几项没隐去。只在本机算
+  const waits = useMemo(() => new Map(Object.values(p.resumes).map(r => { try { return [r.id, veil(p.revisions[r.headRevisionId].body, data.settings.privacy, Object.values(p.revisions).map(v => v.body)).left] as const } catch { return [r.id, 1] as const } })), [p.resumes, p.revisions, data.settings.privacy])
   function remove(k: string) {
     const used = Object.values(p.applications).filter(a => a.submittedRevisionId && p.revisions[a.submittedRevisionId]?.resumeId === k).length
     if (!confirm('删除“' + p.resumes[k].label + '”和它的全部历史版本？不能恢复。' + (used ? '有 ' + used + ' 条投递用过它，投递记录会保留，只是看不到当时投的是哪一版。' : ''))) return
@@ -77,20 +79,31 @@ function Resumes() {
   // 上次没保存就关掉或被系统回收的内容
   const left = [...list.map(r => r.id), ''].filter(k => peek('resume_' + k))
   return <>{left.length > 0 && <section className="list">{left.map(k => <Row key={k} icon={<NotebookPen />} color="#dd8408" title={k ? '“' + p.resumes[k].label + '”有没保存的修改' : '有一份没保存的新简历'} sub="点开接着写" act={() => open(k)} />)}</section>}
-    {!list.length ? <Empty icon={<FileText size={34} />} title="先放一份简历进来" action={<button className="btn fill" onClick={() => open()}><Plus size={20} />新建或导入</button>}>支持 PDF、Word 和文本。只在这台设备上解析和保存，用来算匹配度、出面试题。</Empty> : <Section title="我的简历" more="新建" act={() => open()}>{list.map(r => {
+    {!list.length ? <Empty icon={<FileText size={34} />} title="先放一份简历进来" action={<button className="btn fill" onClick={() => open()}><Plus size={20} />新建或导入</button>}>支持 PDF、Word 和文本。只在这台设备上解析和保存，不会上传到 GitHub 或任何服务器。</Empty> : <Section title="我的简历" more="新建" act={() => open()}>{list.map(r => {
     const v = p.revisions[r.headRevisionId], skills = skillsOf([v.body.skills, v.body.work, v.body.projects].join('\n')), rate = resumeRate(v.body)
     return <article className="card stack tight" key={r.id}><div style={{ display: 'flex', gap: 14, alignItems: 'center' }}><span className="ring num" style={{ '--v': rate, '--s': '52px' } as React.CSSProperties}>{rate}</span><div style={{ flex: 1, minWidth: 0 }}><h3 className="clamp1">{r.label}</h3><p className="note">{[v.body.role, localDate(v.createdAt) + ' 保存'].filter(Boolean).join(' · ')}</p></div>{active === r.id ? <span className="tag green">主简历</span> : <button className="pill" onClick={() => edit(d => { d.personal.preferences.activeResumeId = r.id }, '已设为主简历')}>设为主简历</button>}</div>
       {skills.length > 0 ? <div className="tags">{skills.slice(0, 14).map(s => <span className="tag" key={s}>{s}</span>)}</div> : <p className="note">还没识别到技能词，把会的工具、方法、标准写进“专业技能”。</p>}
-      <div className="actions"><button className="btn small soft" onClick={() => H(r.id)}>历史版本</button><button className="btn small soft" onClick={() => void word(r.label, v.body)}>导出 Word</button><button className="btn small soft" aria-label={'删除 ' + r.label} onClick={() => remove(r.id)}><Trash2 size={17} /></button><button className="btn small fill" onClick={() => open(r.id)}>编辑</button></div></article>
-  })}</Section>}
+      <button className={'guardline' + (waits.get(r.id) ? '' : ' ok')} onClick={() => V(r.id)}>{waits.get(r.id) ? <ShieldAlert size={20} /> : <ShieldCheck size={20} />}<span><b>{waits.get(r.id) ? '还有 ' + waits.get(r.id) + ' 项个人信息没隐去' : '隐私版已就绪'}</b><small>{waits.get(r.id) ? '处理完，AI 才能读这份简历' : 'AI 只读隐私版，读不到真实信息'}</small></span><ChevronRight size={18} /></button>
+      <div className="actions"><button className="btn small soft" onClick={() => open(r.id)}>编辑</button><button className="btn small fill" onClick={() => S({ id: r.id })}>选模板导出</button></div>
+      <div className="actions quiet"><button className="more" onClick={() => H(r.id)}>历史版本</button><button className="more" aria-label={'删除 ' + r.label} onClick={() => remove(r.id)}><Trash2 size={16} />删除</button></div></article>
+  })}<p className="note" style={{ display: 'flex', gap: 7 }}><EyeOff size={16} style={{ marginTop: 2 }} />简历只存在这台设备的浏览器里。GitHub 仓库只有程序代码和公开岗位，没有任何人的资料；换手机前记得到“我的”里备份。</p></Section>}
     {history && <Sheet title="历史版本" close={() => H('')}><p className="note">选一版查看，保存后会成为新的当前版本，旧版不会丢。</p><section className="list flat">{Object.values(p.revisions).filter(v => v.resumeId === history).reverse().map((v, i) => <Row key={v.id} title={localDate(v.createdAt)} sub={v.body.role || v.body.name} value={i ? undefined : '当前'} act={() => { H(''); open(history, v.id) }} />)}</section></Sheet>}
+    {studio && p.resumes[studio.id] && <Suspense fallback={null}><Studio key={studio.id + !!studio.veiled} id={studio.id} body={p.revisions[p.resumes[studio.id].headRevisionId].body} veiled={studio.veiled} close={() => S(null)} guard={() => V(studio.id)} /></Suspense>}
+    {hide && p.resumes[hide] && <VeilSheet body={p.revisions[p.resumes[hide].headRevisionId].body} close={() => V('')} look={studio ? undefined : () => S({ id: hide, veiled: true })} />}
     {draft && <ResumeSheet draft={draft} close={() => { set(null); setTimeout(() => again(n => n + 1), 30) }} />}</>
+}
+/** 把一份简历做成隐私版：一键换成 XXX，或逐项填虚构内容。AI 和发给别人看的，用的都是这一版。 */
+function VeilSheet({ body, close, look }: { body: Body; close: () => void; look?: () => void }) {
+  const input = useMemo(() => ({ job: '', mine: wholeText(body) }), [body]), g = useGuard(input, true), left = g.r?.left ?? 1
+  return <Sheet title="隐私版" close={() => { g.flush(); close() }} tall foot={look ? <Done disabled={left > 0} act={() => { g.flush(); look() }}>{left ? '还有 ' + left + ' 项没处理' : '看排版，或导出隐私版'}</Done> : <Done disabled={left > 0} act={() => g.flush()}>{left ? '还有 ' + left + ' 项没处理' : '好了'}</Done>}>
+    <section className="card stack tight"><h3 style={{ display: 'flex', gap: 8, alignItems: 'center' }}><ShieldCheck size={20} color="var(--green)" />原件不变，另做一份隐去个人信息的</h3><p className="note">姓名、电话、邮箱、学校、籍贯、公司这些，可以一键换成 XXX，也可以自己填虚构的内容。AI 只会读到这一版，原来的内容留在这台设备上。</p></section>
+    <GuardList g={g} /><GuardText g={g} title="隐私版全文" /></Sheet>
 }
 function ResumeSheet({ draft, close }: { draft: { key: string; label: string; body: Body }; close: () => void }) {
   const { edit, toast } = useApp(), k = useKept('resume_' + draft.key, { label: draft.label, body: draft.body }), { label, body: b } = k.value, L = (label: string) => k.set({ label, body: b }), B = (body: Body) => k.set({ label, body }), [busy, work] = useState(false), skills = useMemo(() => skillsOf([b.skills, b.work, b.projects].join('\n')), [b])
   async function load(f: File) {
     work(true)
-    try { const s = (await extract(f)).trim(); if (!s) throw Error('没读到文字，可能是扫描件，请手动填写'); if (s.length > 55000) throw Error('文件太长，请分段填写'); B(parse(s)); toast('已填好，请逐项核对') } catch (e) { const m = (e as Error).message; toast(/[\u4e00-\u9fa5]/.test(m) ? m : '读取失败，文件可能损坏或有密码', true) } finally { work(false) }
+    try { const s = (await extract(f)).trim(); if (!s) throw Error('没读到文字，可能是扫描件，请手动填写'); if (s.length > 55000) throw Error('文件太长，请分段填写'); B(parse(s)); toast('已填好，请逐项核对。原文件没有保存，也没有上传') } catch (e) { const m = (e as Error).message; toast(/[\u4e00-\u9fa5]/.test(m) ? m : '读取失败，文件可能损坏或有密码', true) } finally { work(false) }
   }
   function save() {
     if (!Object.values(b).some(s => s.trim())) { toast('还没有填内容', true); return false }
@@ -102,6 +115,6 @@ function ResumeSheet({ draft, close }: { draft: { key: string; label: string; bo
   return <Sheet title={draft.key ? '编辑简历' : '新建简历'} close={close} tall foot={<Done act={save}>保存</Done>}>
     <Again k={k} />
     <label className="btn soft wide" aria-busy={busy}>{busy ? <LoaderCircle className="spin" size={20} /> : <Upload size={20} />}{busy ? '正在读取' : '从文件导入（PDF、Word、文本）'}<input type="file" className="vh" disabled={busy} accept=".pdf,.docx,.txt,.md" onChange={e => { const f = e.target.files?.[0]; e.target.value = ''; if (f) void load(f) }} /></label>
-    <section className="card stack"><Field name="这份简历叫什么" value={label} on={L} /><div className="two">{F('name')}{F('role')}</div><div className="two">{F('phone')}{F('city')}</div>{F('email')}<div className="two">{F('school')}{F('company')}</div></section>
+    <section className="card stack"><Field name="这份简历叫什么" value={label} on={L} /><div className="two">{F('name')}{F('role')}</div><div className="two">{F('phone')}{F('city')}</div>{F('email')}<div className="two">{F('school')}{F('company')}</div><Field name="其他个人信息" area rows={3} value={b.more} on={s => B({ ...b, more: s })} placeholder={'籍贯：江苏常州\n出生年月：1998.05\n政治面貌：共青团员'} hint="一行一条。不给 AI，也默认不写进导出的简历，投国企时可以在导出页打开。" /></section>
     <section className="card stack">{long.map(k => F(k, true))}{skills.length > 0 && <div><p className="note" style={{ marginBottom: 8 }}>识别到的技能，会用来算匹配度：</p><div className="tags">{skills.map(s => <span className="tag green" key={s}>{s}</span>)}</div></div>}</section></Sheet>
 }

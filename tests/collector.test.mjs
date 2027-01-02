@@ -218,3 +218,41 @@ test('技能词覆盖销售、财务、法务、设计、医护这些非工科�
   assert.deepEqual(skillsOf('负责短视频剪辑与私域社群，懂信息流投放'), ['短视频', '广告投放', '社群运营', '视频剪辑']); assert.deepEqual(skillsOf('持有中级会计，熟悉金蝶和全面预算'), ['会计', '会计职称', '财务软件', '预算管理'])
   assert(skillsOf('带团队 10 人，客户拓展').includes('团队管理')); assert(skillsOf('C# 与 .NET 开发').includes('C#'))
 })
+
+// —— 大易、自有域名、细分 ——
+import { hotjob, collect } from '../collector/sources.ts'
+import { inField, jobUrl, segments, siteUrl } from '../shared/feed.ts'
+const hot = { id: 'h', name: '示例储能', industry: '新能源', alias: ['示例'], source: 'hotjob', host: 'SU00', seg: ['储能', '锂电池'] }
+const hotSite = (lists, opt = {}) => { const calls = []; return { calls, http: client(0, async (url, init) => {
+  const q = new URLSearchParams(init.body), pid = q.get('postId'); calls.push(pid ? 'd:' + pid : 'l:' + q.get('recruitType') + ':' + q.get('currentPage'))
+  if (opt.closed) return reply({ type: 'error', msg: '该官网已关闭，无法继续访问!' })
+  if (pid) { if (opt.bad === pid) throw Error('x'); return reply({ data: { postId: pid, education: '本科', workYears: '三年', workContent: '负责热仿真', serviceCondition: '熟悉 FMEA', salary: 'undefined' } }) }
+  const all = lists[q.get('recruitType')] ?? [], n = +q.get('currentPage'); return reply({ data: { positonNum: all.length, pageForm: { totalPage: Math.ceil(all.length / 15), pageData: all.slice((n - 1) * 15, n * 15) } } })
+}) } }
+const hrow = (n, o = {}) => ({ postId: 'aa' + String(n).padStart(6, '0'), postName: '热管理工程师(0042' + n + ')', workPlaceStr: '珠海市-斗门区、全部地区', publishDate: '2026-12-' + String(1 + n % 28).padStart(2, '0'), ...o })
+test('大易：三类分别翻页取全，标题去掉编号，详情补学历和年限，两边都挂的算社招', async () => {
+  const s = hotSite({ 2: Array.from({ length: 17 }, (_, i) => hrow(i)), 1: [hrow(3), hrow(50, { postName: '2027届研发' })], 12: [] }), r = await hotjob(hot, s.http)
+  assert.equal(r.jobs.length, 18); assert.deepEqual([r.jobs[0].title, r.jobs[0].cities, r.jobs[0].degree, r.jobs[0].years, r.jobs[0].salary], ['热管理工程师', ['珠海', '全国'], 2, 3, '']); assert(r.jobs[0].tags.includes('FMEA'))
+  assert.equal(r.jobs.find(j => j.key === 'aa000003').type, 1); assert.equal(r.jobs.find(j => j.title === '2027届研发').type, 2); assert(s.calls.includes('l:2:2'))
+})
+test('大易：上次取过、标题和日期没变的不再取；单个详情失败不影响其他；官网关闭就报错', async () => {
+  const rows = [hrow(1), hrow(2), hrow(3)], first = await hotjob(hot, hotSite({ 2: rows }).http), prior = k => { const j = first.jobs.find(x => x.key === k); return j && { ...j, full: k !== 'aa000002' } }
+  const s = hotSite({ 2: rows }), r = await hotjob(hot, s.http, prior); assert.deepEqual(s.calls.filter(c => c[0] === 'd'), ['d:aa000002']); assert.equal(r.jobs.find(j => j.key === 'aa000001').degree, 2)
+  assert.equal((await hotjob(hot, hotSite({ 2: rows }, { bad: 'aa000001' }).http)).jobs.length, 3)
+  await assert.rejects(hotjob(hot, hotSite({}, { closed: true }).http), /已关闭/)
+})
+test('自有域名和大易的链接、细分字段都能从公开数据还原', async () => {
+  const at = Date.parse('2027-01-02T04:00:00Z'), own = { ...entry, id: 'own', host: 'career.example.com', seg: ['光伏'] }, r1 = await collect(own, site([row(1)]).http, true), r2 = await collect(hot, hotSite({ 1: [hrow(1)] }).http, true)
+  const f = decode(merge(null, [{ entry: own, result: r1 }, { entry: hot, result: r2 }], dayOf(at), new Date(at).toISOString()), at)
+  assert.match(f.jobs.find(j => j.company.id === 'own').url, /^https:\/\/career\.example\.com\/social\/detail\?jobAdId=/); assert.equal(f.jobs.find(j => j.company.id === 'h').url, 'https://wecruit.hotjob.cn/SU00/pb/posDetail.html?postId=aa000001&postType=campus'); assert.equal(siteUrl('hotjob', 'h', 'SU00'), 'https://wecruit.hotjob.cn/SU00/pb/index.html')
+  assert.deepEqual(f.segments.map(x => x[0]), ['锂电池', '储能', '光伏']); assert.equal(filterJobs(f.jobs, { ...noFilter, industries: ['新能源', '光伏'] }).length, 1)
+  assert(jobUrl('beisen', 'a', 'b'.repeat(32), 1).startsWith('https://a.zhiye.com/'))
+  assert(inField({ i: '新能源', g: ['储能'] }, ['新能源']) && !inField({ i: '新能源', g: ['储能'] }, ['新能源', '光伏']) && inField({ i: '金融' }, ['金融', '光伏']) && inField({ i: '金融' }, []))
+})
+test('企业名单：编号不重复，细分都在表里，直达地址都是网页，且不和已采集的重复', () => {
+  const c = JSON.parse(readFileSync('data/companies.json', 'utf8')), p = JSON.parse(readFileSync('data/portals.json', 'utf8')), names = new Set(c.map(x => x.name))
+  assert.equal(new Set(c.map(x => x.id)).size, c.length); assert.equal(names.size, c.length); assert.equal(new Set(p.map(x => x.name)).size, p.length)
+  for (const x of [...c, ...p]) for (const s of x.seg ?? []) assert(segments.includes(s), x.name + s)
+  for (const x of c) if (x.source === 'hotjob') assert.match(x.host, /^SU[0-9a-f]{24}$/, x.name)
+  for (const x of p) { assert(!names.has(x.name), x.name); assert(x.url === '' && x.group === '新能源' || /^https?:\/\/[^\s]+$/.test(x.url), x.name) }
+})

@@ -23,11 +23,11 @@ function Flow({ title, system, make, done, close, render, last }: Props) {
       write(reply.text); warn(reply.altered); done?.(reply.text)
     } catch (e) { if (!a.signal.aborted) fail((e as Error).message) } finally { if (!a.signal.aborted) to('end') }
   }
-  const left = g.r?.left ?? 1, rules = () => { try { return prepare(g.data, system, input).system } catch { return system } }
+  const left = g.r?.left ?? 1, [ready] = useState(left === 0), rules = () => { try { return prepare(g.data, system, input).system } catch { return system } }
   return <Sheet title={title} close={close} tall foot={stage === 'check' ? <button className="btn fill" disabled={left > 0} onClick={() => void run()}>{!g.r ? '现在不能发送' : left ? '还有 ' + left + ' 项没处理' : <><Sparkles size={19} />发送给 {AI.name}</>}</button> : stage === 'end' && error ? <><button className="btn soft" onClick={() => { fail(''); to('check') }}>回去检查</button><button className="btn fill" onClick={() => void run()}>重试</button></> : stage === 'end' && !render ? <button className="btn soft" onClick={() => to('check')}>重新写一份</button> : undefined}>
-    {stage === 'check' && <><section className="card stack tight"><h3 style={{ display: 'flex', gap: 8, alignItems: 'center' }}><ShieldCheck size={20} color="var(--green)" />先处理个人信息，再发送</h3><p className="note">换成什么由你填，程序不会替你编。真实信息只留在这台设备上，收到回答后自动换回来。</p></section>
+    {stage === 'check' && <><section className="card stack tight"><h3 style={{ display: 'flex', gap: 8, alignItems: 'center' }}><ShieldCheck size={20} color="var(--green)" />{left ? '先隐去个人信息，再发送' : 'AI 只会看到隐私版'}</h3><p className="note">{left ? '可以一键换成 XXX，也可以自己填虚构的内容，程序不会替你编。' : '下面的全文就是会发出去的全部内容。'}真实信息只留在这台设备上，收到回答后自动换回来；光写 XXX 的地方要你自己补。</p></section>
       {overflow(input) > 0 && <section className="card"><p className="note" style={{ color: 'var(--amber)' }}>内容太长，简历末尾约 {overflow(input)} 字这次不会发出去。下面看到的全文，就是会发出的全部内容。</p></section>}
-      <GuardList g={g} /><GuardText g={g} />
+      {ready && g.r?.items.length ? <details><summary className="more" style={{ width: 'max-content' }}>改一改已隐去的 {g.r.items.length} 项</summary><div style={{ marginTop: 12 }}><GuardList g={g} /></div></details> : <GuardList g={g} />}<GuardText g={g} />
       <details><summary className="more" style={{ width: 'max-content' }}>一起发出的写作要求</summary><section className="card pre note" style={{ marginTop: 12 }}>{rules()}</section></details></>}
     {stage === 'run' && !text && <p className="muted" role="status" style={{ display: 'flex', gap: 10, alignItems: 'center' }}><LoaderCircle className="spin" size={20} />正在想，一般十几秒</p>}
     {text && stage !== 'check' && !(error && render) && (render ? render(text, stage === 'run') : <AiText text={text} copy={stage === 'end'} />)}

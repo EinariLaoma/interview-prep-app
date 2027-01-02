@@ -1,6 +1,6 @@
 import { useDeferredValue, useEffect, useMemo, useRef, useState } from 'react'
 import { ArrowDownWideNarrow, Bell, BellRing, Building2, ChevronDown, CloudOff, Compass, Ellipsis, ExternalLink, Globe, LoaderCircle, PencilLine, SearchX, SlidersHorizontal } from 'lucide-react'
-import { filterJobs, noFilter, type Company, type Filter, type Job } from '../shared/feed'
+import { filterJobs, noFilter, segments, type Company, type Filter, type Job } from '../shared/feed'
 import { clean, cityOf, degrees, skillsOf } from '../shared/text'
 import { factsOf, salaryOf, scamOf } from '../shared/jd'
 import { Again, useBase, useKept } from './kept'
@@ -8,7 +8,7 @@ import { FIT, kindsOf, rank, wants } from '../shared/match'
 import { expressions } from '../shared/tavily'
 import { webSearch, type WebHit } from '../shared/websearch'
 import platforms from '../data/platforms.json'
-import portals from '../data/portals.json'
+import portalData from '../data/portals.json'
 import bossCities from '../data/boss_cities.json'
 import { Avatar, Chips, Done, Empty, Field, Page, Row, SearchBox, Section, Select, Sheet, go, useApp, useMore } from './ui'
 import { groupsOf, refresh, useFeed, useMatches, useVisible } from './feed'
@@ -17,6 +17,7 @@ import { ResearchSheet } from './research'
 import { id, now } from './storage'
 import { searchSecret } from './keys'
 
+const portals: Portal[] = portalData
 type Panel = '' | 'city' | 'family' | 'filter' | 'more' | 'companies' | 'web' | 'platforms' | 'add'
 let kept: { f: Filter; sort: string } = { f: noFilter, sort: '' }
 /** 从今日页带条件跳进来。 */
@@ -71,8 +72,8 @@ export function Jobs() {
         : <Empty icon={<SearchX size={34} />} title="没有符合的岗位" action={<>{any ? <button className="btn fill" onClick={() => setF(noFilter)}>清除筛选</button> : null}<button className="btn plain" onClick={() => show('web')}>去全网找</button></>}>换个说法，或者放宽城市试试。</Empty>}{end}</section>}
     {panel === 'city' && <CitySheet value={f.cities} on={cities => set({ cities })} close={() => show('')} />}
     {panel === 'family' && <Sheet title="方向" close={() => show('')} foot={<Done act={() => { }}>看 {jobs.length} 个岗位</Done>}><Chips label="方向" options={feed?.families.map(x => x[0]) ?? []} value={f.families} on={families => set({ families })} /><p className="note">按岗位名称归类，拿不准时直接搜关键词更准。</p></Sheet>}
-    {panel === 'filter' && <Sheet title="筛选" close={() => show('')} foot={<><button className="btn soft" onClick={() => set({ industries: [], degree: 0 })}>重置</button><Done act={() => { }}>看 {jobs.length} 个岗位</Done></>}><section className="sect"><h2>我的学历</h2><Chips label="学历" options={degrees.slice(1)} value={f.degree ? [degrees[f.degree]] : []} on={v => set({ degree: v.length ? degrees.indexOf(v.at(-1)!) : 0 })} /><p className="note">隐藏要求更高的岗位，没写明学历的保留。</p></section><section className="sect"><h2>行业</h2><Chips label="行业" options={feed?.industries.map(x => x[0]) ?? []} value={f.industries} on={industries => set({ industries })} /></section></Sheet>}
-    {panel === 'more' && <Sheet title="更多找岗位的方式" close={() => show('')}><section className="list"><Row icon={<Building2 />} title="按企业看" sub={'已接入的 ' + (feed?.companies.length ?? '') + ' 家官网，可以关注'} act={() => show('companies')} /><Row icon={<Compass />} color="#1fa862" title="招聘平台和口碑" sub="BOSS、猎聘、国聘、小红书、企查查等" act={() => show('platforms')} /><Row icon={<Globe />} color="#7b5cf0" title="全网搜索" sub="用搜索引擎补充没接入的企业" act={() => show('web')} /><Row icon={<PencilLine />} color="#dd8408" title="手动添加岗位" sub="把别处看到的岗位加进来一起管" act={() => show('add')} /></section></Sheet>}
+    {panel === 'filter' && <Sheet title="筛选" close={() => show('')} foot={<><button className="btn soft" onClick={() => set({ industries: [], degree: 0 })}>重置</button><Done act={() => { }}>看 {jobs.length} 个岗位</Done></>}><section className="sect"><h2>我的学历</h2><Chips label="学历" options={degrees.slice(1)} value={f.degree ? [degrees[f.degree]] : []} on={v => set({ degree: v.length ? degrees.indexOf(v.at(-1)!) : 0 })} /><p className="note">隐藏要求更高的岗位，没写明学历的保留。</p></section><section className="sect"><h2>行业</h2><Chips label="行业" options={feed?.industries.map(x => x[0]) ?? []} value={f.industries} on={industries => set({ industries })} /></section>{!!feed?.segments.length && <section className="sect"><h2>新能源细分</h2><Chips label="新能源细分" options={feed.segments.map(x => x[0])} value={f.industries} on={industries => set({ industries })} /></section>}</Sheet>}
+    {panel === 'more' && <Sheet title="更多找岗位的方式" close={() => show('')}><section className="list"><Row icon={<Building2 />} title="按企业看" sub={'已接入 ' + (feed?.companies.length ?? '') + ' 家官网，另有 ' + portals.length + ' 家可直达，可按锂电、储能等细分看'} act={() => show('companies')} /><Row icon={<Compass />} color="#1fa862" title="招聘平台和口碑" sub="BOSS、猎聘、国聘、小红书、企查查等" act={() => show('platforms')} /><Row icon={<Globe />} color="#7b5cf0" title="全网搜索" sub="用搜索引擎补充没接入的企业" act={() => show('web')} /><Row icon={<PencilLine />} color="#dd8408" title="手动添加岗位" sub="把别处看到的岗位加进来一起管" act={() => show('add')} /></section></Sheet>}
     {panel === 'companies' && <Companies open={pick} close={() => show('')} />}{panel === 'web' && <Web role={f.text || p.preferences.roles.split('、')[0]} city={f.cities[0] || p.preferences.cities.split('、')[0]} close={() => show('')} />}{panel === 'platforms' && <Platforms words={[f.text || p.preferences.roles.split('、')[0], f.cities[0] || p.preferences.cities.split('、')[0]]} close={() => show('')} />}{panel === 'add' && <AddJob close={() => show('')} />}
     {company && <CompanySheet company={company} close={() => pick(null)} />}{view && <JobSheet view={view} close={() => open(null)} />}
   </Page>
@@ -87,12 +88,18 @@ function CitySheet({ value, on, close }: { value: string[]; on: (v: string[]) =>
     <section className="sect"><h2>{q ? '搜索结果' : '岗位最多的城市'}</h2><div className="chips">{shown.map(([c, n]) => <button key={c} className={'chip' + (value.includes(c) ? ' on' : '')} aria-pressed={value.includes(c)} onClick={() => toggle(c)}>{c}<span className="num" style={{ opacity: .55, fontSize: '.8rem' }}>{n}</span></button>)}</div>{!shown.length && <p className="muted">已接入的企业在这里暂时没有岗位。</p>}</section></Sheet>
 }
 function Companies({ open, close }: { open: (c: Company) => void; close: () => void }) {
-  const { feed } = useFeed(), { data } = useApp(), [q, type] = useState(''), follows = data.personal.follows
-  const list = (feed?.companies ?? []).filter(c => c.count > 0 && clean(c.n + c.i).includes(clean(q))).sort((a, b) => +follows.includes(b.id) - +follows.includes(a.id) || b.count - a.count)
+  const { feed } = useFeed(), { data } = useApp(), [q, type] = useState(''), [seg, S] = useState(''), follows = data.personal.follows, direct = portals.filter(x => (!seg || x.seg?.includes(seg)) && clean(x.name + x.group + (x.seg ?? []).join('')).includes(clean(q)))
+  const list = (feed?.companies ?? []).filter(c => c.count > 0 && (!seg || c.g?.includes(seg)) && clean(c.n + c.i + (c.g ?? []).join('')).includes(clean(q))).sort((a, b) => +follows.includes(b.id) - +follows.includes(a.id) || b.count - a.count)
   return <Sheet title="按企业看" close={close} tall><SearchBox label="搜索企业" value={q} on={type} placeholder="企业名或行业" />
-    <section className="list" style={{ '--inset': '77px' } as React.CSSProperties}>{list.map(c => <Row key={c.id} lead={<Avatar name={c.n} />} title={c.n} sub={c.i + (c.fresh ? ' · 新上 ' + c.fresh : '') + (c.s === 'fail' ? ' · 暂未取到' : '')} value={<span className="num">{c.count || ''}</span>} act={() => open(c)} />)}</section>
-    {!list.length && <p className="muted">没有接入这家。可以在“招聘平台和口碑”里找官网入口，或用全网搜索。</p>}</Sheet>
+    <div className="chips scroll" style={{ marginBlock: -8 }}>{segments.map(s => <button key={s} className={'chip' + (seg === s ? ' on' : '')} aria-pressed={seg === s} onClick={() => S(seg === s ? '' : s)}>{s}</button>)}</div>
+    {list.length > 0 && <p className="note num">{list.length} 家每天自动更新岗位{direct.length > 0 && '，下面还有 ' + direct.length + ' 家只能去官网看'}</p>}
+    <section className="list" style={{ '--inset': '77px' } as React.CSSProperties}>{list.map(c => <Row key={c.id} lead={<Avatar name={c.n} />} title={c.n} sub={(c.g?.join('、') || c.i) + (c.fresh ? ' · 新上 ' + c.fresh : '') + (c.s === 'fail' ? ' · 暂未取到' : '')} value={<span className="num">{c.count || ''}</span>} act={() => open(c)} />)}</section>
+    {direct.length > 0 && <Section title="去官网看"><p className="note">这些官网不公开岗位列表，或者要在网页里才能看，程序读不到。看中的可以手动添加回来。</p><Portals list={direct} /></Section>}
+    {!list.length && !direct.length && <p className="muted">没有收录这家。可以用全网搜索，或在“招聘平台和口碑”里找。</p>}</Sheet>
 }
+type Portal = { name: string; group: string; url: string; seg?: string[] }
+/** 没找到官网招聘页的，只能按名字去搜，写明白，不冒充官网。 */
+const Portals = ({ list }: { list: Portal[] }) => <section className="list" style={{ '--inset': '67px' } as React.CSSProperties}>{list.map(x => <Row key={x.name} lead={<Avatar name={x.name} size="sm" />} title={x.name} sub={(x.seg?.join('、') ?? x.group) + (x.url ? '' : ' · 没找到招聘页，点开搜索')} href={x.url || 'https://www.baidu.com/s?wd=' + encodeURIComponent(x.name + ' 官网 招聘')} />)}</section>
 export function Platforms({ words, close }: { words: string[]; close: () => void }) {
   const { toast } = useApp(), [role, r] = useState(words[0] ?? ''), [city, c] = useState(words[1] ?? ''), phone = matchMedia('(pointer:coarse)').matches, text = [role, city].filter(Boolean).join(' ')
   const link = (x: typeof platforms[number]) => {
@@ -102,7 +109,7 @@ export function Platforms({ words, close }: { words: string[]; close: () => void
   const copy = () => { if (text) navigator.clipboard?.writeText(text).then(() => toast('已复制“' + text + '”，到那边粘贴就行'), () => { }) }
   return <Sheet title="招聘平台和口碑" close={close} tall><div className="two"><Field name="岗位" value={role} on={r} placeholder="例如 工艺工程师" /><Field name="城市" value={city} on={c} placeholder="例如 常州" /></div>
     {[...new Set(platforms.map(x => x.group))].map(g => <Section key={g} title={g}><section className="list" style={{ '--inset': '67px' } as React.CSSProperties}>{platforms.filter(x => x.group === g).map(x => <Row key={x.name} lead={<Avatar name={x.name} size="sm" />} title={x.name} sub={(phone ? x.mobile : x.desktop).includes('{q}') ? '带着关键词打开' : '打开后粘贴关键词'} href={link(x)} act={copy} />)}</section></Section>)}
-    <Section title="没接入的重点企业"><p className="note">这些官网没有公开可读的岗位列表，只能点进去看。看中的可以手动添加回来。</p><section className="list" style={{ '--inset': '67px' } as React.CSSProperties}>{portals.map(x => <Row key={x.name} lead={<Avatar name={x.name} size="sm" />} title={x.name} sub={x.group} href={x.url} />)}</section></Section></Sheet>
+    <Section title="没接入的重点企业"><p className="note">这些官网没有公开可读的岗位列表，只能点进去看。新能源企业在“按企业看”里，可以按细分找。</p><Portals list={portals.filter(x => x.group !== '新能源')} /></Section></Sheet>
 }
 
 type Draft = { company: string; title: string; city: string; url: string; kind: string; desc: string; salary: string; degree: string; years: string }

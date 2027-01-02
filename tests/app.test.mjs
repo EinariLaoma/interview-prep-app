@@ -12,7 +12,7 @@ import { ics } from '../shared/ics.ts'
 import { calculate, compare, money, raise, takeHome } from '../shared/offer.ts'
 import { webSearch } from '../shared/websearch.ts'
 import { canonical, expressions, planSearch, provider } from '../shared/tavily.ts'
-import { parse } from '../src/resume.ts'
+import { parse, resumeForAi } from '../src/resume.ts'
 import { pickQuestions } from '../src/questions.ts'
 import { signItems } from '../src/contract.ts'
 import { families } from '../shared/text.ts'
@@ -232,7 +232,7 @@ test('今天要做的：过期日程、两天内面试、到期 Offer、七天�
 test('简历导出 Word：内容完整、特殊字符不破坏文件，能被自己的导入功能读回来', async () => {
   const { default: mammoth } = await import('mammoth'), b = { ...emptyBody(), name: '示例', role: '工艺工程师', phone: '', education: '2021.09-2025.06 示例大学 材料', work: '2024.07-2024.09 示例工坊 实习\n• 良率 <92% 提升到 97% & 稳定', skills: 'SPC、DOE' }
   const text = (await mammoth.extractRawText({ buffer: Buffer.from(resumeDocx(b)) })).value
-  for (const s of ['示例', '求职意向：工艺工程师', '教育背景', '2021.09-2025.06 示例大学 材料', '良率 <92% 提升到 97% & 稳定', 'SPC、DOE']) assert(text.includes(s), s)
+  for (const s of ['示例', '求职意向：工艺工程师', '教育背景', '2021.09 – 2025.06', '示例大学   材料', '良率 <92% 提升到 97% & 稳定', 'SPC、DOE']) assert(text.includes(s), s)
   assert(!text.includes('项目经历'))
 })
 test('排除、订阅、AI 草稿能存，旧数据没有这些字段也能读，合并不丢', () => {
@@ -306,4 +306,50 @@ test('资料损坏：原始记录能导出且不含密钥，用备份能重建�
   localStorage.removeItem(lost); assert.throws(() => readData(), /数据缺失/)
   const raw = rawDump(); assert(raw.includes(keep) && !raw.includes(fakeKey))
   rebuild(sample()); assert.equal(Object.keys(readData().personal.jobs).length, 1); assert(localStorage.getItem(keep)); assert(localStorage.getItem(P + 'broken')); putSecret(''); await reset()
+})
+
+// —— 隐私版与模板 ——
+import { gunzipSync } from 'fflate'
+import { veil } from '../src/privacy.ts'
+import { compose, entriesOf, noChoice, templates, workedOf } from '../src/layout.ts'
+import { openFace } from '../src/pdf.ts'
+const full = () => parse('张小样\n性别：男  出生年月：1998.05  籍贯：江苏盐城  电话：138' + '00001111\n邮箱：ab' + '@cd.cn | 现居：常州\n教育背景\n2016.09-2020.06 江南示范大学 材料 本科\n工作经历\n2022.07-至今 示例新能源科技有限公司 工艺工程师\n负责涂布，张小样带队与国轩高科对接\n自我评价\n踏实\n专业技能\nDOE')
+test('导入：籍贯、性别、出生年月单独收着，不混进经历，也不进给 AI 的内容', () => {
+  const b = full(); assert.equal(b.more, '性别：男\n出生年月：1998.05\n籍贯：江苏盐城'); assert.deepEqual([b.name, b.city, b.summary, b.email], ['张小样', '常州', '踏实', 'ab' + '@cd.cn']); assert(!/盐城|1998/.test(b.work + b.education))
+  const d = blank().personal; d.revisions.v = { id: 'v', resumeId: 'r', createdAt: now(), body: b }; d.resumes.r = { id: 'r', label: 'x', headRevisionId: 'v' }; d.preferences.activeResumeId = 'r'; const t = resumeForAi(d); assert(t.includes('踏实')); assert(!/盐城|1998|1380000|cd\.cn/.test(t))
+  assert.equal(parse('工作经历\n甲厂\n性别比例统计').work, '甲厂\n性别比例统计')
+})
+test('隐私版：没处理完拿不到；一键 XXX 后没有任何真实信息；姓名和籍贯不许照发；各栏不串', () => {
+  const b = full(), policy = terms => ({ mode: 'alias', terms, previewBeforeSend: true }), r = veil(b, policy([])); assert.equal(r.body, null); assert(r.left >= 8)
+  const all = action => r.items.map(i => ({ real: i.real, kind: i.kind, alias: '', action })), m = veil(b, policy(all('mask'))); assert.equal(m.left, 0)
+  const s = JSON.stringify(m.body); assert(!/张小样|1380000|cd\.cn|江南示范|示例新能源|国轩|盐城|1998/.test(s), s); assert.equal(m.body.name, 'XXX'); assert.match(m.body.work, /XXX公司1 工艺工程师\n负责涂布，XXX带队与XXX公司2对接/); assert.match(m.body.education, /XXX大学 材料 本科/); assert.equal(m.body.summary, '踏实'); assert.match(m.body.more, /籍贯：XXX/)
+  const k = veil(b, policy(all('keep'))); for (const x of ['张小样', '江苏盐城', '138' + '00001111']) assert(k.items.find(i => i.real === x && !i.choice), x)
+  const own = veil(b, policy(all('mask').map(t => t.real === '张小样' ? { ...t, action: 'replace', alias: '林远山' } : t))); assert.equal(own.body.name, '林远山'); assert(own.body.work.includes('林远山带队'))
+})
+test('XXX：带类别的能换回真名，光是 XXX 的不乱换；AI 自己写的 XXX 不误报', () => {
+  const t = (real, kind, action = 'mask') => ({ real, kind, alias: '', action }), r = review({ job: '', mine: '张小样在国轩高科和亿纬锂能做过，毕业于江南示范大学' }, { mode: 'alias', terms: [t('张小样', '姓名'), t('国轩高科', '公司'), t('亿纬锂能', '公司'), t('江南示范大学', '院校')], previewBeforeSend: true }, [{ ...emptyBody(), name: '张小样' }])
+  assert.equal(r.text, 'XXX在XXX公司1和XXX公司2做过，毕业于XXX大学'); assert.equal(r.restore('XXX公司2比XXX公司1大，XXX大学不错，XXX 岗位'), '亿纬锂能比国轩高科大，江南示范大学不错，XXX 岗位'); assert.deepEqual(r.altered('XXX 某岗位，XXX集团'), [])
+})
+test('“助理工艺工程师”里的“助理工”不是学校；没填年限时看经历判断先后', () => {
+  const r = review({ job: '', mine: '甲方 助理工艺工程师，物理工程，江南理工 2020' }, { mode: 'alias', terms: [], previewBeforeSend: true }); assert.deepEqual(r.items.filter(i => i.kind === '院校').map(i => i.real), ['江南理工'])
+  const b = { ...emptyBody(), work: '2020.07-2022.06 甲公司 工程师' }; assert(workedOf(-1, b) && !workedOf(0, b) && !workedOf(-1, { ...b, work: '2024.07-2024.09 甲公司 实习' }))
+})
+test('条目整理：时间在前在后、单独一行都认得，要点和名目分开', () => {
+  const e = entriesOf('work', '2022年7月~至今 甲公司 | 工程师\n1、负责涂布\n工作内容：压片\n乙公司\n2020.07-2022.06\n助理\n• 巡检'); assert.deepEqual(e.map(x => [x.title, x.date]), [['甲公司', '2022.07 – 至今'], ['乙公司', '2020.07 – 2022.06']]); assert.deepEqual(e[0].lines, [{ t: '负责涂布', dot: true, lab: '' }, { t: '压片', dot: false, lab: '工作内容：' }]); assert.deepEqual(e[1].sub, ['助理'])
+})
+test('八套模板：都能生成合法 PDF，文字可以原样读出来，超长内容会分页，生僻字不丢', async () => {
+  const load = k => ['400-a', '700-a', '400-b', '700-b'].map(s => openFace(gunzipSync(readFileSync('public/fonts/' + k + '-' + s + '.bin')))), F = { sans: load('sans'), serif: load('serif') }, { getDocument } = await import('pdfjs-dist/legacy/build/pdf.mjs')
+  const b = { ...full(), name: '赵赟垚' }, big = { ...b, work: Array.from({ length: 30 }, (_, i) => '2020.01-2021.01 第' + i + '家工坊 工程师\n• ' + '负责参数优化与异常处理。'.repeat(8)).join('\n') }
+  for (const t of templates) for (const [x, many] of [[b, false], [big, true]]) {
+    const r = compose(x, true, { ...noChoice, t: t.id }, F[t.serif ? 'serif' : 'sans']); assert.equal(r.n > 1, many, t.id); assert.equal(r.pdf.missing.size, 0)
+    const doc = await getDocument({ data: r.pdf.build('测试'), disableFontFace: true, useWorkerFetch: false, verbosity: 0 }).promise; let s = ''; for (let i = 1; i <= doc.numPages; i++) s += (await (await doc.getPage(i)).getTextContent()).items.map(v => v.str).join('')
+    assert(s.includes('赵赟垚') && s.includes('工作经历') && s.includes('教育背景'), t.id + ' 名字和栏目名中间不能读出空格'); s = s.replace(/\s/g, ''); for (const w of ['赵赟垚', '江南示范大学', '踏实', 'DOE', many ? '第29家工坊' : '示例新能源科技有限公司']) assert(s.includes(w), t.id + w)
+  }
+  // 只有常用字文件时，能报出缺了哪些字
+  assert.deepEqual([...compose({ ...b, name: '赵垚' }, true, noChoice, [F.sans[0], F.sans[1]]).pdf.missing], ['垚'])
+})
+test('旧备份没有自我评价、籍贯、模板这几项也能读；只换过模板的简历合并后不变成两份', () => {
+  const d = blank(), p = d.personal; p.revisions.v = { id: 'v', resumeId: 'r', createdAt: now(), body: { ...emptyBody(), name: '示例' } }; p.resumes.r = { id: 'r', label: 'x', headRevisionId: 'v' }; p.preferences.activeResumeId = 'r'
+  const old = JSON.parse(JSON.stringify(d)); delete old.personal.revisions.v.body.summary; delete old.personal.revisions.v.body.more; const back = decode(JSON.stringify({ schemaVersion: 3, exportedAt: now(), data: old })); assert.equal(back.personal.revisions.v.body.more, '')
+  p.resumes.r.look = { t: 'song', color: '#1f5a4c', size: 0, more: false }; d.settings.privacy.terms.push({ real: '示例', kind: '姓名', alias: '', action: 'mask' }); const m = combine(check(d), back); assert.equal(Object.keys(m.personal.resumes).length, 1); assert.equal(m.personal.resumes.r.look.t, 'song'); assert.equal(m.settings.privacy.terms[0].action, 'mask')
 })

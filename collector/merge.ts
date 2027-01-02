@@ -17,7 +17,7 @@ export function merge(prev: RawFeed | null, outcomes: Outcome[], today: number, 
   const ci = new Map<string, number>(), ti = new Map<string, number>()
 
   for (const { entry, result } of outcomes) {
-    const old = before.get(entry.id), head = { id: entry.id, n: entry.name, i: entry.industry, src: entry.source ?? 'beisen' } as const
+    const old = before.get(entry.id), head = { id: entry.id, n: entry.name, i: entry.industry, src: entry.source ?? 'beisen', ...entry.host ? { h: entry.host } : {}, ...entry.seg?.length ? { g: entry.seg } : {} } as const
     // 失败，或突然返回空列表，都不当作“全部下线”。
     let usable = !!result && (result.jobs.length > 0 || !old?.jobs.size), drop: number | undefined
     // 原来有几十上百个，一下子少了一半以上，多半是官网改版或接口少给。先沿用上一版，第二天还这样才采信。

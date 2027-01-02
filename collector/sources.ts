@@ -3,13 +3,15 @@ import { cityFromTitle, cityOf, dayOf, degreeOf, skillsOf, yearsOf } from '../sh
 import { flagsOf, kindOfText, salaryOf, tidyBody, type RawDetail } from '../shared/jd.ts'
 import { Blocked, post, type Http } from './http.ts'
 
-export type Entry = { id: string; name: string; industry: string; alias: string[]; portalId?: string; source?: Source }
+export type Entry = { id: string; name: string; industry: string; alias: string[]; portalId?: string; source?: Source; seg?: string[]; /** 北森的自有域名，或大易的站点编号 */ host?: string }
 export type Found = { key: string; title: string; type: number; cities: string[]; posted: number; degree: number; years: number; tags: string[]; salary?: string; flags?: number; detail?: RawDetail }
+/** 上一版里这个岗位的记录，以及是否已经有详情。 */
+export type Prior = (key: string) => (Found & { full: boolean }) | undefined
 export type Result = { jobs: Found[]; total: number; complete: boolean; /** false 表示比官网声明的总数少几个，缺的不能马上当下线 */ exact?: boolean; note?: string }
 
 const text = (x: unknown) => typeof x === 'string' ? x.replace(/<[^>]*>/g, ' ').replace(/&nbsp;/g, ' ').trim() : ''
 /** 标题里偶尔混入联系方式，公开数据里一律去掉。 */
-export const tidyTitle = (s: string) => text(s).replace(/[（(]J\d{3,}[）)]/g, '').replace(/[\w.+-]+@[\w.-]+/g, '').replace(/1[3-9]\d{9}/g, '').replace(/\s+/g, ' ').trim().slice(0, 80)
+export const tidyTitle = (s: string) => text(s).replace(/[（(]J?\d{3,8}[）)]/g, '').replace(/[\w.+-]+@[\w.-]+/g, '').replace(/1[3-9]\d{9}/g, '').replace(/\s+/g, ' ').trim().slice(0, 80)
 /** 无效日期（如 0001-01-01）记 0。 */
 export function postedDay(v: unknown): number {
   if (typeof v === 'number') return v > 1e12 ? dayOf(v) : 0
@@ -44,7 +46,7 @@ export function beisenType(row: Row, asked = 0) {
   return [1, 2, 3].includes(id) ? id : asked || (/20\d\d届|应届|管培/.test(text(row.JobAdName)) ? 2 : 0)
 }
 export async function beisen(c: Entry, http: Http, known: boolean): Promise<Result> {
-  const base = 'https://' + c.id + '.zhiye.com'
+  const base = 'https://' + (c.host ?? c.id + '.zhiye.com')
   let portalId = c.portalId ?? '', note = ''
   if (!portalId || !known) {
     const html = await http.text(base + '/')
@@ -103,5 +105,48 @@ export async function tencent(_: Entry, http: Http): Promise<Result> {
   }
   return { jobs: [...all.values()], total, complete: all.size >= total * .98, exact: all.size >= total }
 }
-export const collect = (c: Entry, http: Http, known: boolean) => c.source === 'tencent' ? tencent(c, http) : beisen(c, http, known)
+
+// ---------- 大易 ----------
+// 列表接口不带正文，学历和职责要逐个岗位再取一次。每次只补一部分，新发布的优先，已有的不重复取。
+const DETAILS = 160, SPAN = 200_000
+const form = (o: Record<string, string>): RequestInit => ({ method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams(o) })
+const real = (v: unknown) => v === 'undefined' || v === 'null' ? '' : text(v)
+export async function hotjob(c: Entry, http: Http, prior: Prior = () => undefined, now = Date.now): Promise<Result> {
+  const api = (path: string, o: Record<string, string>) => http.json('https://wecruit.hotjob.cn/wecruit/positionInfo/' + path + '/' + c.host + '?iSaJAx=isAjax&request_locale=zh_CN', form(o))
+  // 同一个岗位两边都挂时，以先看到的社招为准
+  const kinds: [string, number][] = [['2', 1], ['1', 2], ['12', 3]], rows = new Map<string, [Row, number]>(), start = now()
+  let total = 0
+  for (const [code, type] of kinds) for (let page = 1; page <= 200; page++) {
+    const d = await api('listPosition', { isFrompb: 'true', recruitType: code, pageSize: '15', currentPage: String(page) })
+    if (d?.type === 'error') throw Error(text(d.msg).slice(0, 40) || '官网返回错误')
+    const list: Row[] = d?.data?.pageForm?.pageData ?? []
+    for (const r of list) { const k = packKey(String(r.postId ?? '')); if (k && !rows.has(k)) rows.set(k, [r, type]) }
+    if (page === 1) total += Number(d?.data?.positonNum ?? 0) || list.length
+    if (!list.length || page >= Number(d?.data?.pageForm?.totalPage ?? 1)) break
+  }
+  const make = (k: string, r: Row, type: number, d?: Row) => build({
+    key: k, title: real(d?.postName) || real(r.postName), type, places: (real(r.workPlaceStr) || real(d?.workPlaceStr)).split(/[、,，]/).map(s => /全部地区|全国/.test(s) ? '全国' : s), posted: real(r.publishDate) || real(d?.publishDate),
+    degree: real(d?.education) || real(r.educationStr), years: (real(d?.workYears) || real(r.workYears)).replace(/^无经验$/, '经验不限'), duty: String(d?.workContent ?? ''), need: String(d?.serviceCondition ?? ''), salary: real(d?.salary) || real(r.salary), more: [r.recruitNumStr, '', '', real(r.postTypeName), ''],
+  })
+  const out = new Map<string, Found>(), queue: [string, Row, number, number][] = []
+  for (const [k, [r, type]] of rows) {
+    const f = make(k, r, type), p = prior(k)
+    if (!f) continue
+    // 标题和发布日期都没变，就沿用上次读到的学历、年限、技能，不再重复取
+    const same = p && p.title === f.title && (!f.posted || p.posted === f.posted)
+    out.set(k, same ? { ...p, type, detail: undefined } : f)
+    if (!same || !p.full) queue.push([k, r, type, f.posted])
+  }
+  queue.sort((a, b) => b[3] - a[3])
+  let n = 0
+  for (const [k, r, type] of queue) {
+    if (n >= DETAILS || now() - start > SPAN) break
+    n++
+    const d = await api('listPositionDetail', { postId: k }).catch(e => { if (e instanceof Blocked) throw e; return null })
+    const f = d?.data && make(k, r, type, d.data)
+    if (f) out.set(k, f)
+  }
+  return { jobs: [...out.values()], total, complete: rows.size >= total * .98, exact: rows.size >= total, note: queue.length > n ? '还有 ' + (queue.length - n) + ' 个岗位的详情，下次接着取' : '' }
+}
+export const collect = (c: Entry, http: Http, known: boolean, prior?: Prior) => c.source === 'tencent' ? tencent(c, http) : c.source === 'hotjob' ? hotjob(c, http, prior) : beisen(c, http, known)
 export { Blocked }

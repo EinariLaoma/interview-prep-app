@@ -23,7 +23,7 @@ export function prepare(data: Data, system: string, input: Input): Plan {
   if (!secret) throw Error('请先在“我的 → AI 助手”里填写密钥')
   const safe = inspect(data, input), text = safe.text
   if (text === null) throw Error('还有 ' + safe.left + ' 处个人信息没处理，不能发送')
-  const rules = system + (safe.aliases.length ? '材料里的部分姓名、学校、公司已换成替代词：' + safe.aliases.map(a => '「' + a + '」').join('、') + '。提到它们时必须一字不差照抄，不要翻译、缩写、改写或加字，也不要猜测真实身份。' : '') + (safe.hidden ? '材料里有些个人信息已经删去，不要追问，也不要补写。' : '')
+  const rules = system + (safe.aliases.length ? '材料里的部分姓名、学校、公司已换成替代词：' + safe.aliases.map(a => '「' + a + '」').join('、') + '。提到它们时必须一字不差照抄，不要翻译、缩写、改写或加字，也不要猜测真实身份。' : '') + (safe.hidden ? '材料里有些个人信息已经删去或写成 XXX，不要追问，也不要补写。' : '')
   if ((rules + text).includes(secret)) throw Error('内容里含有密钥，已拦截')
   return {
     text, system: rules, hidden: safe.hidden,

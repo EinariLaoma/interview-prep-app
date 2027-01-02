@@ -19,8 +19,12 @@ export type RawCompany = {
   miss?: string[]
   /** 收录数突然掉了一半以上的那天。先沿用上一版，第二天还是这样才采信 */
   drop?: number
+  /** 北森用自己域名的写域名；大易写站点编号（SU 开头） */
+  h?: string
+  /** 新能源里的细分，可以有几个 */
+  g?: string[]
 }
-export type Source = 'beisen' | 'tencent'
+export type Source = 'beisen' | 'tencent' | 'hotjob'
 /** [企业序号, 标题, 岗位编号, 类型, 城市序号[], 发布日, 首次发现日, 学历, 年限, 技能序号[], 官网写明的薪资, 留意事项（按位，见 jd.ts 的 flagNames）] */
 export type RawJob = [number, string, string, number, number[], number, number, number, number, number[], string?, number?]
 export type RawFeed = { v: 1; at: string; companies: RawCompany[]; cities: string[]; tags: string[]; jobs: RawJob[] }
@@ -34,17 +38,30 @@ export type Job = {
   posted: number; seen: number; degree: number; years: number; tags: string[]; family: Family
   salary: string; flags: number; isNew: boolean; url: string; hay: string
 }
-export type Feed = { at: number; today: number; companies: Company[]; jobs: Job[]; byId: Map<string, Job>; cities: [string, number][]; families: [Family, number][]; industries: [string, number][] }
+export type Feed = { at: number; today: number; companies: Company[]; jobs: Job[]; byId: Map<string, Job>; cities: [string, number][]; families: [Family, number][]; industries: [string, number][]; segments: [string, number][] }
+
+/** 新能源内部的细分，按产业链顺序。 */
+export const segments = ['锂电池', '固态电池', '储能', '电池材料', '锂电设备', '光伏', '风电', '氢能', '充换电', '电驱电控']
+/** 行业和细分放在同一个多选里：只选大类就看整类；选了细分，就在细分里找，大类里的其他企业不再带出来。 */
+export function inField(c: { i: string; g?: string[] }, picks: string[]) {
+  if (!picks.length) return true
+  const segs = picks.filter(x => segments.includes(x))
+  if (segs.length && c.g?.some(x => segs.includes(x))) return true
+  return picks.includes(c.i) && !(segs.length && c.g?.length)
+}
 
 const uuid = (k: string) => k.length === 32 ? k.replace(/^(.{8})(.{4})(.{4})(.{4})(.{12})$/, '$1-$2-$3-$4-$5') : k
 export const packKey = (id: string) => id.replace(/-/g, '').toLowerCase()
-export function jobUrl(src: Source, company: string, key: string, kind: number) {
+// 页面文件叫 school.html，但详情页只认 campus；写成 school 会一直停在加载中
+const hotPage = (kind: number) => kind === 2 ? 'campus' : kind === 3 ? 'intern' : 'society'
+export function jobUrl(src: Source, company: string, key: string, kind: number, host = '') {
+  if (src === 'hotjob') return 'https://wecruit.hotjob.cn/' + host + '/pb/posDetail.html?postId=' + key + '&postType=' + hotPage(kind)
   if (src === 'tencent') return 'https://careers.tencent.com/jobdesc.html?postId=' + key
   // 北森的详情页按编号取数，路径里的类别只影响页头，不影响内容。
-  return 'https://' + company + '.zhiye.com/' + (kind === 2 ? 'campus' : kind === 3 ? 'intern' : 'social') + '/detail?jobAdId=' + uuid(key)
+  return 'https://' + (host || company + '.zhiye.com') + '/' + (kind === 2 ? 'campus' : kind === 3 ? 'intern' : 'social') + '/detail?jobAdId=' + uuid(key)
 }
-export function siteUrl(src: Source, id: string) {
-  return src === 'tencent' ? 'https://careers.tencent.com/search.html' : 'https://' + id + '.zhiye.com/'
+export function siteUrl(src: Source, id: string, host = '') {
+  return src === 'hotjob' ? 'https://wecruit.hotjob.cn/' + host + '/pb/index.html' : src === 'tencent' ? 'https://careers.tencent.com/search.html' : 'https://' + (host || id + '.zhiye.com') + '/'
 }
 /** 新上：三天内发布，或三天内才首次被采到（基线当天除外）。 */
 export const isFresh = (posted: number, seen: number, since: number, today: number) =>
@@ -63,7 +80,7 @@ const tally = <T extends string>(list: T[]) => {
 export function decode(raw: RawFeed, now = Date.now()): Feed {
   if (raw?.v !== 1 || !Array.isArray(raw.jobs) || !Array.isArray(raw.companies)) throw Error('岗位数据格式不符')
   const today = dayOf(now)
-  const companies: Company[] = raw.companies.map((c, index) => ({ ...c, index, count: 0, fresh: 0, official: siteUrl(c.src, c.id) }))
+  const companies: Company[] = raw.companies.map((c, index) => ({ ...c, index, count: 0, fresh: 0, official: siteUrl(c.src, c.id, c.h) }))
   const jobs: Job[] = []
   for (const [ci, title, key, k, cityIdx, posted, seen, degree, years, tagIdx, salary, flags] of raw.jobs) {
     const company = companies[ci]
@@ -74,7 +91,7 @@ export function decode(raw: RawFeed, now = Date.now()): Feed {
     jobs.push({
       id: company.src + '/' + company.id + '/' + key, key, company, title, kind: kinds[k] ?? '其他', cities, posted, seen, degree, years,
       tags: tagIdx.map(i => raw.tags[i]), family: familyOf(title), salary: salary ?? '', flags: flags ?? 0, isNew: fresh,
-      url: jobUrl(company.src, company.id, key, k), hay: clean(title + ' ' + company.n),
+      url: jobUrl(company.src, company.id, key, k, company.h), hay: clean(title + ' ' + company.n),
     })
   }
   // 同一天的岗位按编号打散，避免整屏都是同一家企业。
@@ -84,6 +101,7 @@ export function decode(raw: RawFeed, now = Date.now()): Feed {
     at: Date.parse(raw.at), today, companies, jobs, byId: new Map(jobs.map(j => [j.id, j])),
     cities: tally(jobs.flatMap(j => j.cities)), families: families.filter(f => fam.has(f)).map(f => [f, fam.get(f)!]),
     industries: tally(jobs.map(j => j.company.i)),
+    segments: segments.map(s => [s, jobs.filter(j => j.company.g?.includes(s)).length] as [string, number]).filter(x => x[1]),
   }
 }
 
@@ -98,7 +116,7 @@ export function filterJobs(jobs: Job[], f: Filter, groups: string[][] = []) {
     (!f.fresh || j.isNew) &&
     (!f.kind || j.kind === f.kind) &&
     (!f.families.length || f.families.includes(j.family)) &&
-    (!f.industries.length || f.industries.includes(j.company.i)) &&
+    inField(j.company, f.industries) &&
     (!f.degree || !j.degree || j.degree <= f.degree) &&
     (!cities.length || j.cities.some(c => c === '全国' || cities.includes(c))) &&
     words.every(any => any.some(w => j.hay.includes(w) || j.tags.some(t => clean(t) === w) || j.cities.some(c => c === w))))

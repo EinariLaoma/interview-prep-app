@@ -27,9 +27,10 @@ const change=z.object({id:key,from:stage.optional(),to:stage,at:instant,memo:txt
 const application=z.object({id:key,jobId:key,stage,history:z.array(change).min(1),submittedAt:instant.optional(),submittedRevisionId:key.optional(),nextAction:txt.optional(),nudged:instant.optional()})
 const agenda=z.object({id:key,jobId:key,applicationId:key,title:txt,startAt:instant,timezone:txt,status:z.enum(['open','done','cancelled']),kind:z.enum(['interview','test','follow-up','other']),location:txt})
 const note=z.object({id:key,applicationId:key,revisionId:key.optional(),stage,happenedAt:instant,questions:z.array(txt),notes:txt})
-// action：换成 alias / 删掉 / 确认不是隐私。旧版没有填替代内容的词，会重新要求填写。
-const identity=z.object({real:txt,alias:txt,kind:txt,action:z.enum(['replace','drop','keep']).default('replace')})
-const profile=z.object({name:txt,phone:txt,email:txt,city:txt,role:txt,school:txt,company:txt,education:txt,work:txt,projects:txt,skills:txt,awards:txt})
+// action：换成 alias / 换成 XXX / 删掉 / 确认不是隐私。旧版没有填替代内容的词，会重新要求填写。
+const identity=z.object({real:txt,alias:txt,kind:txt,action:z.enum(['replace','mask','drop','keep']).default('replace')})
+// more 是籍贯、出生年月、政治面貌这类，默认不写进导出的简历，也永远不给 AI
+const profile=z.object({name:txt,phone:txt,email:txt,city:txt,role:txt,school:txt,company:txt,education:txt,work:txt,projects:txt,skills:txt,awards:txt,summary:txt.default(''),more:txt.default('')})
 const rev=z.object({id:key,resumeId:key,body:profile,createdAt:txt})
 const settings=z.object({
  appearance:z.object({theme:z.enum(['light','dark','system']),fontScale:z.number().int().min(85).max(135).default(100)}).default({theme:'system'}),
@@ -60,7 +61,7 @@ const workspace=z.object({
  sources:z.record(key,z.object({id:key,title:txt,companyId:key,excerpt:txt,url:link,capturedAt:txt})).default({}),
  companies:z.record(key,z.object({id:key,name:txt,official:link,industry:txt,notes:txt})).default({}),
  companyAliases:z.record(key,z.object({id:key,companyId:key,alias:txt})).default({}),
- resumes:z.record(key,z.object({id:key,label:txt,headRevisionId:key})).default({}),
+ resumes:z.record(key,z.object({id:key,label:txt,headRevisionId:key,look:z.object({t:z.string().max(20),color:z.string().max(9),size:z.number().int().min(-1).max(1),more:z.boolean()}).optional()})).default({}),
  revisions:z.record(key,rev).default({}),
  watchGroups:z.record(key,z.object({id:key,name:txt,revision:key.optional(),industry:txt,cities:z.array(txt),roleKeywords:z.array(txt),companyIds:z.array(txt)})).default({}),
  searchSettings:z.object({limit:z.number().int().min(1).max(200),period:z.enum(['off','daily','weekly'])}).default({limit:200,period:'off'})
@@ -68,7 +69,7 @@ const workspace=z.object({
 const schema=z.object({settings:settings.default({}),personal:workspace,demo:workspace.optional()})
 export type Data=z.infer<typeof schema>
 export type Person=Data['personal']
-export type Body=z.infer<typeof profile>
+export type Body=z.output<typeof profile>
 export type Policy=Data['settings']['privacy']
 export function localCompanies(text:string){
  if(text.length>500000)throw Error('名录过大')
@@ -123,6 +124,8 @@ export function decode(s:string){
  }
  return check(b.data)
 }
+// 只换过模板颜色的简历还是同一份，合并时不因此多出一份
+const sig=(v:unknown)=>JSON.stringify(v,(k,x)=>k==='look'?undefined:x)
 export function combine(current:Data,incoming:Data){
  const d=structuredClone(current)
  for(const zone of ['personal','demo'] as const){
@@ -133,7 +136,7 @@ export function combine(current:Data,incoming:Data){
   const groups=['companies','resumes','revisions','sources','companyAliases','jobs','watchGroups','applications','agenda','interviewNotes','offers','practice'] as const
   for(const group of groups)
    // 同一编号的企业和岗位就是同一个，不因为收藏时间不同就留两份；本机的优先，本机空着的用备份补上
-   for(const [k,v] of Object.entries(b[group]))if(group!=='jobs'&&group!=='companies'&&a[group][k]&&JSON.stringify(a[group][k])!==JSON.stringify(v))map.set(k,id())
+   for(const [k,v] of Object.entries(b[group]))if(group!=='jobs'&&group!=='companies'&&a[group][k]&&sig(a[group][k])!==sig(v))map.set(k,id())
   for(const r of Object.values(b.revisions))if(map.has(r.id)&&a.resumes[r.resumeId]&&!map.has(r.resumeId))map.set(r.resumeId,id())
   for(const r of Object.values(b.revisions))if(map.has(r.resumeId)&&!map.has(r.id))map.set(r.id,id())
   // 引用冲突逐层向下传播。两条活跃投递相遇时保留两份独立的岗位快照。
@@ -148,7 +151,7 @@ export function combine(current:Data,incoming:Data){
     for(const f of ['id','resumeId','companyId','headRevisionId','jobId','applicationId','revisionId','matchRevisionId','submittedRevisionId'])if(map.has(v[f]))v[f]=map.get(v[f])
     if((group==='jobs'||group==='companies')&&dest[k]&&v.id===k){const mine=dest[k] as Record<string,unknown>;for(const [f,x] of Object.entries(v))if((mine[f]===undefined||mine[f]===''||f==='kind'&&mine[f]==='其他')&&x!==''&&f!=='matchRevisionId')mine[f]=x;continue}
     if(v.companyIds)v.companyIds=v.companyIds.map((k:string)=>map.get(k)??k)
-    if(dest[k]&&JSON.stringify(v)!==JSON.stringify(dest[k])&&k===v.id)v.id=id()
+    if(dest[k]&&k===v.id){if(sig(v)===sig(dest[k]))continue;v.id=id()}
     dest[v.id]=v
    }
   }

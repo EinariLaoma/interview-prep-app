@@ -1,10 +1,11 @@
 import { useEffect, useMemo, useState, useSyncExternalStore } from 'react'
-import { decode, type Feed, type Meta } from '../shared/feed'
+import { decode, inField, type Feed, type Meta } from '../shared/feed'
 import { rank, score, target, type Score } from '../shared/match'
 import type { Job } from '../shared/feed'
 import type { Person } from './storage'
 import { flagNames, openDetail, shardOf, type Detail, type RawDetail } from '../shared/jd'
 import synonyms from '../data/synonyms.json'
+import { resumeText } from './resume'
 import { P } from './storage'
 
 // 岗位数据：先用本机缓存秒开，再比对版本号，有更新才下载。
@@ -86,16 +87,7 @@ export function useFeedLoader() {
 export type Hit = { job: Job; score: Score }
 let memo: { key: string; feed: Feed | null; map: Map<string, Score>; list: Hit[] } = { key: '', feed: null, map: new Map(), list: [] }
 export const groupsOf = (p: Person) => [...p.synonyms, ...synonyms as string[][]]
-export const resumeText = (p: Person) => {
-  const v = p.revisions[p.resumes[p.preferences.activeResumeId]?.headRevisionId]?.body
-  return v ? [v.role, v.education, v.work, v.projects, v.skills, v.awards].join('\n') : ''
-}
-/** 给 AI 看的简历：分段带标题，既方便模型理解，也让隐私识别知道哪一段是学校、哪一段是公司。 */
-export const resumeForAi = (p: Person) => {
-  const v = p.revisions[p.resumes[p.preferences.activeResumeId]?.headRevisionId]?.body
-  const years = p.preferences.years
-  return v ? ([['工作年限', years < 0 ? '' : years ? years + ' 年' : '应届或不到 1 年'], ['求职意向', v.role], ['教育背景', v.education], ['工作经历', v.work], ['项目经历', v.projects], ['专业技能', v.skills], ['证书与成果', v.awards]] as const).filter(x => x[1].trim()).map(([k, s]) => '【' + k + '】\n' + s.trim()).join('\n') : ''
-}
+export { resumeForAi, resumeText } from './resume'
 /** 全部在招岗位都打分，不再只看“新增”。 */
 export function useMatches(p: Person) {
   const { feed } = useFeed()
@@ -104,7 +96,7 @@ export function useMatches(p: Person) {
     if (memo.key === key && memo.feed === feed) return memo
     const t = target(p.preferences, resume, groupsOf(p)), map = new Map<string, Score>(), list: Hit[] = []
     if (feed && t.ready) for (const job of feed.jobs) {
-      if (t.industries.length && !t.industries.includes(job.company.i)) continue
+      if (!inField(job.company, t.industries)) continue
       const s = score(job, t)
       if (s) { map.set(job.id, s); if (s.value >= 60) list.push({ job, score: s }) }
     }

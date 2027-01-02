@@ -1,16 +1,17 @@
 import type { Body, Policy } from './storage.ts'
 import companies from '../data/companies.json' with { type: 'json' }
 import employers from '../data/employers.json' with { type: 'json' }
+import { moreOf } from './resume.ts'
 
 /**
  * 发给 AI 之前的隐私处理。
  * 规则：程序只负责找出疑似个人信息，绝不自己编替代内容。每一处都要由使用者决定——
- * 换成自己填的词、删掉，或确认它不是隐私。只要还有一处没决定，就拿不到可以发送的文本。
+ * 换成自己填的词、写成 XXX、删掉，或确认它不是隐私。只要还有一处没决定，就拿不到可以发送的文本。
  */
 export type Choice = Policy['terms'][number]
 /** job 是岗位信息（公开内容），mine 是简历、回答这些个人内容。只在 mine 里找，但替换对全文生效。 */
 export type Input = { job: string; mine: string }
-/** strict：联系方式和证件这类，不允许选“保留原样”。loose：性别、年龄等属性，替代内容可以重复，也不参与还原。 */
+/** strict：姓名、联系方式、籍贯和证件这类，不允许选“保留原样”。loose：性别、年龄等属性，替代内容可以重复，也不参与还原。 */
 export type Item = { real: string; kind: string; strict: boolean; loose: boolean; count: number; choice?: Choice; problem: string }
 export type Part = { text: string; state: 'plain' | 'todo' | 'done' | 'keep'; real?: string }
 export type Review = { items: Item[]; left: number; parts: Part[]; text: string | null; hidden: number; aliases: string[]; restore: (s: string) => string; altered: (raw: string) => string[] }
@@ -18,6 +19,8 @@ export type Review = { items: Item[]; left: number; parts: Part[]; text: string 
 const STRICT = ['证件号', '电话', '邮箱', '微信', 'QQ', '主页', '地址', '编号']
 const LOOSE = ['性别', '年龄', '出生年月', '民族', '政治面貌', '婚育', '籍贯']
 export const isStrict = (kind: string) => STRICT.includes(kind)
+/** 写成 XXX 时保留一点类别，AI 才看得懂是学校还是公司。带类别的能换回真名；光是 XXX 的换不回来，留给本人补。 */
+const maskOf = (kind: string, real: string) => kind === '公司' ? 'XXX公司' : kind !== '院校' ? 'XXX' : /中学|高中/.test(real) ? 'XXX中学' : /学院|技校|技师|专科/.test(real) && !/大学/.test(real) ? 'XXX学院' : 'XXX大学'
 const SECRET = /(?:sk-|tvly-|AIza)[\w-]{10,}/
 const esc = (s: string) => s.replace(/[-/\\^$*+?.()|[\]{}]/g, '\\$&')
 const CN = '\u4e00-\u9fff'
@@ -32,7 +35,7 @@ const isName = (s: string) => { const t = s.replace(/\s/g, ''); return new RegEx
 
 const famous = [...new Set([...companies.flatMap(c => [c.name, ...c.alias]), ...employers])].filter(s => s.length > 1 && !/^(?:国投|理想|通威)$/.test(s)).sort((a, b) => b.length - a.length)
 const famousRe = new RegExp(famous.map(s => /^[\x20-\x7e]+$/.test(s) ? `(?<![A-Za-z])${esc(s)}(?![A-Za-z])` : esc(s)).join('|'), 'g')
-const schoolShort = `(?:清华|北大|复旦|浙大|南大|武大|华科|西交|上交|哈工大|哈工程|北航|北理工?|南航|南理工?|西工大|合工大|华工|华理|中科大|国科大|同济|东南大学|中南大学|厦大|山大|川大|重大机械|电子科大|西电|北邮|南邮|[${CN}]{1,2}(?:工大|理工|科大|师大|交大|财大|农大|医大|林大|矿大|海大|工程大))`
+const schoolShort = `(?:清华|北大|复旦|浙大|南大|武大|华科|西交|上交|哈工大|哈工程|北航|北理工?|南航|南理工?|西工大|合工大|华工|华理|中科大|国科大|同济|东南大学|中南大学|厦大|山大|川大|重大机械|电子科大|西电|北邮|南邮|(?![助管处整物代料办经原修护]理工|[${CN}][助管处整物代料办经原修护]理工)[${CN}]{1,2}(?:工大|理工|科大|师大|交大|财大|农大|医大|林大|矿大|海大|工程大))`
 const nations = '汉|回|满|蒙古|藏|维吾尔|壮|苗|彝|土家|布依|侗|瑶|白|朝鲜|哈尼|黎|傣|哈萨克|傈僳|仡佬|拉祜|东乡|佤|水|纳西|羌|土|仫佬|锡伯|柯尔克孜|达斡尔|景颇|毛南|撒拉|布朗|塔吉克|阿昌|普米|鄂温克|怒|京|基诺|德昂|保安|裕固|塔塔尔|畲|高山'
 const politics = '中共预备党员|中共党员|预备党员|共产党员|共青团员|中共|党员|团员|民主党派|无党派人士'
 const provinces = '北京|天津|上海|重庆|河北|山西|辽宁|吉林|黑龙江|江苏|浙江|安徽|福建|江西|山东|河南|湖北|湖南|广东|海南|四川|贵州|云南|陕西|甘肃|青海|台湾|内蒙古|广西|西藏|宁夏|新疆|香港|澳门'
@@ -109,6 +112,8 @@ function detect(text: string, bodies: Body[], job: string): Found[] {
   for (const b of bodies) for (const [kind, v] of [['姓名', b.name], ['院校', b.school], ['公司', b.company], ['电话', b.phone], ['邮箱', b.email]] as const) for (const s of v.split(/[\n、，,;；|｜]/).map(x => x.trim()).filter(x => x.length > 1)) {
     for (const m of text.matchAll(new RegExp(esc(s), 'gi'))) add(m.index, m[0], kind)
   }
+  // “其他个人信息”那一栏里写的，每一条都算。只认“名目：内容”的写法，免得一个“男”字到处命中
+  for (const b of bodies) for (const [k, v] of moreOf(b.more)) if (k) for (const m of text.matchAll(new RegExp(esc(k) + '\\s*[:：]\\s*(' + esc(half(v)) + ')', 'g'))) add(m.index + m[0].length - m[1].length, m[1], LOOSE.includes(k) ? k : /户|祖籍|生源/.test(k) ? '籍贯' : /生日|出生/.test(k) ? '出生年月' : '个人信息')
   const own = bodies.map(b => [b.education, b.work, b.projects, b.awards, b.skills, b.company].join('\n')).join('\n')
   for (const [kind, re] of rules) for (const m of text.matchAll(re)) {
     let real = m.slice(1).find(x => x != null) ?? m[0], at = m.index + m[0].lastIndexOf(real)
@@ -191,8 +196,8 @@ export function review(input: Input, policy: Policy, bodies: Body[] = []): Revie
   let end = 0
   for (const s of queue) { if (s.at < end) continue; cut.push(s); end = s.at + s.real.length; if (!own.has(s)) counts.set(s.real, (counts.get(s.real) ?? 0) + 1) }
 
-  const used = [...counts.keys()], items: Item[] = used.map(real => {
-    const kind = kinds.get(real)!, strict = isStrict(kind), loose = LOOSE.includes(kind), c = choice.get(real)
+  const self = new Set(bodies.map(b => half(b.name.trim())).filter(Boolean)), used = [...counts.keys()], items: Item[] = used.map(real => {
+    const kind = kinds.get(real)!, strict = isStrict(kind) || kind === '籍贯' || self.has(real), loose = LOOSE.includes(kind), c = choice.get(real)
     return { real, kind, strict, loose, count: counts.get(real)!, choice: c, problem: '' }
   })
   const reals = items.filter(i => i.choice?.action !== 'keep').map(i => i.real)
@@ -211,6 +216,9 @@ export function review(input: Input, policy: Policy, bodies: Body[] = []): Revie
       else if (clash(all, v)) i.problem = '原文里本来就有这个词，换一个'
     }
   }
+  // 同类不止一个时编号，XXX公司1、XXX公司2，才分得清谁是谁
+  const masks = new Map<string, string>()
+  for (const i of items) if (i.choice?.action === 'mask') { const m = maskOf(i.kind, i.real), same = items.filter(o => o.choice?.action === 'mask' && maskOf(o.kind, o.real) === m); masks.set(i.real, m + (m !== 'XXX' && same.length > 1 ? same.indexOf(i) + 1 : '')) }
   const left = items.filter(i => !i.choice || i.problem).length, byReal = new Map(items.map(i => [i.real, i])), back = new Map<string, string>()
   const parts: Part[] = []
   let p = 0
@@ -221,7 +229,7 @@ export function review(input: Input, policy: Policy, bodies: Body[] = []): Revie
     const i = byReal.get(s.real)!, c = i.choice
     if (!c || i.problem) parts.push({ text: s.real, state: 'todo', real: s.real })
     else if (c.action === 'keep') parts.push({ text: all.slice(s.at, p), state: 'keep', real: s.real })
-    else { const v = c.action === 'drop' ? '' : c.alias.trim(); parts.push({ text: v, state: 'done', real: s.real }); if (v && !i.loose) back.set(v, s.real) }
+    else { const v = c.action === 'drop' ? '' : c.action === 'mask' ? masks.get(s.real)! : c.alias.trim(); parts.push({ text: v, state: 'done', real: s.real }); if (v && v !== 'XXX' && !i.loose && !(c.action === 'mask' && clash(all, v))) back.set(v, s.real) }
   }
   if (p < all.length) parts.push({ text: all.slice(p), state: 'plain' })
   const aliases = [...back.keys()]
@@ -236,6 +244,21 @@ export function review(input: Input, policy: Policy, bodies: Body[] = []): Revie
     hidden: parts.filter(x => x.state === 'done').length,
     restore: s => re ? s.replace(re, m => back.get(m)!) : s,
     // 回答里出现了替代词的一大截、却不是完整的词，说明 AI 改写过，这处换不回来，要提醒核对
-    altered: raw => { const t = re ? raw.replace(re, '\u0000') : raw; return aliases.filter(a => { const n = Math.max(2, Math.ceil(a.length * .6)); if (a.length < 4) return false; for (let k = 0; k + n <= a.length; k++) { const bit = a.slice(k, k + n); if (!all.includes(bit) && t.includes(bit)) return true } return false }) },
+    altered: raw => { const t = re ? raw.replace(re, '\u0000') : raw; return aliases.filter(a => !a.startsWith('XXX')).filter(a => { const n = Math.max(2, Math.ceil(a.length * .6)); if (a.length < 4) return false; for (let k = 0; k + n <= a.length; k++) { const bit = a.slice(k, k + n); if (!all.includes(bit) && t.includes(bit)) return true } return false }) },
   }
+}
+
+/* —— 隐私版简历 —— */
+const fields: [keyof Body, string][] = [['name', '姓名'], ['role', '求职意向'], ['phone', '电话'], ['email', '邮箱'], ['city', '所在城市'], ['more', '其他个人信息'], ['school', '毕业院校'], ['company', '任职公司'], ['summary', '自我评价'], ['education', '教育背景'], ['work', '工作经历'], ['projects', '项目经历'], ['skills', '专业技能'], ['awards', '证书与成果']]
+export const unmark = (s: string) => s.replace(/[\ue100-\ue1ff]/g, '')
+const mark = (i: number) => String.fromCharCode(0xe100 + i)
+/** 整份简历连成一段，每栏开头留一个看不见的记号，处理完还能拆回去。 */
+export const wholeText = (b: Body) => fields.map(([k, n], i) => '【' + n + '】' + mark(i) + '\n' + b[k].replace(/[\ue100-\ue1ff]/g, '').trim()).join('\n')
+/** 按使用者的决定生成隐私版。还有没决定的，body 就是 null，拿不到半成品。 */
+export function veil(b: Body, policy: Policy, others: Body[] = []): { left: number; items: Item[]; body: Body | null } {
+  const r = review({ job: '', mine: wholeText(b) }, policy, [b, ...others])
+  if (r.text === null) return { left: r.left, items: r.items, body: null }
+  const out = { ...b }, text = r.text
+  fields.forEach(([k, n], i) => { const head = '【' + n + '】' + mark(i) + '\n', from = text.indexOf(head), to = i + 1 < fields.length ? text.indexOf('\n【' + fields[i + 1][1] + '】' + mark(i + 1)) : text.length; if (from < 0 || to < from) throw Error('隐私版生成失败，请检查简历里的特殊符号'); out[k] = text.slice(from + head.length, to).trim() })
+  return { left: 0, items: r.items, body: out }
 }
