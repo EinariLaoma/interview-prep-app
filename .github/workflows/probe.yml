@@ -1,10 +1,16 @@
-name: 探针-岗位详情字段
-on: { push: { branches: [probe/detail-fields] } }
-permissions: { contents: read }
+name: 临时探针
+on:
+  push:
+    branches: ['probe/**']
+permissions:
+  contents: read
 jobs:
   probe:
     runs-on: ubuntu-latest
-    timeout-minutes: 8
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24 }
       - run: node probe/probe.mjs
+      - run: gzip -9c probe-out.json | base64 -w 0 | fold -w 3000 | sed 's/^/@@/'
