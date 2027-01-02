@@ -1,19 +1,20 @@
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { createRoot } from 'react-dom/client'
-import { BriefcaseBusiness, CircleAlert, CircleCheck, Mic, Send, Sun, UserRound } from 'lucide-react'
+import { BriefcaseBusiness, CalendarCheck2, CircleAlert, CircleCheck, Mic, Send, UserRound } from 'lucide-react'
 import { AppContext, go, useApp } from './ui'
 import { dropOldSecrets } from './keys'
 import { P, keepStorage, readData, save, type Data } from './storage'
 import { useUpdate } from './pwa/update'
 import { useFeedLoader } from './feed'
-import { Today, skyOf } from './today'
+import { Backdrop } from './backdrop'
+import { Today } from './today'
 import { Jobs } from './jobs'
 import { Track } from './track'
 import { Prep } from './prep'
 import { Me } from './me'
 import './style.css'
 
-const tabs = [['today', '今日', Sun], ['jobs', '职位', BriefcaseBusiness], ['track', '投递', Send], ['prep', '准备', Mic], ['me', '我的', UserRound]] as const
+const tabs = [['today', '今日', CalendarCheck2], ['jobs', '职位', BriefcaseBusiness], ['track', '投递', Send], ['prep', '准备', Mic], ['me', '我的', UserRound]] as const
 /** 旧版地址仍然能打开。 */
 const moved: Record<string, string> = { resumes: 'prep/resume', practice: 'prep', settings: 'me', 'jobs/pipeline': 'track', 'jobs/monitor': 'jobs', 'jobs/clips': 'track', 'jobs/detail': 'track' }
 function readPath() { const p = location.hash.slice(2) || 'today', a = p.split('/'); return (moved[a.slice(0, 2).join('/')] ?? moved[a[0]] ?? p).split('/') }
@@ -47,12 +48,12 @@ function App() {
   useLayoutEffect(() => {
     const media = matchMedia('(prefers-color-scheme:dark)'), apply = () => {
       const root = document.documentElement, dark = theme === 'dark' || (theme === 'system' && media.matches)
-      root.dataset.theme = dark ? 'dark' : 'light'; root.dataset.sky = skyOf(new Date().getHours()); root.dataset.page = page
+      root.dataset.theme = dark ? 'dark' : 'light'; root.dataset.page = page
       const color = getComputedStyle(root).getPropertyValue('--cap').trim()
       document.querySelector('meta[name=theme-color]')?.setAttribute('content', color)
     }
-    apply(); media.addEventListener('change', apply); const t = setInterval(apply, 600000)
-    return () => { media.removeEventListener('change', apply); clearInterval(t) }
+    apply(); media.addEventListener('change', apply)
+    return () => { media.removeEventListener('change', apply) }
   }, [theme, page])
   if (!data) return <main className="page"><h1>打不开本机资料</h1><p>请检查浏览器是否允许保存数据，或者空间是否已满。原有记录没有被改动。</p><button className="btn fill" onClick={() => location.reload()}>重试</button></main>
   const edit = (fn: (d: Data) => void, text = '已保存') => {
@@ -60,7 +61,7 @@ function App() {
     catch (e) { toast(e instanceof DOMException ? '手机空间不足或浏览器不允许保存，请先备份' : (e as Error).message.slice(0, 120), true); return false }
   }
   const views: Record<string, ReactNode> = { today: <Today />, jobs: <Jobs />, track: <Track />, prep: <Prep />, me: <Me /> }
-  return <AppContext.Provider value={{ data, edit, toast, update, path }}><div className="backdrop" /><div className="edge" />{views[page] ?? views.today}<TabBar />
+  return <AppContext.Provider value={{ data, edit, toast, update, path }}><Backdrop at={Math.max(0, tabs.findIndex(t => t[0] === page))} /><div className="edge" />{views[page] ?? views.today}<TabBar />
     {msg && <div role="status" key={msg.k} className={'toast glass' + (msg.bad ? ' bad' : '')}>{msg.bad ? <CircleAlert size={20} /> : <CircleCheck size={20} />}{msg.s}</div>}</AppContext.Provider>
 }
 // 主屏幕模式下部分系统报告的顶部安全区为 0，但页面其实铺满整屏，这里补上灵动岛高度。

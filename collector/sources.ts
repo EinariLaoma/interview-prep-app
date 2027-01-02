@@ -1,10 +1,10 @@
 import { packKey, type Source } from '../shared/feed.ts'
 import { cityFromTitle, cityOf, dayOf, degreeOf, skillsOf, yearsOf } from '../shared/text.ts'
-import { kindOfText, salaryOf, tidyBody, type RawDetail } from '../shared/jd.ts'
+import { flagsOf, kindOfText, salaryOf, tidyBody, type RawDetail } from '../shared/jd.ts'
 import { Blocked, post, type Http } from './http.ts'
 
 export type Entry = { id: string; name: string; industry: string; alias: string[]; portalId?: string; source?: Source }
-export type Found = { key: string; title: string; type: number; cities: string[]; posted: number; degree: number; years: number; tags: string[]; salary?: string; detail?: RawDetail }
+export type Found = { key: string; title: string; type: number; cities: string[]; posted: number; degree: number; years: number; tags: string[]; salary?: string; flags?: number; detail?: RawDetail }
 export type Result = { jobs: Found[]; total: number; complete: boolean; note?: string }
 
 const text = (x: unknown) => typeof x === 'string' ? x.replace(/<[^>]*>/g, ' ').replace(/&nbsp;/g, ' ').trim() : ''
@@ -27,7 +27,7 @@ function build(o: { key: string; title: string; type: number; places: string[]; 
   return {
     key, title, type: o.type, cities: cities.slice(0, 6), posted: postedDay(o.posted), degree: degreeOf(o.degree ?? '', body),
     years: o.type > 1 && !o.years ? 0 : yearsOf(o.years ?? '', body), tags: skillsOf((title + '\n' + body).replace(/(?:社会|校园|公开|实习生?)招聘|招聘(?:公告|人数|流程|官网)/g, ' ')).slice(0, 12),
-    salary: salaryOf(o.salary), detail: duty || need ? [duty, need, Math.min(999, Math.max(0, Number(count) || 0)), tidyBody(dept, 40), tidyBody(place, 80), tidyBody(type, 30), tidyBody(perks, 200)] : undefined,
+    salary: salaryOf(o.salary), flags: flagsOf(title, body), detail: duty || need ? [duty, need, Math.min(999, Math.max(0, Number(count) || 0)), tidyBody(dept, 40), tidyBody(place, 80), tidyBody(type, 30), tidyBody(perks, 200)] : undefined,
   }
 }
 

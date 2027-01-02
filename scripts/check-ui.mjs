@@ -14,16 +14,16 @@ try {
     const c = await browser.newContext({ viewport: { width: w, height: h }, isMobile: w < 900, hasTouch: w < 900, serviceWorkers: 'block', locale: 'zh-CN' }), p = await c.newPage(); watch(p)
     for (const theme of ['light', 'dark']) {
       await p.emulateMedia({ colorScheme: theme, reducedMotion: 'reduce' })
-      for (const r of ['today', 'jobs', 'track', 'prep', 'prep/resume', 'me', 'me/goal', 'me/ai', 'me/search', 'me/privacy', 'me/words', 'me/look', 'me/backup', 'me/install', 'me/about']) {
+      for (const r of ['today', 'jobs', 'track', 'prep', 'prep/resume', 'me', 'me/goal', 'me/ai', 'me/search', 'me/privacy', 'me/words', 'me/look', 'me/backup', 'me/install', 'me/about', 'me/skips']) {
         await p.goto(url + '#/' + r); await p.waitForTimeout(120)
         await p.evaluate(s => { document.documentElement.style.fontSize = s + '%' }, scale)
-        const g = await p.evaluate(() => ({ over: document.documentElement.scrollWidth - innerWidth, theme: document.documentElement.dataset.theme, cut: [...document.querySelectorAll('.btn,.chip,.pill,.tag,.trio b,.facts b')].filter(x => x.scrollWidth > x.clientWidth + 2).map(x => x.innerText), small: [...document.querySelectorAll('button,a')].filter(x => x.offsetWidth && !x.closest('[inert]')).filter(x => { const a = getComputedStyle(x, '::after'), e = a.content !== 'none' && a.position === 'absolute' ? Math.max(0, -2 * parseFloat(a.top || 0)) : 0; return x.offsetHeight + e < 43 }).map(x => x.innerText || x.ariaLabel) }))
+        const g = await p.evaluate(() => ({ over: document.documentElement.scrollWidth - innerWidth, theme: document.documentElement.dataset.theme, cut: [...document.querySelectorAll('.btn,.chip,.pill,.tag,.voyage .go,.facts b')].filter(x => x.scrollWidth > x.clientWidth + 2).map(x => x.innerText), small: [...document.querySelectorAll('button,a')].filter(x => x.offsetWidth && !x.closest('[inert]')).filter(x => { const a = getComputedStyle(x, '::after'), e = a.content !== 'none' && a.position === 'absolute' ? Math.max(0, -2 * parseFloat(a.top || 0)) : 0; return x.offsetHeight + e < 43 }).map(x => x.innerText || x.ariaLabel) }))
         assert(g.over <= 0 && !g.cut.length && !g.small.length && g.theme === theme, JSON.stringify({ w, h, r, ...g }))
       }
     }
     await c.close()
   }
-  console.log('通过 9 种尺寸 × 深浅主题 × 15 个页面：无横向溢出、无截断、触控区不小于 43px')
+  console.log('通过 9 种尺寸 × 深浅主题 × 16 个页面：无横向溢出、无截断、触控区不小于 43px')
 
   const ctx = await browser.newContext({ viewport: { width: 440, height: 956 }, isMobile: true, hasTouch: true, locale: 'zh-CN', timezoneId: 'Asia/Shanghai', acceptDownloads: true, reducedMotion: 'reduce' })
   const p = await ctx.newPage(); watch(p)
@@ -80,7 +80,7 @@ try {
     assert.equal(sent.length, 1); assert.equal(sent[0].messages[1].content, shown); assert(!/王小样|国轩|鲲鹏线/.test(JSON.stringify(sent[0]))); assert(shown.includes('周明远') && shown.includes('共青团员'))
     await b('关闭').last().click(); await q.waitForTimeout(450)
     // 填过的会记住；AI 改写替代词时要提醒
-    answer = '匹配点\n你在江城电池制造公司做过涂布'; await q.getByText('AI 看看简历怎么改').click(); assert.equal(await foot.innerText(), '发送给 DeepSeek'); await foot.click(); await q.getByText('有替代词没能换回来').waitFor(); await b('关闭').last().click(); await q.waitForTimeout(450); await b('关闭').last().click()
+    answer = '匹配点\n你在江城电池制造公司做过涂布'; await q.getByText('AI 看看简历怎么改').click(); await q.getByText('王小样在国轩高科做过涂布').waitFor(); await foot.click(); assert.equal(await foot.innerText(), '发送给 DeepSeek'); await foot.click(); await q.getByText('有替代词没能换回来').waitFor(); await b('关闭').last().click(); await q.waitForTimeout(450); await b('关闭').last().click()
     // 出题也走同一流程
     answer = '[{"q":"讲讲你在江城电池制造厂的涂布经历","topic":"简历","tip":"说清楚做了什么"}]'; await q.goto(url + '#/prep'); await q.getByRole('button', { name: '开始练习' }).click(); await q.locator('.sheet .chip').first().click(); await q.getByText('按方向开始').click(); await q.getByText('让 AI 按岗位出题').click(); await q.locator('.outgoing').waitFor(); assert.equal(sent.length, 2); await foot.click(); await q.getByText('讲讲你在国轩高科的涂布经历').waitFor(); assert.equal(sent.length, 3)
     // 页面安全策略：连不到名单之外的地址
@@ -94,7 +94,7 @@ try {
     await q.goto(url + '#/jobs'); await q.locator('.job').first().waitFor(); await q.getByLabel('搜索职位').fill('工程师'); await q.waitForTimeout(300); assert(/校招/.test(await tags()))
     await q.goto(url + '#/me/goal'); await q.getByLabel('想做什么岗位').fill('工艺工程师'); await b('保存').click(); await q.waitForTimeout(450)
     await q.goto(url + '#/jobs'); await q.getByText('没选校招和实习，收起').waitFor(); assert(!/校招|实习/.test(await tags()))
-    await q.getByText('一起看').click(); await q.waitForTimeout(200); await q.getByText('只看目标类型').click()
+    await q.getByText('一起看').click(); await q.waitForTimeout(200); await q.getByText('只看符合目标的').click()
     await q.goto(url + '#/today'); await q.waitForTimeout(300); assert(!/校招|实习/.test((await q.locator('.pick').allInnerTexts()).join(' ')))
     await q.goto(url + '#/me/goal'); await b('校招').click(); await b('实习').click(); await b('保存').click(); await q.waitForTimeout(450); await q.goto(url + '#/jobs'); await q.getByText('只看校招、实习').waitFor(); assert(!/社招/.test(await tags())); await c.close()
   })
@@ -116,6 +116,40 @@ try {
     await q.locator('.row.hit').first().click(); await q.getByText('任职要求', { exact: true }).waitFor(); await q.getByText('加到我的岗位').click(); assert.equal(await q.getByLabel('城市').last().inputValue(), '常州')
     for (let k = outside.length; k--;) if (/^https:\/\/api\.(deepseek|tavily)\.com\//.test(outside[k])) outside.splice(k, 1)
     await c.close()
+  })
+  await step('排除岗位和企业、避开倒班、订阅搜索、看过标记', async () => {
+    const c = await browser.newContext({ viewport: { width: 440, height: 956 }, isMobile: true, hasTouch: true, locale: 'zh-CN', serviceWorkers: 'block', reducedMotion: 'reduce' }), q = await c.newPage(); watch(q)
+    const b = n => q.getByRole('button', { name: n, exact: true }), total = async () => +(await q.locator('h2.num').first().innerText()).replace(/\D/g, '')
+    await q.goto(url + '#/jobs'); await q.locator('.job').first().waitFor(); const n0 = await total(), t0 = await q.locator('.job').first().innerText()
+    await q.locator('.job').first().click(); await q.getByText('不合适，以后不看').click(); await q.getByText('只隐藏这个岗位').click(); await q.waitForTimeout(300); assert.equal(await total(), n0 - 1); assert.notEqual(await q.locator('.job').first().innerText(), t0)
+    await q.locator('.job').first().click(); await q.waitForTimeout(200); const firm = await q.locator('.sheet .bar h2').innerText(); await q.getByText('不合适，以后不看').click(); await q.getByText('不看 ' + firm + ' 的所有岗位').click(); await q.waitForTimeout(300); assert(await total() < n0 - 2)
+    await q.locator('.job').first().click(); await b('关闭').last().click(); await q.waitForTimeout(200); assert.equal(await q.locator('.job.old').count(), 1)
+    await q.goto(url + '#/me/skips'); await q.locator('.sheet .row').first().click(); await q.locator('.sheet .row').first().click(); await q.getByText('现在没有隐藏任何岗位或企业').waitFor(); await b('关闭').last().click(); await q.waitForTimeout(100)
+    await q.goto(url + '#/jobs'); await q.waitForTimeout(200); assert.equal(await total(), n0); assert((await q.locator('.tag.amber').count()) > 0)
+    await q.goto(url + '#/me/goal'); await b('倒班').click(); await b('外包派遣').click(); await b('保存').click(); await q.waitForTimeout(150); await q.goto(url + '#/jobs'); await q.getByText('避开倒班、外包派遣').waitFor(); assert(!(await q.locator('.tag.amber').allInnerTexts()).some(x => /倒班|外包/.test(x)))
+    await q.getByLabel('搜索职位').fill('工艺'); await q.waitForTimeout(300); await q.getByRole('button', { name: '订阅' }).click(); await q.getByRole('button', { name: '已订阅' }).waitFor()
+    await q.goto(url + '#/today'); await q.getByText('订阅的搜索').waitFor(); await q.locator('.row', { hasText: '工艺' }).first().click(); await q.waitForTimeout(200); assert.equal(await q.getByLabel('搜索职位').inputValue(), '工艺'); await q.getByRole('button', { name: '已订阅' }).click(); await q.goto(url + '#/today'); await q.waitForTimeout(200); assert.equal(await q.getByText('订阅的搜索').count(), 0); await c.close()
+  })
+  await step('路线图、今日待办、跟进话术、打招呼保存、到手工资、签约核对、导出 Word', async () => {
+    const c = await browser.newContext({ viewport: { width: 440, height: 956 }, isMobile: true, hasTouch: true, locale: 'zh-CN', serviceWorkers: 'block', acceptDownloads: true, reducedMotion: 'reduce', permissions: ['clipboard-read', 'clipboard-write'] }), q = await c.newPage(); watch(q)
+    const b = n => q.getByRole('button', { name: n, exact: true }), cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*' }, clip = () => q.evaluate(() => navigator.clipboard.readText()), shut = async () => { await b('关闭').last().click(); await q.waitForTimeout(120) }
+    await q.addInitScript(() => { navigator.canShare = () => false; navigator.share = undefined })
+    let asked = 0
+    await c.route('https://api.deepseek.com/**', r => { if (r.request().method() === 'OPTIONS') return r.fulfill({ status: 204, headers: cors }); asked++; return r.fulfill({ headers: { ...cors, 'content-type': 'text/event-stream' }, body: 'data: ' + JSON.stringify({ choices: [{ delta: { content: '打招呼\n您好，我做过涂布\n邮件\n主题：应聘\n自我介绍\n大家好' } }] }) + '\n\ndata: [DONE]\n\n' }) })
+    await q.goto(url + '#/me/ai'); await q.getByLabel('DeepSeek 密钥').fill('k-' + 'x'.repeat(20)); await b('保存').click(); await q.waitForTimeout(120)
+    await q.goto(url + '#/jobs'); await q.locator('.job').first().click(); const firm = await q.locator('.sheet .bar h2').innerText()
+    await q.getByText('发给家人朋友看看').click(); await q.waitForTimeout(150); assert((await clip()).startsWith(firm) && /https:/.test(await clip()))
+    await q.getByText('写打招呼和自我介绍').click(); await b('发送给 DeepSeek').click(); await q.getByText('您好，我做过涂布').waitFor(); await b('复制').first().click(); await q.waitForTimeout(100); assert.equal(await clip(), '您好，我做过涂布'); await shut()
+    await q.getByText('已经写好，点开复制').click(); await q.getByText('您好，我做过涂布').waitFor(); assert.equal(asked, 1); await shut()
+    await q.getByText('记录投递').click(); await b('保存').click(); await q.waitForTimeout(150); await shut()
+    // 把投递时间往前拨九天，首页应当提醒跟进
+    await q.evaluate(() => { const P = 'career_atelier_v1_', root = JSON.parse(localStorage[P + 'root']), at = new Date(Date.now() - 9 * 864e5).toISOString(); for (const [k, g] of Object.entries(root.refs)) { const key = P + k + '_' + g, v = JSON.parse(localStorage[key]); if (k === 'personal_applications') { for (const a of Object.values(v.data)) { a.submittedAt = at; a.history.forEach(h => { h.at = at }) } localStorage[key] = JSON.stringify(v) } } })
+    await q.goto(url + '#/today'); await q.reload(); await q.getByText('问问' + firm + '的进度').click(); await b('复制').click(); await q.waitForTimeout(100); assert((await clip()).includes('您好')); await b('我问过了').click(); await q.waitForTimeout(200); assert.equal(await q.getByText('问问' + firm + '的进度').count(), 0)
+    assert.equal(await q.locator('.stop.on').count(), 1); await q.locator('.stop', { hasText: '已投' }).click(); await q.getByRole('button', { name: '更新进度' }).click(); await q.getByRole('radio', { name: 'Offer' }).click(); await b('保存').click(); await q.waitForTimeout(150); await q.getByRole('button', { name: /^全部/ }).click()
+    await b('薪资').click(); await q.getByLabel('税前月薪').fill('10000'); await q.getByLabel('一年发几个月').fill('12'); await q.getByLabel('单位公积金比例').fill('8'); await q.getByText('8,045 元').waitFor(); await b('保存').click(); await q.waitForTimeout(150)
+    await q.getByText('签约前核对').click(); await q.getByRole('checkbox').first().click(); await q.getByText('1/9').waitFor(); await shut()
+    await q.goto(url + '#/prep/resume'); await q.getByRole('button', { name: '新建或导入' }).click(); await q.getByLabel('姓名').fill('示例'); await q.getByLabel('工作或实习经历').fill('负责涂布'); await b('保存').click(); await q.waitForTimeout(150); const dl = q.waitForEvent('download'); await b('导出 Word').click(); assert.equal((await dl).suggestedFilename(), '示例-简历.docx')
+    for (let k = outside.length; k--;) if (/^https:\/\/api\.deepseek\.com\//.test(outside[k])) outside.splice(k, 1); await c.close()
   })
   await step('手动添加岗位', async () => { await go('track'); await p.getByLabel('手动添加岗位').click(); await p.getByLabel('企业').fill('宁德时代'); await p.getByLabel('岗位名称').fill('卷绕工程师'); await btn('添加').click(); await p.getByText('宁德时代').first().waitFor() })
   await step('导出备份、清空、恢复后一致', async () => {

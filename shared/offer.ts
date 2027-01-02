@@ -29,3 +29,26 @@ export function compare(list:Offer[]){
   return Math.round(100*(i<3?v-min:max-v)/(max-min))
  }))
 }
+
+/** 居民个人综合所得年度税率表：[上限, 税率, 速算扣除数]，单位元。个人所得税法附表一。 */
+const brackets=[[36000,.03,0],[144000,.1,2520],[300000,.2,16920],[420000,.25,31920],[660000,.3,52920],[960000,.35,85920],[Infinity,.45,181920]] as const
+const yearTax=(x:number)=>{if(x<=0)return 0;const b=brackets.find(b=>x<=b[0])!;return x*b[1]-b[2]}
+/** 年终奖单独计税：按奖金除以 12 找档，用月度速算扣除数（年度的十二分之一）。执行到 2027 年底。 */
+const bonusTax=(x:number)=>{if(x<=0)return 0;const b=brackets.find(b=>x<=b[0])!;return x*b[1]-b[2]/12}
+/** 个人社保合计：养老 8% + 医疗 2% + 失业 0.5%，多数城市如此，少数城市略有出入。 */
+export const socialRate=.105
+/**
+ * 税后到手估算，单位分。没算专项附加扣除（房租、赡养老人等），所以实际多半会比这个高一点。
+ * 社保和公积金按填写的公积金基数算，没填就按月薪；个人公积金比例按与单位相同。
+ */
+export function takeHome(o:Offer){
+ const m=o.monthlySalaryMinor
+ if(o.currency!=='CNY'||!m)return null
+ const pay=m/100,base=(o.fundBaseMinor??m)/100,social=base*socialRate,fund=base*(o.employerFundRate??0),sub=(o.annualSubsidyMinor??0)/100
+ const months=Math.min(12,o.guaranteedMonths??12),bonus=Math.max(0,(o.guaranteedMonths??12)-12)*pay+(o.extraAnnualBonusMinor??0)/100
+ const income=(pay-social-fund)*months+sub-60000
+ const apart=yearTax(income)+bonusTax(bonus),together=yearTax(income+bonus),tax=Math.min(apart,together)
+ const year=(pay-social-fund)*months+sub+bonus-tax,c=(n:number)=>Math.round(n*100)
+ const month=((pay-social-fund)*months+sub-yearTax(income))/months
+ return {month:c(month),year:c(year),social:c(social),fund:c(fund),tax:c(tax),bonus:c(year-month*months)}
+}

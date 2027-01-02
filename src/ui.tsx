@@ -73,13 +73,13 @@ export function Done({ children, act, className = 'btn fill', disabled }: { chil
 }
 
 /* —— 基础组件 —— */
-export function Page({ title, sub, tools, tone, children }: { title: string; sub?: ReactNode; tools?: ReactNode; tone: string; children: ReactNode }) {
-  return <main className="page"><div className="wash" data-tone={tone} /><header className="head"><div><h1>{title}</h1>{sub && <p>{sub}</p>}</div>{tools && <div className="tools">{tools}</div>}</header>{children}</main>
+export function Page({ title, sub, tools, children }: { title: string; sub?: ReactNode; tools?: ReactNode; children: ReactNode }) {
+  return <main className="page"><header className="head"><div><h1>{title}</h1>{sub && <p>{sub}</p>}</div>{tools && <div className="tools">{tools}</div>}</header>{children}</main>
 }
 export const Section = ({ title, more, act, children }: { title: string; more?: string; act?: () => void; children: ReactNode }) =>
   <section className="sect"><header><h2>{title}</h2>{more && act && <button className="more" onClick={act}>{more}<ChevronRight size={17} /></button>}</header>{children}</section>
 export function Row({ title, sub, value, icon, color, act, href, lead, children }: { title: ReactNode; sub?: ReactNode; value?: ReactNode; icon?: ReactNode; color?: string; act?: () => void; href?: string; lead?: ReactNode; children?: ReactNode }) {
-  const inner = <>{lead}{icon && <span className="glyph" style={{ '--c': color ?? '#0a66ff' } as CSSProperties}>{icon}</span>}<span className="t"><b>{title}</b>{sub && <small>{sub}</small>}</span>{value != null && <span className="v">{value}</span>}{children}{(act || href) && !children && <ChevronRight className="chev" size={18} />}</>
+  const inner = <>{lead}{icon && <span className="glyph" style={{ '--c': color ?? '#2b50f0' } as CSSProperties}>{icon}</span>}<span className="t"><b>{title}</b>{sub && <small>{sub}</small>}</span>{value != null && <span className="v">{value}</span>}{children}{(act || href) && !children && <ChevronRight className="chev" size={18} />}</>
   return href ? <a className="row" href={href} target="_blank" rel="noopener noreferrer" onClick={act}>{inner}</a> : act ? <button className="row" onClick={act}>{inner}</button> : <div className="row">{inner}</div>
 }
 const hues: [string, string][] = [['#5aa8ff', '#1f5fe0'], ['#ff9a6b', '#e2542f'], ['#52d3a2', '#0f8f68'], ['#a78bff', '#6340d6'], ['#ffc24d', '#dd8408'], ['#ff8fb1', '#d63a72'], ['#5fd4e8', '#1287ad'], ['#8c9bb8', '#4a5a7c'], ['#8fd36a', '#3f8f2e'], ['#f08bdc', '#a23bb0']]
@@ -130,6 +130,21 @@ export function useMore(total: number, step = 40, key = '') {
   }, [n, total])
   return { n, end: <div ref={end} aria-hidden /> }
 }
-/** 模型输出只当纯文本渲染，仅把“小标题”行加粗。 */
-export const AiText = ({ text }: { text: string }) =>
-  <div className="ai">{text.replace(/\*\*|^#+\s*/gm, '').replace(/\n{2,}/g, '\n').split('\n').map((l, i) => /^[“"「]?(亮点|改进|参考说法|匹配点|缺口|这样改)[”"」]?[:：]?\s*$/.test(l.trim()) ? <b key={i}>{l.replace(/[“”"「」:：]/g, '')}</b> : l + '\n')}</div>
+/** 复制文字；不支持时提示手动长按。 */
+export function useCopy() {
+  const { toast } = useApp()
+  return (s: string, done = '已复制') => { const fail = () => toast('没能自动复制，请长按文字复制', true); if (!navigator.clipboard) return fail(); navigator.clipboard.writeText(s).then(() => toast(done), fail) }
+}
+export async function shareFile(f: File) {
+  if (navigator.canShare?.({ files: [f] }) && matchMedia('(pointer:coarse)').matches) { try { await navigator.share({ files: [f] }); return true } catch (e) { if ((e as Error).name === 'AbortError') return false } }
+  const u = URL.createObjectURL(f), a = document.createElement('a')
+  a.href = u; a.download = f.name; a.click(); setTimeout(() => URL.revokeObjectURL(u), 8000)
+  return true
+}
+const headRe = /^[“"「【]?(亮点|改进|参考说法|匹配点|缺口|这样改|打招呼|邮件|自我介绍)[”"」】]?\s*[:：]?\s*(.*)$/
+/** 模型输出只当纯文本渲染，按小标题分块，每块可以单独复制。 */
+export function AiText({ text, copy: can = true }: { text: string; copy?: boolean }) {
+  const copy = useCopy(), blocks: { head: string; body: string[] }[] = [{ head: '', body: [] }]
+  for (const l of text.replace(/\*\*|^#+\s*/gm, '').split('\n')) { const m = l.trim().match(headRe); if (m) blocks.push({ head: m[1], body: m[2] ? [m[2]] : [] }); else blocks.at(-1)!.body.push(l) }
+  return <>{blocks.map(b => ({ ...b, text: b.body.join('\n').replace(/\n{2,}/g, '\n').trim() })).filter(b => b.head || b.text).map((b, i) => <section className="card ai" key={i}>{(b.head || can) && <header>{b.head && <h3>{b.head}</h3>}{can && b.text && <button className="pill" onClick={() => copy(b.text)}>复制</button>}</header>}{b.text}</section>)}</>
+}

@@ -1,7 +1,8 @@
 import { useDeferredValue, useEffect, useMemo, useRef, useState } from 'react'
-import { ArrowDownWideNarrow, Building2, ChevronDown, CloudOff, Compass, Ellipsis, ExternalLink, Globe, LoaderCircle, PencilLine, SearchX, SlidersHorizontal } from 'lucide-react'
+import { ArrowDownWideNarrow, Bell, BellRing, Building2, ChevronDown, CloudOff, Compass, Ellipsis, ExternalLink, Globe, LoaderCircle, PencilLine, SearchX, SlidersHorizontal } from 'lucide-react'
 import { filterJobs, noFilter, type Company, type Filter, type Job } from '../shared/feed'
 import { clean, cityOf, degrees, skillsOf } from '../shared/text'
+import { scamOf } from '../shared/jd'
 import { kindsOf, rank, wants } from '../shared/match'
 import { expressions } from '../shared/tavily'
 import { webSearch, type WebHit } from '../shared/websearch'
@@ -9,7 +10,7 @@ import platforms from '../data/platforms.json'
 import portals from '../data/portals.json'
 import bossCities from '../data/boss_cities.json'
 import { Avatar, Chips, Done, Empty, Field, Page, Row, SearchBox, Section, Select, Sheet, go, useApp, useMore } from './ui'
-import { groupsOf, refresh, useFeed, useMatches } from './feed'
+import { groupsOf, refresh, useFeed, useMatches, useVisible } from './feed'
 import { CompanySheet, JobRow, JobSheet, fromJob, yearsText, type View } from './job'
 import { ResearchSheet } from './research'
 import { id, now } from './storage'
@@ -26,19 +27,29 @@ export function Jobs() {
   useEffect(() => { kept = { f, sort } }, [f, sort])
   const goal = map.size > 0, by = sort || (goal ? 'match' : 'time'), slow = useDeferredValue(f), groups = useMemo(() => groupsOf(p), [p.synonyms])
   // 设了目标以后，没选的招聘类型默认收起，并说明收起了多少；点了上面的类型按钮就按按钮来。
+  const ok = useVisible(p), skips = useMemo(() => new Set([...p.skips, ...p.skipCompanies.map(c => c.id)]), [p.skips, p.skipCompanies]), { edit } = useApp()
   const [all, setAll] = useState(false), kinds = kindsOf(p.preferences.kind), strict = goal && !f.kind && !all
-  const matched = useMemo(() => feed ? filterJobs(feed.jobs, slow, groups) : [], [feed, slow, groups])
-  const hidden = useMemo(() => strict ? matched.filter(j => !wants(kinds, j.kind)).length : 0, [matched, strict, p.preferences.kind])
+  const matched = useMemo(() => feed ? filterJobs(feed.jobs, slow, groups).filter(j => !skips.has(j.id) && !skips.has(j.company.id)) : [], [feed, slow, groups, skips])
+  const pass = useMemo(() => (j: Job) => (!strict || wants(kinds, j.kind)) && (all || ok(j)), [strict, all, ok, p.preferences.kind])
+  const hidden = useMemo(() => matched.filter(j => !pass(j)).length, [matched, pass])
+  const alert = p.alerts.find(a => JSON.stringify({ ...a.f, fresh: false }) === JSON.stringify({ ...f, fresh: false }))
+  const subscribe = () => edit(d => {
+    const w = d.personal
+    if (alert) { w.alerts = w.alerts.filter(a => a.id !== alert.id); return }
+    if (w.alerts.length >= 30) throw Error('最多订阅 30 个搜索，先去掉几个')
+    const c = feed?.companies.find(c => c.id === f.company)?.n
+    w.alerts.push({ id: id(), name: [f.text.trim(), c, f.cities.slice(0, 3).join('、'), f.families.slice(0, 2).join('、'), f.industries.slice(0, 2).join('、'), f.kind].filter(Boolean).join(' · ') || degrees[f.degree] + '可投', f: { ...f } })
+  }, alert ? '已取消订阅' : '已订阅，有新上会显示在今日页')
   const jobs = useMemo(() => {
-    const out = hidden ? matched.filter(j => wants(kinds, j.kind)) : matched
+    const out = hidden ? matched.filter(pass) : matched
     if (!feed) return out
     const at = (j: Job) => rank(map.get(j.id)?.value ?? -1, feed.today - (j.posted || j.seen))
     return by === 'match' && goal ? out.map(j => [at(j), j] as const).sort((a, b) => b[0] - a[0]).map(x => x[1]) : out
-  }, [feed, matched, hidden, by, map])
+  }, [feed, matched, hidden, pass, by, map])
   const { n, end } = useMore(jobs.length, 40, JSON.stringify([slow, by]))
-  const extra = f.industries.length + +!!f.degree, any = f.text || f.cities.length || f.families.length || f.kind || f.fresh || extra
+  const extra = f.industries.length + +!!f.degree, asked = !!(f.text.trim() || f.cities.length || f.families.length || f.kind || f.company || extra), any = asked || f.fresh
   const set = (x: Partial<Filter>) => setF({ ...f, ...x })
-  return <Page tone="jobs" title="职位" sub={feed ? feed.companies.filter(c => c.count).length + ' 家企业官网，在招 ' + feed.jobs.length.toLocaleString() + ' 个' : '直接来自企业招聘官网'} tools={<button className="icon-btn glass" aria-label="更多找岗位的方式" onClick={() => show('more')}><Ellipsis size={22} /></button>}>
+  return <Page title="职位" sub={feed ? feed.companies.filter(c => c.count).length + ' 家企业官网，在招 ' + feed.jobs.length.toLocaleString() + ' 个' : '直接来自企业招聘官网'} tools={<button className="icon-btn glass" aria-label="更多找岗位的方式" onClick={() => show('more')}><Ellipsis size={22} /></button>}>
     <div className="stack tight"><SearchBox label="搜索职位" value={f.text} on={text => set({ text })} placeholder="岗位、企业或技能" />
       <div className="chips scroll"><button className={'chip' + (f.fresh ? ' on' : '')} aria-pressed={f.fresh} onClick={() => set({ fresh: !f.fresh })}>新上</button>
         <button className={'chip' + (f.cities.length ? ' on' : '')} onClick={() => show('city')}>{f.cities.length ? f.cities.slice(0, 2).join('、') + (f.cities.length > 2 ? ' 等' : '') : '城市'}<ChevronDown /></button>
@@ -49,9 +60,10 @@ export function Jobs() {
     {status === 'error' && <Empty icon={<CloudOff size={34} />} title="没取到岗位数据" action={<button className="btn fill" onClick={() => void refresh()}>{busy ? '正在重试' : '再试一次'}</button>}>网络不通或太慢。下面的招聘平台和官网入口仍然能用。</Empty>}
     {status === 'empty' && <Empty icon={<LoaderCircle size={34} />} title="第一批岗位还在路上" action={<button className="btn fill" onClick={() => show('platforms')}>先去招聘平台看看</button>}>岗位每天早上自动从企业官网更新，第一次更新完成后会显示在这里。</Empty>}
     {note && <p className="note">{note}</p>}
-    {feed && <section className="sect"><header><h2 className="num">{jobs.length.toLocaleString()} 个岗位</h2>{goal && <button className="more" style={{ gap: 6 }} onClick={() => setSort(by === 'match' ? 'time' : 'match')}><ArrowDownWideNarrow size={17} />{by === 'match' ? '按匹配度' : '按时间'}</button>}</header>
-      {hidden > 0 && <p className="note hid"><span>{kinds.length ? '只看' + kinds.join('、') : '没选校招和实习'}，收起 <b className="num">{hidden.toLocaleString()}</b> 个</span><button className="more" onClick={() => setAll(true)}>一起看</button><button className="more" onClick={() => go('me/goal')}>改目标</button></p>}
-      {all && goal && !f.kind && <p className="note hid"><span>正在显示所有招聘类型。</span><button className="more" onClick={() => setAll(false)}>只看目标类型</button></p>}
+    {feed && <section className="sect"><header><h2 className="num">{jobs.length.toLocaleString()} 个岗位</h2><span style={{ display: 'flex', gap: 14 }}>{asked && <button className="more" aria-pressed={!!alert} style={{ gap: 5 }} onClick={subscribe}>{alert ? <BellRing size={16} /> : <Bell size={16} />}{alert ? '已订阅' : '订阅'}</button>}{goal && <button className="more" style={{ gap: 6 }} onClick={() => setSort(by === 'match' ? 'time' : 'match')}><ArrowDownWideNarrow size={17} />{by === 'match' ? '按匹配度' : '按时间'}</button>}</span></header>
+      {f.company && feed && <p className="note hid"><span>只看 {feed.companies.find(c => c.id === f.company)?.n}</span><button className="more" onClick={() => set({ company: '' })}>看全部企业</button></p>}
+      {hidden > 0 && <p className="note hid"><span>{[strict && (kinds.length ? '只看' + kinds.join('、') : '没选校招和实习'), p.preferences.avoid.length && '避开' + p.preferences.avoid.join('、')].filter(Boolean).join('，')}，收起 <b className="num">{hidden.toLocaleString()}</b> 个</span><button className="more" onClick={() => setAll(true)}>一起看</button><button className="more" onClick={() => go('me/goal')}>改目标</button></p>}
+      {all && (goal || p.preferences.avoid.length > 0) && !f.kind && <p className="note hid"><span>正在显示全部。</span><button className="more" onClick={() => setAll(false)}>只看符合目标的</button></p>}
       {!goal && <section className="list"><Row icon={<Compass />} title="告诉我你想找什么" sub="设好目标，岗位就能按匹配度排序" act={() => go('me/goal')} /></section>}
       {jobs.length ? <div className="list jobs-grid">{jobs.slice(0, n).map(j => <JobRow key={j.id} job={j} score={map.get(j.id)?.value} open={() => open(fromJob(j))} />)}</div>
         : <Empty icon={<SearchX size={34} />} title="没有符合的岗位" action={<>{any ? <button className="btn fill" onClick={() => setF(noFilter)}>清除筛选</button> : null}<button className="btn plain" onClick={() => show('web')}>去全网找</button></>}>换个说法，或者放宽城市试试。</Empty>}{end}</section>}
@@ -102,7 +114,7 @@ export function AddJob({ close, preset }: { close: () => void; preset?: { title:
     }, '已添加到投递页')
   }
   return <Sheet title="手动添加岗位" close={close} tall foot={<Done act={save}>添加</Done>}><section className="card stack"><div className="two"><Field name="企业" value={v.company} on={company => up({ company })} /><Field name="城市" value={v.city} on={city => up({ city })} /></div><Field name="岗位名称" value={v.title} on={title => up({ title })} /><Select name="类型" value={v.kind} on={kind => up({ kind })} options={[['', '不确定'], ['校招', '校招'], ['社招', '社招'], ['实习', '实习']]} /><Field name="链接（可不填）" type="url" value={v.url} on={url => up({ url })} placeholder="https://" /></section>
-    <section className="card stack"><Field name="职位描述（可不填）" area rows={8} value={v.desc} on={desc => up({ desc })} placeholder="粘贴职责和要求，用来算匹配度和出面试题" />{tags.length > 0 && <div className="tags">{tags.map(t => <span className="tag blue" key={t}>{t}</span>)}</div>}</section>
+    <section className="card stack"><Field name="职位描述（可不填）" area rows={8} value={v.desc} on={desc => up({ desc })} placeholder="粘贴职责和要求，用来算匹配度和出面试题" />{tags.length > 0 && <div className="tags">{tags.map(t => <span className="tag blue" key={t}>{t}</span>)}</div>}{scamOf(v.desc).length > 0 && <p className="bad">描述里出现了“{scamOf(v.desc).join('”“')}”。正规招聘不收费、不扣证件，请先核实这家公司。</p>}</section>
     {old.length > 0 && <Section title="以前的剪藏"><section className="list flat">{old.reverse().map(s => <details key={s.id}><summary className="row"><span className="t"><b>{s.title}</b><small>{data.personal.companies[s.companyId]?.name}</small></span></summary><p className="pre note" style={{ padding: '0 16px 16px' }}>{s.excerpt}</p></details>)}</section></Section>}</Sheet>
 }
 

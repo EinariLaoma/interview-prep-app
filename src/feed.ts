@@ -3,11 +3,18 @@ import { decode, type Feed, type Meta } from '../shared/feed'
 import { rank, score, target, type Score } from '../shared/match'
 import type { Job } from '../shared/feed'
 import type { Person } from './storage'
-import { openDetail, shardOf, type Detail, type RawDetail } from '../shared/jd'
+import { flagNames, openDetail, shardOf, type Detail, type RawDetail } from '../shared/jd'
 import synonyms from '../data/synonyms.json'
 import { P } from './storage'
 
 // 岗位数据：先用本机缓存秒开，再比对版本号，有更新才下载。
+/** 列表和推荐里要不要显示这个岗位：排除点过“不合适”的岗位、不想看的企业，以及带有想避开的事项的岗位。 */
+export function useVisible(p: Person) {
+  return useMemo(() => {
+    const skips = new Set(p.skips), firms = new Set(p.skipCompanies.map(c => c.id)), avoid = flagNames.reduce((n, f, i) => p.preferences.avoid.includes(f) ? n | 1 << i : n, 0)
+    return (j: Job) => !skips.has(j.id) && !firms.has(j.company.id) && !(j.flags & avoid)
+  }, [p.skips, p.skipCompanies, p.preferences.avoid])
+}
 export type FeedState = { status: 'loading' | 'ready' | 'empty' | 'error'; feed: Feed | null; meta: Meta | null; busy: boolean; note: string }
 let state: FeedState = { status: 'loading', feed: null, meta: null, busy: false, note: '' }
 const subs = new Set<() => void>()

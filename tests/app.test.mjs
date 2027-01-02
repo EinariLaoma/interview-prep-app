@@ -5,9 +5,11 @@ import { blank, check, combine, decode, emptyBody, now, P, readData, reset, save
 import { review } from '../src/privacy.ts'
 import { dropOldSecrets, getSecret, putSecret } from '../src/keys.ts'
 import { inspect, parseQuestions, prepare, readStream } from '../src/ai.ts'
+import { resumeDocx } from '../src/docx.ts'
+import { countStops, nudgeText, replies, todos } from '../src/plan.ts'
 import { checkPoints, pickSources, shortName } from '../src/evidence.ts'
 import { ics } from '../shared/ics.ts'
-import { calculate, compare } from '../shared/offer.ts'
+import { calculate, compare, takeHome } from '../shared/offer.ts'
 import { webSearch } from '../shared/websearch.ts'
 import { canonical, expressions, planSearch, provider } from '../shared/tavily.ts'
 import { parse } from '../src/resume.ts'
@@ -200,4 +202,41 @@ test('企业调研：检索词不含个人信息，结果能存、能备份合�
   const d = blank(), one = at => ({ id: '示例', company: '示例', role: '', at, sum: '', pay: [{ t: '月薪', s: [1] }], life: [], good: [], bad: [], interview: [], risk: [], sources: [{ title: 'a', url: 'https://a.example/1', host: 'a.example', text: 'b', topic: '薪资' }] })
   const e = blank(); d.personal.research['示例'] = one('2026-12-01T00:00:00.000Z'); e.personal.research['示例'] = one('2026-12-20T00:00:00.000Z')
   assert.equal(combine(d, e).personal.research['示例'].at, '2026-12-20T00:00:00.000Z'); assert.equal(combine(e, d).personal.research['示例'].at, '2026-12-20T00:00:00.000Z')
+})
+
+test('到手工资：与手算一致，年终奖取更省税的算法', () => {
+  const o = x => ({ id: 'o', jobId: 'j', kind: 'estimate', currency: 'CNY', label: 'x', notes: '', ...x })
+  // 月薪 10000、12 个月、公积金 8%：社保 1050，公积金 800；应纳税所得额 (10000-1850)*12-60000=37800；税 37800*10%-2520=1260
+  const a = takeHome(o({ monthlySalaryMinor: 1000000, guaranteedMonths: 12, employerFundRate: .08 }))
+  assert.deepEqual([a.social, a.fund, a.tax, a.month, a.year], [105000, 80000, 126000, 804500, 9654000])
+  // 加 3 万年终：单独计税 30000*3%=900；并入则 67800*10%-2520=4260，比 1260+900 多，取单独
+  const b = takeHome(o({ monthlySalaryMinor: 1000000, guaranteedMonths: 15, employerFundRate: .08 })); assert.equal(b.tax, 216000); assert.equal(b.bonus, 2910000)
+  // 月薪 5000：不够起征点，年终并入更省
+  const c = takeHome(o({ monthlySalaryMinor: 500000, guaranteedMonths: 13 })); assert.equal(c.tax, 0); assert.equal(c.month, 447500); assert.equal(c.year, 5870000)
+  assert.equal(takeHome(o({ currency: 'USD', monthlySalaryMinor: 1 })), null); assert.equal(takeHome(o({})), null)
+})
+test('今天要做的：过期日程、两天内面试、到期 Offer、七天没动静、收藏没投', () => {
+  const d = blank().personal, T = Date.parse('2027-01-10T02:00:00.000Z'), day = n => new Date(T + n * 86400000).toISOString()
+  const job = (k, captured) => { d.companies.c ??= { id: 'c', name: '示例', official: '', industry: '', notes: '' }; d.jobs[k] = { id: k, company: '企业' + k, companyId: 'c', title: '岗位' + k, city: '', url: '', source: '', verified: false, date: '', salary: '', education: '', experience: '', captured, description: '' } }
+  const app = (k, stage, at, o = {}) => { d.applications['a' + k] = { id: 'a' + k, jobId: k, stage, history: [{ id: 'h' + k, to: stage, at }], submittedAt: at, ...o } }, ev = (k, at, kind = 'interview') => { d.agenda['e' + k] = { id: 'e' + k, jobId: k, applicationId: 'a' + k, title: '一面', startAt: at, timezone: '', status: 'open', kind, location: '' } }
+  for (const k of '12345678') job(k, day(k === '7' ? -5 : k === '8' ? -1 : -9))
+  app('1', 'first', day(-3)); ev('1', day(-1)); app('2', 'first', day(-3)); ev('2', day(1)); app('3', 'offer', day(-3)); d.offers.o = { id: 'o', jobId: '3', kind: 'confirmed', currency: 'CNY', label: '企业3', expiresOn: new Date(T + 2 * 86400000).toLocaleDateString('sv'), notes: '' }
+  app('4', 'applied', day(-8)); app('5', 'applied', day(-8), { nudged: day(-2) }); app('6', 'applied', day(-2), { nextAction: '补交作品集' })
+  const t = todos(d, T); assert.deepEqual(t.map(x => x.kind + x.jobId), ['late1', 'prepare2', 'offer3', 'next6', 'nudge4', 'decide7'])
+  assert(t[4].sub.includes('8 天')); assert(/企业|岗位4/.test(nudgeText(d, '4')) && !/undefined/.test(nudgeText(d, '4')))
+  assert.deepEqual(countStops(d), { saved: 2, applied: 3, written: 0, talk: 2, offer: 1, end: 0 }); assert.deepEqual(replies(d), { sent: 6, back: 3 })
+  check({ settings: blank().settings, personal: d })
+})
+test('简历导出 Word：内容完整、特殊字符不破坏文件，能被自己的导入功能读回来', async () => {
+  const { default: mammoth } = await import('mammoth'), b = { ...emptyBody(), name: '示例', role: '工艺工程师', phone: '', education: '2021.09-2025.06 示例大学 材料', work: '2024.07-2024.09 示例工坊 实习\n• 良率 <92% 提升到 97% & 稳定', skills: 'SPC、DOE' }
+  const text = (await mammoth.extractRawText({ buffer: Buffer.from(resumeDocx(b)) })).value
+  for (const s of ['示例', '求职意向：工艺工程师', '教育背景', '2021.09-2025.06 示例大学 材料', '良率 <92% 提升到 97% & 稳定', 'SPC、DOE']) assert(text.includes(s), s)
+  assert(!text.includes('项目经历'))
+})
+test('排除、订阅、AI 草稿能存，旧数据没有这些字段也能读，合并不丢', () => {
+  const d = blank(), old = JSON.parse(JSON.stringify(d)); for (const k of ['skips', 'skipCompanies', 'viewed', 'alerts', 'drafts', 'checks']) delete old.personal[k]; delete old.personal.preferences.avoid
+  const v = decode(JSON.stringify({ schemaVersion: 3, exportedAt: now(), data: old })); assert.deepEqual([v.personal.skips, v.personal.alerts, v.personal.preferences.avoid], [[], [], []])
+  const e = blank(), f = { text: '工艺', cities: [], families: [], industries: [], kind: '', degree: 0, company: '' }
+  d.personal.skips = ['a']; e.personal.skips = ['a', 'b']; d.personal.alerts = [{ id: 'x', name: '工艺', f }]; e.personal.alerts = [{ id: 'y', name: '工艺', f }, { id: 'z', name: '设备', f: { ...f, text: '设备' } }]; e.personal.drafts = { j: { id: 'j', hello: { at: now(), text: '您好' } } }
+  const m = check(combine(d, e)).personal; assert.deepEqual(m.skips, ['a', 'b']); assert.equal(m.alerts.length, 2); assert.equal(m.drafts.j.hello.text, '您好')
 })

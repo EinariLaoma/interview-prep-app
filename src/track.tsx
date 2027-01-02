@@ -1,18 +1,23 @@
 import { useMemo, useState } from 'react'
-import { BriefcaseBusiness, CalendarPlus, Check, ChevronDown, Plus, Scale, Trash2 } from 'lucide-react'
-import { calculate, compare, offerSchema, type Offer } from '../shared/offer'
+import { BriefcaseBusiness, CalendarPlus, Check, ChevronDown, Plus, Scale, ScrollText, Trash2 } from 'lucide-react'
+import { calculate, compare, offerSchema, takeHome, type Offer } from '../shared/offer'
 import { ics } from '../shared/ics'
-import { Avatar, Done, Empty, Field, Page, Row, Section, Select, Sheet, ago, localDate, useApp, useLeave } from './ui'
+import { Avatar, Done, Empty, go, Field, Page, Row, Section, Select, Sheet, ago, localDate, useApp, useLeave } from './ui'
 import { id, now, stages, type Person } from './storage'
 import { JobSheet, activeOf, fromPosting, type View } from './job'
 import { AddJob } from './jobs'
+import { SignSheet } from './sign'
+import { replies, stopNames, stopOf, stops, type Stop } from './plan'
 import { useFeed } from './feed'
 
 type Stage = keyof typeof stages
 const flow: Stage[] = ['watching', 'applied', 'written', 'first', 'second', 'final', 'offer']
 const names: Record<Stage, string> = { ...stages, watching: '收藏', archived: '已结束' }
-const tabs = [['all', '全部'], ['saved', '待投递'], ['going', '进行中'], ['offer', 'Offer'], ['end', '已结束']] as const
-const bucket = (s?: Stage) => !s || s === 'watching' ? 'saved' : s === 'offer' ? 'offer' : s === 'archived' ? 'end' : 'going'
+type Tab = 'all' | Stop | 'end'
+const tabs: [Tab, string][] = [['all', '全部'], ...stops.map(k => [k, k === 'saved' ? '待投递' : stopNames[k]] as [Tab, string]), ['end', '已结束']]
+let first: Tab = 'all'
+/** 从首页的路线图带着阶段跳进来。 */
+export const openTrack = (t: Tab) => { first = t; go('track') }
 
 /** 优先调起系统分享面板存进日历，不支持时下载 .ics。 */
 export async function toCalendar(p: Person, agendaId: string) {
@@ -24,8 +29,8 @@ export async function toCalendar(p: Person, agendaId: string) {
   setTimeout(() => URL.revokeObjectURL(url), 8000)
 }
 export const upcoming = (p: Person) => Object.values(p.agenda).filter(a => a.status === 'open').sort((a, b) => a.startAt.localeCompare(b.startAt))
-export function Agenda({ limit = 9 }: { limit?: number }) {
-  const { data, edit } = useApp(), p = data.personal, list = upcoming(p).slice(0, limit)
+export function Agenda({ limit = 9, skip = [] }: { limit?: number; skip?: string[] }) {
+  const { data, edit } = useApp(), p = data.personal, list = upcoming(p).filter(a => !skip.includes(a.id)).slice(0, limit)
   return <section className="list">{list.map(a => {
     const t = Date.parse(a.startAt), late = t < Date.now(), d = new Date(t)
     return <div className="row" key={a.id} style={{ '--inset': '78px' } as React.CSSProperties}><span className="avatar" style={{ '--a': late ? '#b9c0cf' : '#ff8d7d', '--b': late ? '#8a93a6' : '#e0453a', fontSize: 0 } as React.CSSProperties}><span style={{ display: 'grid', justifyItems: 'center', lineHeight: 1.1, position: 'relative' }}><small style={{ fontSize: 11, fontWeight: 600 }}>{d.getMonth() + 1} 月</small><b style={{ fontSize: 20 }}>{d.getDate()}</b></span></span>
@@ -36,16 +41,16 @@ export function Agenda({ limit = 9 }: { limit?: number }) {
 
 export function Track() {
   const { data } = useApp(), p = data.personal, { feed } = useFeed()
-  const [tab, set] = useState<typeof tabs[number][0]>('all'), [view, open] = useState<View | null>(null), [track, edit] = useState(''), [add, adding] = useState(false), [offer, setOffer] = useState<Offer | null>(null)
+  const [tab, set] = useState<Tab>(() => { const t = first; first = 'all'; return t }), [view, open] = useState<View | null>(null), [track, edit] = useState(''), [add, adding] = useState(false), [offer, setOffer] = useState<Offer | null>(null), [sign, check] = useState(false)
   const rows = useMemo(() => Object.values(p.jobs).map(j => {
     const all = Object.values(p.applications).filter(a => a.jobId === j.id), a = activeOf(p, j.id) ?? all.at(-1)
     return { j, a, stage: a?.stage as Stage | undefined, at: Date.parse(a?.history.at(-1)?.at ?? j.captured) || 0 }
   }).sort((a, b) => b.at - a.at), [p])
-  const shown = rows.filter(r => tab === 'all' ? r.stage !== 'archived' : bucket(r.stage) === tab), offers = Object.values(p.offers)
-  return <Page tone="track" title="投递" sub={rows.length ? '收藏 ' + rows.length + ' 个，进行中 ' + rows.filter(r => bucket(r.stage) === 'going').length + ' 个' : '从收藏到 Offer，都记在这里'} tools={<button className="icon-btn glass" aria-label="手动添加岗位" onClick={() => adding(true)}><Plus size={22} /></button>}>
+  const shown = rows.filter(r => tab === 'all' ? r.stage !== 'archived' : stopOf(r.stage) === tab), offers = Object.values(p.offers), rate = replies(p)
+  return <Page title="投递" sub={rate.sent ? '投了 ' + rate.sent + ' 个，' + rate.back + ' 个有回音' : rows.length ? '收藏了 ' + rows.length + ' 个，还没开始投' : '从收藏到 Offer，都记在这里'} tools={<button className="icon-btn glass" aria-label="手动添加岗位" onClick={() => adding(true)}><Plus size={22} /></button>}>
     {upcoming(p).length > 0 && <Section title="接下来"><Agenda /></Section>}
     {!rows.length ? <Empty icon={<BriefcaseBusiness size={34} />} title="还没有岗位" action={<><a className="btn fill" href="#/jobs">去挑岗位</a><button className="btn plain" onClick={() => adding(true)}>手动添加一个</button></>}>在职位页收藏，或把在 BOSS、公众号看到的岗位加进来，进度就能一起管。</Empty>
-      : <section className="sect"><div className="chips scroll">{tabs.map(([k, n]) => { const c = rows.filter(r => k === 'all' ? r.stage !== 'archived' : bucket(r.stage) === k).length; return <button key={k} className={'chip' + (tab === k ? ' on' : '')} aria-pressed={tab === k} onClick={() => set(k)}>{n}<span className="num" style={{ opacity: .6 }}>{c}</span></button> })}</div>
+      : <section className="sect"><div className="chips scroll">{tabs.map(([k, n]) => { const c = rows.filter(r => k === 'all' ? r.stage !== 'archived' : stopOf(r.stage) === k).length; return <button key={k} className={'chip' + (tab === k ? ' on' : '')} aria-pressed={tab === k} onClick={() => set(k)}>{n}<span className="num" style={{ opacity: .6 }}>{c}</span></button> })}</div>
         {shown.length ? <div className="stack tight">{shown.map(({ j, a, stage, at }) => {
           const v = fromPosting(j, feed), days = Math.floor((Date.now() - at) / 86400000), n = flow.indexOf(stage ?? 'watching'), hint = a?.nextAction || (stage === 'applied' && days >= 7 ? '投了 ' + days + ' 天还没动静，可以去官网查进度' : '')
           return <article className="card stack tight" key={j.id}><button style={{ display: 'flex', gap: 13, alignItems: 'center', minHeight: 48 }} onClick={() => open(v)}><Avatar name={j.company} /><span className="t" style={{ flex: 1, minWidth: 0 }}><h3 className="clamp1">{j.title}</h3><span className="note clamp1">{j.company}{v.cities.length > 0 && ' · ' + v.cities.slice(0, 2).join('、')}</span></span>{v.status === 'gone' && <span className="tag red">已下线</span>}</button>
@@ -54,6 +59,7 @@ export function Track() {
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}><span className="note">{names[stage ?? 'watching']} · {ago(days)}</span><span style={{ display: 'flex', gap: 8 }}>{stage === 'offer' && <button className="btn small soft" onClick={() => setOffer(offers.find(o => o.jobId === j.id) ?? blankOffer(j.id, a?.id, j.company))}>薪资</button>}<button className="btn small soft" onClick={() => edit(j.id)}>{stage && stage !== 'watching' ? '更新进度' : '我投了'}</button></span></div></article>
         })}</div> : <p className="muted" style={{ textAlign: 'center', padding: 24 }}>这一栏还没有岗位</p>}</section>}
     {offers.length > 0 && <Offers list={offers} edit={setOffer} />}
+    {rows.length > 0 && <section className="list"><Row icon={<ScrollText />} color="#0f8f68" title="签约前核对" sub="试用期、社保、违约金，逐条对照再签字" act={() => check(true)} /></section>}{sign && <SignSheet close={() => check(false)} />}
     {view && <JobSheet view={view} close={() => open(null)} />}{track && <TrackSheet jobId={track} preset={activeOf(p, track) && activeOf(p, track)!.stage !== 'watching' ? undefined : 'applied'} close={() => edit('')} />}{add && <AddJob close={() => adding(false)} />}{offer && <OfferSheet row={offer} close={() => setOffer(null)} />}
   </Page>
 }
@@ -71,7 +77,7 @@ export function TrackSheet({ jobId, preset, close }: { jobId: string; preset?: S
       const w = d.personal, k = active?.id ?? id()
       if (event.when && !Number.isFinite(Date.parse(event.when))) throw Error('日程时间不完整')
       const changed = !active || active.stage !== stage || memo.trim()
-      w.applications[k] = { id: k, jobId, stage, history: [...active?.history ?? [], ...changed ? [{ id: id(), from: active?.stage, to: stage, at: time, memo: memo.trim() }] : []], nextAction: next.trim(), submittedAt: active?.submittedAt ?? (sent ? time : undefined), submittedRevisionId: active?.submittedRevisionId ?? (sent && rev ? rev : undefined) }
+      w.applications[k] = { id: k, jobId, stage, history: [...active?.history ?? [], ...changed ? [{ id: id(), from: active?.stage, to: stage, at: time, memo: memo.trim() }] : []], nextAction: next.trim(), submittedAt: active?.submittedAt ?? (sent ? time : undefined), submittedRevisionId: active?.submittedRevisionId ?? (sent && rev ? rev : undefined), nudged: changed ? undefined : active?.nudged }
       if (event.when && stage !== 'archived') { const e = id(); w.agenda[e] = { id: e, jobId, applicationId: k, title: event.title.trim() || guess, startAt: new Date(event.when).toISOString(), timezone: Intl.DateTimeFormat().resolvedOptions().timeZone, status: 'open', kind: stage === 'written' ? 'test' : ['first', 'second', 'final'].includes(stage) ? 'interview' : 'follow-up', location: event.place.trim() } }
       if (qa.q.trim() || qa.n.trim()) { const e = id(); w.interviewNotes[e] = { id: e, applicationId: k, revisionId: w.applications[k].submittedRevisionId, stage, happenedAt: time, questions: qa.q.split('\n').map(x => x.trim()).filter(Boolean), notes: qa.n.trim() } }
       if (stage === 'archived') for (const x of Object.values(w.agenda)) if (x.applicationId === k && x.status === 'open') x.status = 'cancelled'
@@ -105,7 +111,7 @@ const offerFields = [['monthlySalaryMinor', '税前月薪（元）', 100], ['gua
 function OfferSheet({ row, close }: { row: Offer; close: () => void }) {
   const { data, edit, toast } = useApp(), exists = !!data.personal.offers[row.id]
   const [v, set] = useState(row), [raw, type] = useState<Record<string, string>>(() => Object.fromEntries(offerFields.map(([k, , s]) => [k, row[k] == null ? '' : String(+(row[k]! / s).toFixed(4))])))
-  const next = { ...v, ...Object.fromEntries(offerFields.map(([k, , s]) => { const n = parseFloat(raw[k]); return [k, Number.isFinite(n) ? s === 100 ? Math.round(n * 100) : +(n * s).toFixed(6) : undefined] })) } as Offer, c = calculate(next)
+  const next = { ...v, ...Object.fromEntries(offerFields.map(([k, , s]) => { const n = parseFloat(raw[k]); return [k, Number.isFinite(n) ? s === 100 ? Math.round(n * 100) : +(n * s).toFixed(6) : undefined] })) } as Offer, c = calculate(next), net = takeHome(next)
   function save() {
     const r = offerSchema.safeParse(next)
     if (!r.success) { toast('有一项数字超出合理范围，请检查', true); return false }
@@ -113,6 +119,7 @@ function OfferSheet({ row, close }: { row: Offer; close: () => void }) {
   }
   return <Sheet title="Offer 薪资" close={close} tall foot={<Done act={save}>保存</Done>}>
     <div className="hero"><small className="muted">税前总包（现金 + 单位公积金）</small><h1 className="num" style={{ fontSize: '2.2rem' }}>{money(c.total ?? c.cash)}</h1>{c.total == null && c.cash != null && <p className="note">还没算公积金</p>}</div>
+    {net && <section className="card stack tight"><h3>税后到手估算</h3><div className="facts bare"><div><small>平均每月</small><b className="num">{money(net.month)}</b></div><div><small>每月社保</small><b className="num">{money(net.social)}</b></div><div><small>每月公积金</small><b className="num">{money(net.fund)}</b></div><div><small>一年到手</small><b className="num">{money(net.year)}</b></div></div><p className="note">按个人社保 10.5%、公积金比例与单位相同、年终奖选更省税的计税方式估算，没算房租等专项扣除。年初到手会多一些，年底少一些。各地社保基数有上下限，以工资条为准。</p></section>}
     <section className="card stack"><Field name="名称" value={v.label} on={label => set({ ...v, label })} /><div className="two">{offerFields.slice(0, 4).map(([k, n]) => <Field key={k} name={n} type="number" value={raw[k]} on={s => type({ ...raw, [k]: s })} />)}</div><p className="note">不知道就空着，确定没有填 0。</p></section>
     <section className="card stack"><h3>公积金与时间</h3><div className="two">{offerFields.slice(4).map(([k, n]) => <Field key={k} name={n} type="number" value={raw[k]} on={s => type({ ...raw, [k]: s })} />)}</div></section>
     <section className="card stack"><div className="two"><Select name="状态" value={v.kind} on={k => set({ ...v, kind: k as Offer['kind'] })} options={[['estimate', '口头或预估'], ['confirmed', '已确认']]} /><Select name="币种" value={v.currency} on={k => set({ ...v, currency: k as Offer['currency'] })} options={[['CNY', '人民币'], ['USD', '美元'], ['HKD', '港币'], ['EUR', '欧元']]} /></div><Field name="答复截止日" type="date" value={v.expiresOn ?? ''} on={s => set({ ...v, expiresOn: s || undefined })} /><Field name="备注" area value={v.notes} on={notes => set({ ...v, notes })} /></section>

@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { ChevronLeft, ChevronRight, Clock, FileText, Lightbulb, LoaderCircle, Mic, Plus, Sparkles, Upload } from 'lucide-react'
 import bank from '../data/questions.json'
 import { families, skillsOf } from '../shared/text'
-import { AiText, Chips, Done, Empty, Field, Page, Row, Section, Segment, Sheet, go, localDate, useApp } from './ui'
+import { AiText, Chips, Done, Empty, Field, Page, Row, Section, Segment, Sheet, go, localDate, shareFile, useApp } from './ui'
 import { parseQuestions, prompts } from './ai'
 import { AiSheet } from './assist'
 import { extract, parse } from './resume'
@@ -25,7 +25,7 @@ export function startPractice(p: Person, v: Pick<View, 'id' | 'title' | 'company
 }
 export function Prep() {
   const { path } = useApp(), tab = path[1] === 'resume' ? 'resume' : 'talk'
-  return <Page tone="prep" title="准备" sub="练好怎么说，写好凭什么"><Segment label="准备内容" value={tab} on={v => go(v === 'resume' ? 'prep/resume' : 'prep')} options={[['talk', '面试练习'], ['resume', '我的简历']]} />{tab === 'talk' ? <Talk /> : <Resumes />}</Page>
+  return <Page title="准备" sub="练好怎么说，写好凭什么"><Segment label="准备内容" value={tab} on={v => go(v === 'resume' ? 'prep/resume' : 'prep')} options={[['talk', '面试练习'], ['resume', '我的简历']]} />{tab === 'talk' ? <Talk /> : <Resumes />}</Page>
 }
 function Talk() {
   const { data, edit } = useApp(), p = data.personal, { feed } = useFeed(), [open, set] = useState(''), [choose, pick] = useState(false), [family, F] = useState<string[]>([])
@@ -58,7 +58,7 @@ export function PracticeSheet({ id: key, close }: { id: string; close: () => voi
     {tip ? <section className="card stack tight"><h3 style={{ display: 'flex', gap: 8, alignItems: 'center' }}><Lightbulb size={19} color="var(--amber)" />怎么答</h3><p className="muted">{x.tip}</p></section> : <button className="more" style={{ gap: 6 }} onClick={() => show(true)}><Lightbulb size={17} />没思路，看提示</button>}
     <Field name="你的回答" area rows={7} value={text} on={write} placeholder="点一下键盘上的麦克风，直接说出来。一到两分钟为宜。" />
     <div className="actions"><button className="btn small soft" disabled={text.trim().length < 10} onClick={() => { if (store()) ask('review') }}><Sparkles size={17} />AI 点评</button>{fresh && <button className="btn small soft" onClick={() => ask('questions')}><Sparkles size={17} />让 AI 按岗位出题</button>}</div>
-    {x.feedback && !ai && <section className="card"><AiText text={x.feedback} /></section>}
+    {x.feedback && !ai && <AiText text={x.feedback} />}
     {ai === 'review' && <AiSheet title="AI 点评" system={prompts.feedback} make={() => context('\n\n【面试题】\n' + x.q + '\n\n【我的回答】\n' + text)} done={t => store(t)} close={() => ask('')} />}
     {ai === 'questions' && <AiSheet title="按岗位出题" system={prompts.questions} make={() => context()} done={replace} render={() => <p className="muted" role="status" style={{ display: 'flex', gap: 10, alignItems: 'center' }}><LoaderCircle className="spin" size={20} />正在出题</p>} close={() => ask('')} />}
   </Sheet>
@@ -69,14 +69,18 @@ const labels: Record<keyof Body, string> = { name: '姓名', phone: '电话', em
 const long = ['education', 'work', 'projects', 'skills', 'awards'] as const
 export const resumeRate = (b?: Body) => b ? Math.round((['name', 'role', 'education', 'work', 'projects', 'skills'] as const).filter(k => b[k].trim()).length / 6 * 100) : 0
 function Resumes() {
-  const { data, edit } = useApp(), p = data.personal, active = p.preferences.activeResumeId, [draft, set] = useState<{ key: string; label: string; body: Body } | null>(null), [history, H] = useState('')
+  const { data, edit, toast } = useApp(), p = data.personal, active = p.preferences.activeResumeId, [draft, set] = useState<{ key: string; label: string; body: Body } | null>(null), [history, H] = useState('')
   const open = (key = '', rev = '') => { const r = p.resumes[key], v = p.revisions[rev || r?.headRevisionId]; set({ key, label: r?.label ?? (active ? '新简历' : '主简历'), body: v?.body ?? emptyBody() }) }
   const list = Object.values(p.resumes)
+  async function word(label: string, b: Body) {
+    const { resumeDocx } = await import('./docx'), name = [b.name.trim(), b.role.trim().split(/[、,，/]/)[0], '简历'].filter(Boolean).join('-').replace(/[^\p{L}\p{N} ._-]/gu, '') || label
+    if (await shareFile(new File([resumeDocx(b) as BlobPart], name + '.docx', { type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' }))) toast('已导出，投之前打开检查一遍排版')
+  }
   return <>{!list.length ? <Empty icon={<FileText size={34} />} title="先放一份简历进来" action={<button className="btn fill" onClick={() => open()}><Plus size={20} />新建或导入</button>}>支持 PDF、Word 和文本。只在这台设备上解析和保存，用来算匹配度、出面试题。</Empty> : <Section title="我的简历" more="新建" act={() => open()}>{list.map(r => {
     const v = p.revisions[r.headRevisionId], skills = skillsOf([v.body.skills, v.body.work, v.body.projects].join('\n')), rate = resumeRate(v.body)
     return <article className="card stack tight" key={r.id}><div style={{ display: 'flex', gap: 14, alignItems: 'center' }}><span className="ring num" style={{ '--v': rate, '--s': '52px' } as React.CSSProperties}>{rate}</span><div style={{ flex: 1, minWidth: 0 }}><h3 className="clamp1">{r.label}</h3><p className="note">{[v.body.role, localDate(v.createdAt) + ' 保存'].filter(Boolean).join(' · ')}</p></div>{active === r.id ? <span className="tag green">主简历</span> : <button className="pill" onClick={() => edit(d => { d.personal.preferences.activeResumeId = r.id }, '已设为主简历')}>设为主简历</button>}</div>
       {skills.length > 0 ? <div className="tags">{skills.slice(0, 14).map(s => <span className="tag" key={s}>{s}</span>)}</div> : <p className="note">还没识别到技能词，把会的工具、方法、标准写进“专业技能”。</p>}
-      <div className="actions"><button className="btn small soft" onClick={() => H(r.id)}>历史版本</button><button className="btn small fill" onClick={() => open(r.id)}>编辑</button></div></article>
+      <div className="actions"><button className="btn small soft" onClick={() => H(r.id)}>历史版本</button><button className="btn small soft" onClick={() => void word(r.label, v.body)}>导出 Word</button><button className="btn small fill" onClick={() => open(r.id)}>编辑</button></div></article>
   })}</Section>}
     {history && <Sheet title="历史版本" close={() => H('')}><p className="note">选一版查看，保存后会成为新的当前版本，旧版不会丢。</p><section className="list flat">{Object.values(p.revisions).filter(v => v.resumeId === history).reverse().map((v, i) => <Row key={v.id} title={localDate(v.createdAt)} sub={v.body.role || v.body.name} value={i ? undefined : '当前'} act={() => { H(''); open(history, v.id) }} />)}</section></Sheet>}
     {draft && <ResumeSheet draft={draft} close={() => set(null)} />}</>

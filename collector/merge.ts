@@ -11,7 +11,7 @@ type Kept = Found & { seen: number }
 export function merge(prev: RawFeed | null, outcomes: Outcome[], today: number, at: string): RawFeed {
   const before = new Map<string, { c: RawCompany; jobs: Map<string, Kept> }>()
   prev?.companies.forEach((c, i) => before.set(c.id, { c, jobs: new Map(prev.jobs.filter(j => j[0] === i).map(j => [j[2], {
-    title: j[1], key: j[2], type: j[3], cities: j[4].map(n => prev.cities[n]), posted: j[5], seen: j[6], degree: j[7], years: j[8], tags: j[9].map(n => prev.tags[n]), salary: j[10] ?? '',
+    title: j[1], key: j[2], type: j[3], cities: j[4].map(n => prev.cities[n]), posted: j[5], seen: j[6], degree: j[7], years: j[8], tags: j[9].map(n => prev.tags[n]), salary: j[10] ?? '', flags: j[11] ?? 0,
   }])) }))
   const cities: string[] = [], tags: string[] = [], jobs: RawJob[] = [], companies: RawCompany[] = []
   const at_ = (table: string[], index: Map<string, number>, v: string) => index.get(v) ?? (index.set(v, table.push(v) - 1), table.length - 1)
@@ -44,7 +44,7 @@ export function merge(prev: RawFeed | null, outcomes: Outcome[], today: number, 
       company = { ...head, s: result.complete ? 'ok' : 'partial', c: result.total, since, last: today, spark, log }
     }
     const index = companies.push(company) - 1
-    for (const j of list) jobs.push([index, j.title, j.key, j.type, j.cities.map(c => at_(cities, ci, c)), j.posted, j.seen, j.degree, j.years, j.tags.map(t => at_(tags, ti, t)), j.salary ?? ''])
+    for (const j of list) jobs.push([index, j.title, j.key, j.type, j.cities.map(c => at_(cities, ci, c)), j.posted, j.seen, j.degree, j.years, j.tags.map(t => at_(tags, ti, t)), j.salary ?? '', j.flags ?? 0])
   }
   return { v: 1, at, companies, cities, tags, jobs }
 }
