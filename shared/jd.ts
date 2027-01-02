@@ -47,17 +47,19 @@ export function factsOf(title: string, body: string): Facts {
 export const kindOfText = (s: string) => /实习/.test(s) ? '实习' : /社招|社会招聘/.test(s) ? '社招' : /校招|校园招聘|应届|秋招|春招|(?:20)?\d\d届|管培生/.test(s) ? '校招' : ''
 
 /** 从职责和要求里标出容易忽略的几件事。只按原文字面判断，没写就不标。 */
-export const flagNames = ['倒班', '常出差', '外包派遣', '单休'] as const
+export const flagNames = ['倒班', '要出差', '外包派遣', '单休'] as const
 const flagRules = [
   /倒班|轮班|翻班|夜班|两班制?|三班制?|四班|白晚班|12\s*小时[制班]/,
   /(?:长期|频繁|经常|较多)[^，。；;\n]{0,6}(?:出差|驻外|外派|驻场)|(?:适应|接受|能够?|可|胜任|需)[^，。；;\n]{0,8}(?:出差|驻外|外派|驻场)|出差(?:频繁|较多|比例)|驻外(?:岗|工作)/,
-  /劳务派遣|第三方(?:用工|派遣|外包)|派遣(?:制|岗|员工|用工)|劳务外包|人力外包|(?:外包|派遣)[）)岗]/,
+  /第三方用工|劳务派遣(?:用工|招聘|岗|形式|性质|制)|招聘劳务派遣|派遣制|(?:本岗位?[为属是]|岗位性质[:：]?|用工[形方]式[:：]?)[^，。；;\n]{0,8}(?:外包|派遣)/,
   /单休|大小周|做六休一|上六休一|(?<!\d)996(?!\d)|一周六天|每周六天/,
 ]
 const notFlag = [/(?:无需?|不用?|免|没有|非)(?:倒班|轮班|夜班|上夜班|翻班)|长白班/g, /(?:无需?|不用?|少量|偶尔|短期)[^，。；;\n]{0,4}(?:出差|驻外|外派)/g]
 export function flagsOf(title: string, body: string): number {
+  // 正文里的“外包”“派遣”多半在说管理对象，所以只有标题里直接标注的才算
+  const hired = /[（(\-－](?:业务)?(?:外包|劳务派遣|派遣|第三方)/.test(title) && !/总监|人力资源/.test(title) ? 1 << 2 : 0
   const text = notFlag.reduce((s, r) => s.replace(r, ' '), title + '\n' + body)
-  return flagRules.reduce((n, r, i) => r.test(text) ? n | 1 << i : n, 0)
+  return flagRules.reduce((n, r, i) => r.test(text) ? n | 1 << i : n, hired)
 }
 export const flagList = (n: number) => flagNames.filter((_, i) => n >> i & 1)
 /** 手动添加的岗位里，这些说法多半是骗局或变相收费。 */
