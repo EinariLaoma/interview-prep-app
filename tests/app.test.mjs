@@ -1,18 +1,20 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { blank, check, combine, decode, emptyBody, now, P, readData, reset, save } from '../src/storage.ts'
+import { blank, check, combine, decode, emptyBody, now, P, rawDump, readData, rebuild, removeResume, reset, save } from '../src/storage.ts'
 import { review } from '../src/privacy.ts'
 import { dropOldSecrets, getSecret, putSecret } from '../src/keys.ts'
-import { inspect, parseQuestions, prepare, readStream } from '../src/ai.ts'
+import { inspect, overflow, parseQuestions, prepare, readStream } from '../src/ai.ts'
 import { resumeDocx } from '../src/docx.ts'
-import { countStops, nudgeText, replies, todos } from '../src/plan.ts'
+import { countStops, nudgeText, offerLive, replies, todos } from '../src/plan.ts'
 import { checkPoints, pickSources, shortName } from '../src/evidence.ts'
 import { ics } from '../shared/ics.ts'
-import { calculate, compare, takeHome } from '../shared/offer.ts'
+import { calculate, compare, money, raise, takeHome } from '../shared/offer.ts'
 import { webSearch } from '../shared/websearch.ts'
 import { canonical, expressions, planSearch, provider } from '../shared/tavily.ts'
 import { parse } from '../src/resume.ts'
+import { pickQuestions } from '../src/questions.ts'
+import { signItems } from '../src/contract.ts'
 import { families } from '../shared/text.ts'
 
 class Store { m = new Map(); getItem(k) { return this.m.get(k) ?? null } setItem(k, v) { this.m.set(k, String(v)); this[k] = 1 } removeItem(k) { this.m.delete(k); delete this[k] } }
@@ -239,4 +241,69 @@ test('排除、订阅、AI 草稿能存，旧数据没有这些字段也能读�
   const e = blank(), f = { text: '工艺', cities: [], families: [], industries: [], kind: '', degree: 0, company: '' }
   d.personal.skips = ['a']; e.personal.skips = ['a', 'b']; d.personal.alerts = [{ id: 'x', name: '工艺', f }]; e.personal.alerts = [{ id: 'y', name: '工艺', f }, { id: 'z', name: '设备', f: { ...f, text: '设备' } }]; e.personal.drafts = { j: { id: 'j', hello: { at: now(), text: '您好' } } }
   const m = check(combine(d, e)).personal; assert.deepEqual(m.skips, ['a', 'b']); assert.equal(m.alerts.length, 2); assert.equal(m.drafts.j.hello.text, '您好')
+})
+
+test('到手工资：公积金缴几个月、社保基数、发 0 个月都算对，金额带币种', () => {
+  const o = x => ({ id: 'o', jobId: 'j', kind: 'estimate', currency: 'CNY', label: 'x', notes: '', monthlySalaryMinor: 1000000, guaranteedMonths: 12, employerFundRate: .1, ...x })
+  // 只缴 6 个月：应纳税所得额 (10000-1050)*12-6000-60000=41400；税 41400*10%-2520=1620；到手 107400-6000-1620=99780
+  assert.equal(takeHome(o({ fundMonths: 6 })).year, 9978000); assert.equal(takeHome(o({ fundMonths: 12 })).year, 9433800); assert.equal(takeHome(o({})).year, 9433800)
+  assert.equal(takeHome(o({ guaranteedMonths: 0 })), null)
+  // 月薪 5 万、社保按 3 万封顶：社保 3150，不是 5250
+  assert.equal(takeHome(o({ monthlySalaryMinor: 5000000, socialBaseMinor: 3000000 })).social, 315000)
+  assert.deepEqual([money(12000000), money(12000000, 'USD'), money(800000, 'HKD'), money(null), money(NaN)], ['12 万', '12 万美元', '8,000 港元', '没填全', '没填全'])
+})
+test('和现在这份工作比：口径一致才比，币种不同不比', () => {
+  const o = (m, x = {}) => ({ id: 'o', jobId: 'j', kind: 'estimate', currency: 'CNY', label: 'x', notes: '', monthlySalaryMinor: m, guaranteedMonths: 12, extraAnnualBonusMinor: 0, annualSubsidyMinor: 0, ...x }), fund = { fundBaseMinor: 1000000, employerFundRate: .1, fundMonths: 12 }
+  assert.equal(raise(o(1200000), o(1000000)).rate.toFixed(2), '0.20'); assert.equal(raise(o(1200000, fund), o(1000000)).full, false, '一边没填公积金，就只比现金')
+  assert.equal(raise(o(1200000, { currency: 'USD' }), o(1000000)), null); assert.equal(raise(o(1200000), undefined), null); assert.equal(raise(o(1200000, { guaranteedMonths: undefined }), o(1000000)), null)
+})
+test('简历导出再导入，每一栏都对得上；单独填的学校和公司不丢；有经验的先写经历', async () => {
+  const { default: mammoth } = await import('mammoth'), b = { ...emptyBody(), name: '林小样', phone: '138' + '00001111', email: 'a' + '@b.cn', city: '苏州', role: '设备工程师', school: '甲学校', company: '乙公司', education: '硕士', work: '设备开发\n带 5 人', projects: '产线改造', skills: 'PLC', awards: '一等奖' }
+  for (const worked of [false, true]) {
+    const text = (await mammoth.extractRawText({ buffer: Buffer.from(resumeDocx(b, worked)) })).value, p = parse(text)
+    for (const k of ['name', 'phone', 'email', 'city', 'role', 'school', 'company', 'projects', 'skills', 'awards']) assert.equal(p[k], b[k], k)
+    assert(p.education.endsWith('硕士') && p.work.endsWith('设备开发\n带 5 人')); assert.equal(text.indexOf('设备开发') < text.indexOf('硕士'), worked)
+    assert(!(await mammoth.extractRawText({ buffer: Buffer.from(resumeDocx({ ...b, work: '乙公司 主管' })) })).value.includes('任职公司'), '正文写过就不重复')
+  }
+  assert.equal(parse('个人简历\n工作经历\n负责涂布').name, ''); assert.match(parse('工作经历\n公司：丙厂\n职位：主管').work, /公司：丙厂/)
+})
+test('提醒：结束的投递不再催 Offer；话术里的日期只写对得上的', () => {
+  const d = blank().personal, T = Date.now(), at = n => new Date(T + n * 86400000).toISOString(), md = n => { const x = new Date(T + n * 86400000); return (x.getMonth() + 1) + ' 月 ' + x.getDate() + ' 日' }
+  d.companies.c = { id: 'c', name: '示例', official: '', industry: '', notes: '' }; for (const k of ['1', '2']) d.jobs[k] = { id: k, company: '企业' + k, companyId: 'c', title: '岗位' + k, city: '', url: '', source: '', verified: false, date: '', salary: '', education: '', experience: '', captured: at(0), description: '' }
+  d.applications.a = { id: 'a', jobId: '1', stage: 'archived', submittedAt: at(-9), history: [{ id: 'h', to: 'offer', at: at(-9) }, { id: 'i', from: 'offer', to: 'archived', at: at(-1) }] }; d.offers.o = { id: 'o', jobId: '1', applicationId: 'a', kind: 'confirmed', currency: 'CNY', label: '企业1', expiresOn: new Date(T + 86400000).toLocaleDateString('sv'), notes: '' }
+  assert.equal(todos(d, T).filter(t => t.kind === 'offer').length, 0); assert.equal(offerLive(d, d.offers.o), false)
+  d.applications.b = { id: 'b', jobId: '1', stage: 'offer', submittedAt: at(-1), history: [{ id: 'h', to: 'offer', at: at(-1) }] }; assert.equal(offerLive(d, d.offers.o), false, '重新投递不沿用旧 Offer 的日期')
+  d.applications.c = { id: 'c', jobId: '2', stage: 'first', submittedAt: at(-20), history: [{ id: 'h', to: 'applied', at: at(-20) }, { id: 'i', from: 'applied', to: 'first', at: at(-12) }] }
+  assert(nudgeText(d, '2').includes('我之前参加了') && !nudgeText(d, '2').includes('月')); assert.equal(todos(d, T).filter(t => t.kind === 'nudge').length, 1)
+  d.agenda.e = { id: 'e', jobId: '2', applicationId: 'c', title: '一面', startAt: at(-3), timezone: '', status: 'done', kind: 'interview', location: '' }
+  assert(nudgeText(d, '2').includes(md(-3)) && !nudgeText(d, '2').includes(md(-20)));assert.equal(todos(d, T).filter(t => t.kind === 'nudge').length, 0, '三天前刚面过，还不用催')
+  d.applications.c.stage = 'applied'; assert(nudgeText(d, '2').includes(md(-20) + '投递了'))
+})
+test('合并备份：两台设备收藏同一个岗位只留一份，草稿按种类合并', () => {
+  const mk = (t, desc, drafts) => { const d = blank(), p = d.personal; p.companies.x = { id: 'x', name: '示例', official: '', industry: '', notes: '' }; p.jobs['beisen/x/1'] = { id: 'beisen/x/1', company: '示例', companyId: 'x', title: '岗位', city: '', url: '', source: '', verified: true, date: '', salary: '', education: '', experience: '', captured: t, description: desc }; p.drafts['beisen/x/1'] = { id: 'beisen/x/1', ...drafts }; return d }
+  const a = mk('2026-12-10T02:00:00.000Z', '', { hello: { at: '2026-12-10T02:00:00.000Z', text: '旧招呼' } }), b = mk('2026-12-11T02:00:00.000Z', '有描述', { resume: { at: '2026-12-11T02:00:00.000Z', text: '建议' }, hello: { at: '2026-12-12T02:00:00.000Z', text: '新招呼' } })
+  for (const m of [combine(a, b), combine(b, a), combine(combine(a, b), b)]) { const p = m.personal; assert.deepEqual(Object.keys(p.jobs), ['beisen/x/1']); assert.equal(p.jobs['beisen/x/1'].description, '有描述'); assert.deepEqual([p.drafts['beisen/x/1'].hello.text, p.drafts['beisen/x/1'].resume.text], ['新招呼', '建议']) }
+})
+test('删除简历：投递和面试笔记保留，只去掉关联；主简历自动换', () => {
+  const d = sample(), p = d.personal, k = Object.keys(p.resumes)[0], n = Object.keys(p.applications).length; p.resumes.z = { id: 'z', label: '另一份', headRevisionId: 'zr' }; p.revisions.zr = { id: 'zr', resumeId: 'z', createdAt: now(), body: emptyBody() }; p.preferences.activeResumeId = k
+  assert(removeResume(p, k) >= 1); check(d); assert.equal(Object.keys(p.applications).length, n); assert.equal(p.preferences.activeResumeId, 'z'); removeResume(p, 'z'); check(d); assert.equal(p.preferences.activeResumeId, '')
+})
+test('长简历不会挤掉面试题和回答', () => {
+  const r = inspect(blank(), { job: '岗'.repeat(9000), mine: '【面试题】\n你是谁\n【我的回答】\n这是我的关键回答\n\n【我的简历】\n' + '负责工艺开发。'.repeat(3000) }); assert(r.text.includes('这是我的关键回答')); assert(overflow({ job: '', mine: '短' }) === 0 && overflow({ job: '岗'.repeat(9000), mine: '历'.repeat(9100) }) === 100)
+})
+test('企业调研：数字相同但单位或月薪年薪不同的，不算有依据', () => {
+  const ok = (t, text) => checkPoints(JSON.stringify({ pay: [{ t, s: [1] }] }), [{ title: '薪资', text, url: '', host: '', topic: '' }]).pay.length === 1
+  assert(!ok('月薪 20 万元', '年薪 20 万元')); assert(!ok('月薪 15 万', '月薪 15K')); assert(!ok('加班 20 小时', '年终 20 天')); assert(ok('月薪 8-12K', '工艺岗 8-12K/月，13薪')); assert(ok('年包 25-30 万', '总包一年 25-30万')); assert(ok('工艺岗 12000 元', '月薪 12,000 元')); assert(ok('年终 2 个月', '月薪 1 万，年终 2 个月'))
+})
+test('出题随资历变：应届问校园，三年问跳槽，五年问取舍，十年问带人；没填按招聘类型', () => {
+  const q = JSON.parse(readFileSync('data/questions.json', 'utf8')), from = (years, kind, bank) => { for (let i = 0; i < 20; i++) { const s = pickQuestions('工艺制造', kind, ['SPC'], years); assert(s.length >= 6 && s.length <= 10); assert.equal(new Set(s.map(x => x.q)).size, s.length); if (!s.some(x => q[bank].some(y => y[0] === x.q))) return false } return true }
+  assert(from(0, '社招', '校招') && from(-1, '校招', '校招') && from(3, '社招', '跳槽') && from(5, '社招', '资深') && from(10, '社招', '带人')); assert.deepEqual([q['跳槽'].length, q['资深'].length, q['带人'].length], [7, 6, 6])
+  const s = y => signItems(y).map(i => i[0]); assert(s(0).includes('three') && !s(0).includes('rival')); assert(s(5).includes('rival') && !s(5).includes('three')); assert(s(-1).includes('three') && s(-1).includes('rival'))
+})
+
+test('资料损坏：原始记录能导出且不含密钥，用备份能重建，旧碎片不删', async () => {
+  await reset(); save(sample()); putSecret(fakeKey); const root = JSON.parse(localStorage.getItem(P + 'root')), lost = P + 'personal_jobs_' + root.refs.personal_jobs, keep = P + 'personal_resumes_' + root.refs.personal_resumes
+  localStorage.removeItem(lost); assert.throws(() => readData(), /数据缺失/)
+  const raw = rawDump(); assert(raw.includes(keep) && !raw.includes(fakeKey))
+  rebuild(sample()); assert.equal(Object.keys(readData().personal.jobs).length, 1); assert(localStorage.getItem(keep)); assert(localStorage.getItem(P + 'broken')); putSecret(''); await reset()
 })

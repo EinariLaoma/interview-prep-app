@@ -147,9 +147,68 @@ try {
     await q.goto(url + '#/today'); await q.reload(); await q.getByText('问问' + firm + '的进度').click(); await b('复制').click(); await q.waitForTimeout(100); assert((await clip()).includes('您好')); await b('我问过了').click(); await q.waitForTimeout(200); assert.equal(await q.getByText('问问' + firm + '的进度').count(), 0)
     assert.equal(await q.locator('.stop.on').count(), 1); await q.locator('.stop', { hasText: '已投' }).click(); await q.getByRole('button', { name: '更新进度' }).click(); await q.getByRole('radio', { name: 'Offer' }).click(); await b('保存').click(); await q.waitForTimeout(150); await q.getByRole('button', { name: /^全部/ }).click()
     await b('薪资').click(); await q.getByLabel('税前月薪').fill('10000'); await q.getByLabel('一年发几个月').fill('12'); await q.getByLabel('单位公积金比例').fill('8'); await q.getByText('8,045 元').waitFor(); await b('保存').click(); await q.waitForTimeout(150)
-    await q.getByText('签约前核对').click(); await q.getByRole('checkbox').first().click(); await q.getByText('1/9').waitFor(); await shut()
+    await q.getByText('签约前核对').click(); await q.getByRole('checkbox').first().click(); await q.getByText('1/15').waitFor(); await shut()
     await q.goto(url + '#/prep/resume'); await q.getByRole('button', { name: '新建或导入' }).click(); await q.getByLabel('姓名').fill('示例'); await q.getByLabel('工作或实习经历').fill('负责涂布'); await b('保存').click(); await q.waitForTimeout(150); const dl = q.waitForEvent('download'); await b('导出 Word').click(); assert.equal((await dl).suggestedFilename(), '示例-简历.docx')
     for (let k = outside.length; k--;) if (/^https:\/\/api\.deepseek\.com\//.test(outside[k])) outside.splice(k, 1); await c.close()
+  })
+  await step('两个标签页：另一页看岗位、收藏，这一页没保存的简历还在，照样能存', async () => {
+    const c = await browser.newContext({ viewport: { width: 440, height: 956 }, isMobile: true, hasTouch: true, locale: 'zh-CN', serviceWorkers: 'block', reducedMotion: 'reduce' }), a = await c.newPage(), q = await c.newPage(); watch(a); watch(q)
+    let loads = 0
+    await a.goto(url + '#/prep/resume'); a.on('load', () => loads++); await a.getByRole('button', { name: '新建或导入' }).click(); await a.getByLabel('姓名').fill('林小样'); await a.getByLabel('工作或实习经历').fill('设备维护')
+    await q.goto(url + '#/jobs'); await q.locator('.job').first().click(); await q.getByRole('button', { name: '收藏', exact: true }).click(); await a.waitForTimeout(300)
+    assert.equal(loads, 0); assert.equal(await a.getByLabel('工作或实习经历').inputValue(), '设备维护'); await a.getByRole('button', { name: '保存', exact: true }).click(); await a.getByText('主简历').first().waitFor()
+    // 后台标签页也同步到了，再从那边收藏不会把简历冲掉
+    await q.getByRole('button', { name: '收藏', exact: true }).click(); await q.waitForTimeout(200); await a.reload(); await a.getByText('主简历').first().waitFor(); await c.close()
+  })
+  await step('没保存的简历：误点关闭、刷新都不丢；能丢弃；能删除简历', async () => {
+    const c = await browser.newContext({ viewport: { width: 440, height: 956 }, isMobile: true, hasTouch: true, locale: 'zh-CN', serviceWorkers: 'block', reducedMotion: 'reduce' }), q = await c.newPage(); watch(q)
+    const b = n => q.getByRole('button', { name: n, exact: true }), work = q.getByLabel('工作或实习经历')
+    await q.goto(url + '#/prep/resume'); await q.getByRole('button', { name: '新建或导入' }).click(); await work.fill('写了半小时'); await b('关闭').last().click(); await q.getByText('有一份没保存的新简历').click(); assert.equal(await work.inputValue(), '写了半小时')
+    await work.fill('又写了一段'); await q.reload(); await q.getByText('有一份没保存的新简历').click(); await q.getByText('接着上次没保存的内容').waitFor(); assert.equal(await work.inputValue(), '又写了一段')
+    await q.getByText('不要了，重新填').click(); assert.equal(await work.inputValue(), ''); await work.fill('负责涂布'); await b('保存').click(); await q.waitForTimeout(150); assert.equal(await q.getByText('没保存').count(), 0)
+    await q.getByLabel('删除 主简历').click(); await q.getByText('先放一份简历进来').waitFor(); await c.close()
+  })
+  await step('面试改期只留一场，能另加、能取消；记了结果就不再提醒；结束后不催 Offer', async () => {
+    const c = await browser.newContext({ viewport: { width: 440, height: 956 }, isMobile: true, hasTouch: true, locale: 'zh-CN', timezoneId: 'Asia/Shanghai', serviceWorkers: 'block', reducedMotion: 'reduce' }), q = await c.newPage(); watch(q)
+    const b = n => q.getByRole('button', { name: n, exact: true }), day = (t, n = 1) => new Date(Date.now() + n * 864e5 + 8 * 36e5).toISOString().slice(0, 10) + 'T' + t, time = q.getByLabel('时间', { exact: true }), read = () => q.evaluate(() => { const P = 'career_atelier_v1_', root = JSON.parse(localStorage[P + 'root']); return Object.values(JSON.parse(localStorage[P + 'personal_agenda_' + root.refs.personal_agenda]).data).map(a => a.status).sort().join() }), open = async () => { await q.goto(url + '#/track'); await q.getByRole('button', { name: '更新进度' }).click() }, save = async () => { await b('保存').click(); await q.waitForTimeout(150) }
+    await q.goto(url + '#/jobs'); await q.locator('.job').first().click(); await q.getByText('记录投递').click(); await q.getByRole('radio', { name: '一面' }).click(); await time.fill(day('10:00')); await save()
+    await open(); assert.equal(await time.inputValue(), day('10:00')); await time.fill(day('15:00')); await save(); assert.equal(await read(), 'open')
+    await q.goto(url + '#/today'); await q.waitForTimeout(150); assert.equal(await q.locator('.row', { hasText: '准备一面' }).count(), 1); assert(/15:00/.test(await q.locator('.row', { hasText: '准备一面' }).innerText()))
+    await open(); await b('另加一场').click(); await time.fill(day('16:00', 3)); await save(); assert.equal(await read(), 'open,open')
+    await open(); await q.getByText('取消这一场').click(); await save(); assert.equal(await read(), 'cancelled,open')
+    await q.evaluate(() => { const P = 'career_atelier_v1_', root = JSON.parse(localStorage[P + 'root']), k = P + 'personal_agenda_' + root.refs.personal_agenda, v = JSON.parse(localStorage[k]); for (const a of Object.values(v.data)) a.startAt = new Date(Date.now() - 864e5).toISOString(); localStorage[k] = JSON.stringify(v) })
+    await q.goto(url + '#/today'); await q.reload(); await q.getByText('记一下一面的结果').click(); await q.getByRole('radio', { name: 'Offer' }).click(); await save(); assert.equal(await q.getByText('记一下一面的结果').count(), 0); assert.equal(await read(), 'cancelled,done')
+    await q.goto(url + '#/track'); await b('薪资').click(); await q.getByLabel('税前月薪').fill('10000'); await q.getByLabel('一年发几个月').fill('0'); assert(!/NaN/.test(await q.locator('.sheet').innerText())); await b('保存').click(); await q.getByText('至少填 1').waitFor()
+    await q.getByLabel('一年发几个月').fill('12'); await q.getByLabel('另外的年终奖').fill('0'); await q.getByLabel('一年补贴合计').fill('0'); await q.getByLabel('答复截止日').fill(day('').slice(0, 10)); await save(); await q.goto(url + '#/today'); await q.getByText(/答复.*的 Offer/).waitFor()
+    // 和现在这份工作比
+    await q.goto(url + '#/track'); await q.getByText('加上现在这份工作').click(); await q.getByLabel('税前月薪').fill('8000'); await q.getByLabel('一年发几个月').fill('12'); await q.getByLabel('另外的年终奖').fill('0'); await q.getByLabel('一年补贴合计').fill('0'); await save(); await q.getByText(/比现在多 25%/).waitFor()
+    await open(); await q.getByText('没通过或不去了').click(); await save(); await q.goto(url + '#/today'); await q.waitForTimeout(150); assert.equal(await q.getByText(/答复.*的 Offer/).count(), 0); await c.close()
+  })
+  await step('工作年限：不够的不推荐并标原因，首页数字和点进去一致', async () => {
+    const c = await browser.newContext({ viewport: { width: 440, height: 956 }, isMobile: true, hasTouch: true, locale: 'zh-CN', serviceWorkers: 'block', reducedMotion: 'reduce' }), q = await c.newPage(); watch(q)
+    const b = n => q.getByRole('button', { name: n, exact: true }), goal = async (y, role) => { await q.goto(url + '#/me/goal'); if (role) await q.getByLabel('想做什么岗位').fill(role); await q.getByLabel('工作几年了').selectOption(y); await b('保存').click(); await q.waitForTimeout(200) }, n = async () => +(await q.locator('h2.num').first().innerText()).replace(/\D/g, '')
+    const counts = []
+    for (const y of ['-1', '0', '3', '10']) {
+      await goal(y, y === '-1' && '工程师、'); await q.goto(url + '#/today'); await q.locator('.voyage strong').waitFor(); await q.waitForTimeout(200); assert.equal(await q.getByText('填上工作年限').count(), +(y === '-1'))
+      const home = +(await q.locator('.voyage strong').innerText()).replace(/\D/g, ''); await q.locator('.voyage .go').click(); await q.waitForTimeout(250); if (home) assert.equal(await n(), home); assert.equal(await q.locator('.job .tag.red').count(), 0)
+      await b('新上').click(); await q.waitForTimeout(250); counts.push(await n())
+    }
+    assert(counts[1] < counts[2] && counts[2] <= counts[3], counts.join())
+    await goal('0'); await q.goto(url + '#/jobs'); await b('适合我的').waitFor(); if (await b('适合我的').getAttribute('aria-pressed') === 'true') await b('适合我的').click(); await q.waitForTimeout(250); await b('按匹配度').click(); await q.waitForTimeout(250); await q.locator('.job', { hasText: '经验差' }).first().click(); await q.getByRole('heading', { name: /经验差/ }).waitFor(); await c.close()
+  })
+  await step('手动添加的岗位能改，投递记录不变；描述里认出年限和学历', async () => {
+    const c = await browser.newContext({ viewport: { width: 440, height: 956 }, isMobile: true, hasTouch: true, locale: 'zh-CN', serviceWorkers: 'block', reducedMotion: 'reduce' }), q = await c.newPage(); watch(q)
+    const b = n => q.getByRole('button', { name: n, exact: true })
+    await q.goto(url + '#/track'); await q.getByLabel('手动添加岗位').click(); await q.getByLabel('企业').fill('错别字公司'); await q.getByLabel('岗位名称').fill('财务经理'); await q.getByLabel('职位描述').fill('岗位要求：本科及以上，8年以上财务工作经验'); await b('添加').click(); await q.waitForTimeout(150)
+    await b('我投了').click(); await b('保存').click(); await q.waitForTimeout(150); await q.getByText('财务经理').first().click(); await q.getByText('8 年起').waitFor(); await q.getByText('修改岗位信息').click(); await q.getByLabel('企业').fill('示例集团'); await q.getByLabel('薪资').fill('25-35K'); await b('保存').click(); await q.waitForTimeout(200)
+    await q.getByText('示例集团').first().waitFor(); assert.equal(await q.getByText('错别字公司').count(), 0); await q.getByText('投了 1 个').waitFor(); await q.getByText('财务经理').first().click(); await q.getByText('25–35K/月').waitFor(); await c.close()
+  })
+  await step('资料损坏：能导出原始记录，能用备份重建', async () => {
+    const c = await browser.newContext({ viewport: { width: 440, height: 956 }, isMobile: true, hasTouch: true, locale: 'zh-CN', serviceWorkers: 'block', acceptDownloads: true, reducedMotion: 'reduce' }), q = await c.newPage(); watch(q)
+    await q.addInitScript(() => { navigator.canShare = () => false })
+    await q.goto(url + '#/jobs'); await q.locator('.job').first().click(); await q.getByRole('button', { name: '收藏', exact: true }).click(); await q.waitForTimeout(150); await q.goto(url + '#/me/backup'); const [d] = await Promise.all([q.waitForEvent('download'), q.getByText('导出备份').click()]), file = await d.path()
+    await q.evaluate(() => { const P = 'career_atelier_v1_', root = JSON.parse(localStorage[P + 'root']); localStorage.removeItem(P + 'personal_drafts_' + root.refs.personal_drafts) }); await q.reload(); await q.getByText('资料读不出来').waitFor()
+    const [raw] = await Promise.all([q.waitForEvent('download'), q.getByText('导出原始记录').click()]); assert(readFileSync(await raw.path(), 'utf8').includes('personal_jobs_')); await q.locator('input[type=file]').setInputFiles(file); await q.locator('.voyage').waitFor(); await q.goto(url + '#/track'); assert.equal(await q.locator('article').count(), 1); await c.close()
   })
   await step('手动添加岗位', async () => { await go('track'); await p.getByLabel('手动添加岗位').click(); await p.getByLabel('企业').fill('宁德时代'); await p.getByLabel('岗位名称').fill('卷绕工程师'); await btn('添加').click(); await p.getByText('宁德时代').first().waitFor() })
   await step('导出备份、清空、恢复后一致', async () => {

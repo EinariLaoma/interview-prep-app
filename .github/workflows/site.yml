@@ -28,13 +28,21 @@ jobs:
           cache: npm
       - run: npm ci --no-audit --no-fund
       - run: npm test
+      # 取不到上一版就停下，不从零采集，免得把首次发现日期和历史覆盖掉。线上继续用旧版。
       - name: 取回上一版岗位数据
         run: |
           mkdir -p tmp public/feed
-          if git fetch --depth=1 origin data; then
-            git show FETCH_HEAD:jobs.json > tmp/prev.json || rm -f tmp/prev.json
-            git show FETCH_HEAD:jobs.json > public/feed/jobs.json && git show FETCH_HEAD:meta.json > public/feed/meta.json || rm -rf public/feed/*
+          try() { for i in 1 2 3; do "$@" && return 0; echo "第 $i 次没成功：$*" >&2; sleep $((i * 10)); done; return 1; }
+          try git ls-remote --heads origin data > tmp/ref || { echo '::error::连不上仓库，取不到上一版岗位数据'; exit 1; }
+          if [ -s tmp/ref ]; then
+            try git fetch --depth=1 origin data || { echo '::error::上一版岗位数据取回失败'; exit 1; }
+            git show FETCH_HEAD:jobs.json > tmp/prev.json
+            node -e "const d=JSON.parse(require('fs').readFileSync('tmp/prev.json','utf8'));if(d.v!==1||!d.jobs.length)throw Error('上一版岗位数据不完整')"
+            cp tmp/prev.json public/feed/jobs.json
+            git show FETCH_HEAD:meta.json > public/feed/meta.json
             if git cat-file -e FETCH_HEAD:d 2>/dev/null; then git archive FETCH_HEAD d | tar -x -C tmp && cp -r tmp/d public/feed/d; fi
+          else
+            echo '还没有岗位数据，从头开始采集'
           fi
       - name: 从企业官网采集
         id: collect
@@ -59,3 +67,6 @@ jobs:
           path: dist
       - id: deploy
         uses: actions/deploy-pages@v4
+      # 采集没成功时，上面发布的是上一版岗位。这里标红，好让人知道要看一眼。
+      - if: steps.collect.outcome == 'failure'
+        run: echo '::error::这次采集没成功，线上用的是上一版岗位' && exit 1

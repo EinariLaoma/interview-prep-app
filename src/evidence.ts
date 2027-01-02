@@ -17,13 +17,33 @@ export function pickSources(company: string, found: { topic: string; list: { tit
   }
   return [...seen.values()].slice(0, 30)
 }
-/** 模型的整理结果逐条核对：没有来源、编号不存在、或数字在所引来源里找不到的，一律不要。 */
+const unitOf = (u = '') => /万|w/i.test(u) ? '万' : /千|k/i.test(u) ? '千' : /%|％/.test(u) ? '%' : /小时/.test(u) ? '小时' : /天/.test(u) ? '天' : /薪|个月/.test(u) ? '月数' : ''
+type Num = { n: string; u: string; at: number }
+/** 文字里的数字和它的单位。“8-12K”里的 8 没写单位，跟着 12 走。 */
+function numbers(s: string): Num[] {
+  const list = [...s.matchAll(/(\d+(?:\.\d+)?)\s*(万|千|w(?![a-z])|k(?![a-z])|%|％|小时|天|薪|个月)?/gi)].map(m => ({ n: m[1], u: unitOf(m[2]), at: m.index, end: m.index + m[0].length }))
+  for (let i = list.length - 2; i >= 0; i--) if (!list[i].u && list[i + 1].u && /^\s*[-~—–至到]\s*$/.test(s.slice(list[i].end, list[i + 1].at))) list[i].u = list[i + 1].u
+  return list
+}
+/** 数字附近写的是月、年、天还是小时。写法对不上的，数字相同也不算有依据。 */
+const periodOf = (s: string) => [[/月薪|每月|\/\s*月|一个月|月收入|底薪/, '月'], [/年薪|年包|每年|\/\s*年|一年|年收入|年总包/, '年'], [/日薪|每天|\/\s*天|日结/, '天'], [/时薪|每小时|\/\s*小时/, '时']].filter(([re]) => (re as RegExp).test(s)).map(x => x[1] as string)
+function supported(claim: string, source: string) {
+  const c = claim.normalize('NFKC').replace(/(?<=\d),(?=\d)/g, ''), t = source.normalize('NFKC').replace(/(?<=\d),(?=\d)/g, ''), have = numbers(t)
+  return numbers(c).every(x => {
+    const want = periodOf(c.slice(Math.max(0, x.at - 8), x.at + 14))
+    return have.some(y => {
+      if (y.n !== x.n || x.u !== y.u && (x.u || y.u)) return false
+      const near = periodOf(t.slice(Math.max(0, y.at - 8), y.at + 14))
+      return !want.length || !near.length || want.some(w => near.includes(w))
+    })
+  })
+}
+/** 模型的整理结果逐条核对：没有来源、编号不存在、数字在所引来源里找不到，或者单位、月薪年薪对不上的，一律不要。 */
 export function checkPoints(raw: string, sources: Source[]) {
   const a = raw.indexOf('{'), b = raw.lastIndexOf('}')
   let j: Record<string, unknown>
   try { j = JSON.parse(raw.slice(a, b + 1)) } catch { throw Error('整理结果的格式不对，请重试') }
-  const digits = (s: string) => s.normalize('NFKC').replace(/,/g, '').match(/\d+(?:\.\d+)?/g) ?? []
-  const backed = (t: string, ids: number[]) => { const have = new Set(ids.flatMap(i => digits(sources[i - 1].title + ' ' + sources[i - 1].text))); return digits(t).every(n => have.has(n)) }
+  const backed = (t: string, ids: number[]) => supported(t, ids.map(i => sources[i - 1].title + ' \n ' + sources[i - 1].text).join(' \n '))
   let dropped = 0
   const out = Object.fromEntries(groups.map(([k]) => [k, (Array.isArray(j[k]) ? j[k] as unknown[] : []).flatMap(x => {
     const o = x as { t?: unknown; s?: unknown }, t = typeof o?.t === 'string' ? o.t.trim().slice(0, 200) : '', s = [...new Set((Array.isArray(o?.s) ? o.s : [o?.s]).map(Number).filter(n => Number.isInteger(n) && n >= 1 && n <= sources.length))]

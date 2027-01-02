@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { LoaderCircle, ShieldCheck, Sparkles } from 'lucide-react'
-import { aiReady, prepare, type Reply } from './ai'
+import { aiReady, overflow, prepare, type Reply } from './ai'
 import { GuardList, GuardText, useGuard } from './guard'
 import { AI } from './keys'
 import type { Input } from './privacy'
@@ -26,6 +26,7 @@ function Flow({ title, system, make, done, close, render, last }: Props) {
   const left = g.r?.left ?? 1, rules = () => { try { return prepare(g.data, system, input).system } catch { return system } }
   return <Sheet title={title} close={close} tall foot={stage === 'check' ? <button className="btn fill" disabled={left > 0} onClick={() => void run()}>{!g.r ? '现在不能发送' : left ? '还有 ' + left + ' 项没处理' : <><Sparkles size={19} />发送给 {AI.name}</>}</button> : stage === 'end' && error ? <><button className="btn soft" onClick={() => { fail(''); to('check') }}>回去检查</button><button className="btn fill" onClick={() => void run()}>重试</button></> : stage === 'end' && !render ? <button className="btn soft" onClick={() => to('check')}>重新写一份</button> : undefined}>
     {stage === 'check' && <><section className="card stack tight"><h3 style={{ display: 'flex', gap: 8, alignItems: 'center' }}><ShieldCheck size={20} color="var(--green)" />先处理个人信息，再发送</h3><p className="note">换成什么由你填，程序不会替你编。真实信息只留在这台设备上，收到回答后自动换回来。</p></section>
+      {overflow(input) > 0 && <section className="card"><p className="note" style={{ color: 'var(--amber)' }}>内容太长，简历末尾约 {overflow(input)} 字这次不会发出去。下面看到的全文，就是会发出的全部内容。</p></section>}
       <GuardList g={g} /><GuardText g={g} />
       <details><summary className="more" style={{ width: 'max-content' }}>一起发出的写作要求</summary><section className="card pre note" style={{ marginTop: 12 }}>{rules()}</section></details></>}
     {stage === 'run' && !text && <p className="muted" role="status" style={{ display: 'flex', gap: 10, alignItems: 'center' }}><LoaderCircle className="spin" size={20} />正在想，一般十几秒</p>}

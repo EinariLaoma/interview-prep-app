@@ -5,7 +5,7 @@ import { Blocked, post, type Http } from './http.ts'
 
 export type Entry = { id: string; name: string; industry: string; alias: string[]; portalId?: string; source?: Source }
 export type Found = { key: string; title: string; type: number; cities: string[]; posted: number; degree: number; years: number; tags: string[]; salary?: string; flags?: number; detail?: RawDetail }
-export type Result = { jobs: Found[]; total: number; complete: boolean; note?: string }
+export type Result = { jobs: Found[]; total: number; complete: boolean; /** false 表示比官网声明的总数少几个，缺的不能马上当下线 */ exact?: boolean; note?: string }
 
 const text = (x: unknown) => typeof x === 'string' ? x.replace(/<[^>]*>/g, ' ').replace(/&nbsp;/g, ' ').trim() : ''
 /** 标题里偶尔混入联系方式，公开数据里一律去掉。 */
@@ -101,7 +101,7 @@ export async function tencent(_: Entry, http: Http): Promise<Result> {
     }
     if (page * 100 >= total) break
   }
-  return { jobs: [...all.values()], total, complete: all.size >= total * .98 }
+  return { jobs: [...all.values()], total, complete: all.size >= total * .98, exact: all.size >= total }
 }
 export const collect = (c: Entry, http: Http, known: boolean) => c.source === 'tencent' ? tencent(c, http) : beisen(c, http, known)
 export { Blocked }

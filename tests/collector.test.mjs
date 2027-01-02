@@ -7,7 +7,7 @@ import { detailText, factsOf, flagList, flagsOf, scamOf, kindOfText, openDetail,
 import { merge, metaOf, report, shards } from '../collector/merge.ts'
 import { decode, filterJobs, noFilter } from '../shared/feed.ts'
 import { cityFromTitle, cityOf, dayOf, degreeOf, familyOf, skillsOf, yearsOf } from '../shared/text.ts'
-import { kindsOf, rank, score, target, wants } from '../shared/match.ts'
+import { FIT, kindsOf, monthly, rank, score, target, wants } from '../shared/match.ts'
 
 const reply = x => new Response(typeof x === 'string' ? x : JSON.stringify(x), { status: 200 })
 const id = n => 'c2e7d88e-45f7-43b1-a9a7-' + String(n).padStart(12, '0')
@@ -124,7 +124,7 @@ test('文本解析：城市、学历、年限、技能、标题脱敏', () => {
 })
 test('匹配：存量岗位都能打分；方向不符封顶；缺依据的项不计零分', () => {
   const words = JSON.parse(readFileSync('data/synonyms.json', 'utf8'))
-  const g = target({ roles: '工艺工程师', cities: '常州、合肥', kind: '社招', degree: '本科', industries: [] }, '熟悉涂布、FMEA、精益生产', words)
+  const g = target({ roles: '工艺工程师', cities: '常州、合肥', kind: '社招', degree: '本科', industries: [], years: 3 }, '熟悉涂布、FMEA、精益生产', words)
   const job = { hay: '', title: '涂布工艺工程师', cities: ['常州'], kind: '社招', degree: 2, years: 3, tags: ['涂布', 'FMEA'] }
   assert.equal(score(job, g).value, 100)
   assert(score({ ...job, title: '财务经理' }, g).value <= 35)
@@ -176,4 +176,45 @@ test('留意事项：倒班、要出差、外包派遣、单休能标出，写�
   assert.equal(f('', '护士（第三方用工）'), '外包派遣'); assert.equal(f('', '工程师（外包岗）'), '外包派遣'); assert.equal(f('', '项目工程师(全球派遣)'), '')
   assert.deepEqual(scamOf('入职需交押金和服装费'), ['押金', '服装费']); assert.deepEqual(scamOf('五险一金'), [])
   const a = merge(null, outcome([found(1, { flags: 3 })]), 100, 'x'); assert.equal(decode(a).jobs[0].flags, 3); assert.equal(decode(merge(a, [{ entry, error: '断网' }], 101, 'x')).jobs[0].flags, 3)
+})
+
+test('匹配：应届、三年、五年、十年各自看到合适的；差两年以上和学历不够不进推荐，但说明原因', () => {
+  const t = (years, o = {}) => target({ roles: '工艺工程师', cities: '', kind: '社招', degree: '本科', industries: [], years, ...o }, '', []), job = o => ({ hay: '', title: '工艺工程师', cities: [], kind: '社招', degree: 2, years: 3, tags: [], ...o }), v = (o, g) => score(job(o), g)
+  const need = [0, 1, 3, 5, 8, 10], pass = y => need.filter(n => v({ years: n }, t(y)).value >= FIT)
+  assert.deepEqual([pass(0), pass(3), pass(5), pass(10)], [[0, 1], [0, 1, 3], [0, 1, 3, 5], need])
+  const low = v({ years: 5 }, t(3)); assert.equal(low.value, 55); assert.deepEqual(low.block, ['经验差 2 年'])
+  const near = v({ years: 4 }, t(3)); assert(near.value >= 80 && /差 1 年/.test(near.parts.at(-1).note)); assert.deepEqual(near.block, [])
+  // 十年的人看一年起的岗位：能投，但提醒资历偏高，排在合适的后面
+  const over = v({ years: 1 }, t(10)); assert(over.value <= 78 && over.value < v({ years: 8 }, t(10)).value && /低于你的资历/.test(over.parts.at(-1).note))
+  assert(v({ title: '助理工艺工程师', years: 0 }, t(8)).value <= 78); assert(v({ title: '资深工艺工程师', years: -1 }, t(1)).value <= 78)
+  const edu = v({ degree: 3 }, t(5)); assert.equal(edu.value, 55); assert.deepEqual(edu.block, ['学历不够'])
+  // 没填年限：不拦，但不给满分，并说清还没法核对什么
+  const un = v({ years: 5 }, t(undefined)); assert(un.value >= FIT && un.value <= 85); assert.match(un.ask[0], /还没填工作年限/)
+  assert.deepEqual(v({ kind: '校招', years: 3 }, t(undefined, { kind: '校招' })).block, ['经验差 3 年'], '只找校招时按没有经验算')
+  // 期望薪资只和写明薪资的岗位比
+  assert.deepEqual(monthly('10–15K/月'), [10000, 15000]); assert.deepEqual(monthly('18–24万/年'), [15000, 20000]); assert.equal(monthly('200元/天'), null); assert.equal(monthly(''), null)
+  assert(v({ salary: '10–15K/月' }, t(3, { pay: 20000 })).value < v({ salary: '18–25K/月' }, t(3, { pay: 20000 })).value); assert.equal(v({}, t(3, { pay: 20000 })).parts.some(p => p.name === '薪资'), false)
+})
+test('腾讯只给更新时间：按首次出现算新上；少给的几个连续两次没见到才算下线', () => {
+  const tx = { id: 'tencent', name: '腾讯', industry: '互联网与软件', alias: [], source: 'tencent' }, out = (ns, total) => [{ entry: tx, result: { jobs: ns.map(n => found(n, { posted: 102 })), total, complete: true, exact: ns.length >= total } }]
+  const a = merge(null, out([1, 2, 3], 3), 100, 'x'), b = merge(a, out([1, 2, 4], 4), 102, 'x')
+  assert.equal(metaOf(b, 'h', 102).fresh, 1, '只有新出现的 4 算新上'); assert.equal(b.jobs.length, 4); assert.equal(b.companies[0].log[0][2], 0); assert.deepEqual(b.companies[0].miss, [found(3).key])
+  const back = merge(b, out([1, 2, 3, 4], 4), 103, 'x'); assert.equal(back.companies[0].miss, undefined); assert.equal(back.jobs.length, 4)
+  const c = merge(b, out([1, 2, 4], 4), 103, 'x'); assert.equal(c.jobs.length, 3); assert.equal(c.companies[0].log.at(-1)[2], 1)
+  assert.equal(merge(b, out([1, 2], 2), 103, 'x').jobs.length, 2, '官网给全了，没有的就是下线')
+})
+test('太久没更新的岗位不收录，但不记成下线', () => {
+  const a = merge(null, outcome([found(1, { posted: 100 }), found(2)]), 500, 'x'), b = merge(a, outcome([found(1, { posted: 100 }), found(2)]), 501, 'x')
+  assert.equal(b.jobs.length, 1); assert.deepEqual(b.companies[0].log, [[501, 0, 0]])
+})
+test('收录数突然掉一半以上：当天沿用上一版，第二天还这样才采信', () => {
+  const many = Array.from({ length: 80 }, (_, i) => found(i + 1)), a = merge(null, outcome(many), 100, 'x'), b = merge(a, outcome(many.slice(0, 10)), 101, 'x')
+  assert.deepEqual([b.jobs.length, b.companies[0].s, b.companies[0].drop], [80, 'stale', 101])
+  assert.equal(merge(b, outcome(many.slice(0, 10)), 101, 'x').jobs.length, 80, '同一天再跑一次也不采信')
+  const c = merge(b, outcome(many.slice(0, 10)), 102, 'x'); assert.deepEqual([c.jobs.length, c.companies[0].s, c.companies[0].drop], [10, 'ok', undefined])
+  const ok = merge(b, outcome(many), 102, 'x'); assert.deepEqual([ok.jobs.length, ok.companies[0].drop], [80, undefined]); assert.equal(merge(a, outcome(many.slice(0, 60)), 101, 'x').jobs.length, 60)
+})
+test('技能词覆盖销售、财务、法务、设计、医护这些非工科岗位', () => {
+  assert.deepEqual(skillsOf('负责短视频剪辑与私域社群，懂信息流投放'), ['短视频', '广告投放', '社群运营', '视频剪辑']); assert.deepEqual(skillsOf('持有中级会计，熟悉金蝶和全面预算'), ['会计', '会计职称', '财务软件', '预算管理'])
+  assert(skillsOf('带团队 10 人，客户拓展').includes('团队管理')); assert(skillsOf('C# 与 .NET 开发').includes('C#'))
 })

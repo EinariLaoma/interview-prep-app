@@ -2,8 +2,9 @@ import { useDeferredValue, useEffect, useMemo, useRef, useState } from 'react'
 import { ArrowDownWideNarrow, Bell, BellRing, Building2, ChevronDown, CloudOff, Compass, Ellipsis, ExternalLink, Globe, LoaderCircle, PencilLine, SearchX, SlidersHorizontal } from 'lucide-react'
 import { filterJobs, noFilter, type Company, type Filter, type Job } from '../shared/feed'
 import { clean, cityOf, degrees, skillsOf } from '../shared/text'
-import { scamOf } from '../shared/jd'
-import { kindsOf, rank, wants } from '../shared/match'
+import { factsOf, salaryOf, scamOf } from '../shared/jd'
+import { Again, useBase, useKept } from './kept'
+import { FIT, kindsOf, rank, wants } from '../shared/match'
 import { expressions } from '../shared/tavily'
 import { webSearch, type WebHit } from '../shared/websearch'
 import platforms from '../data/platforms.json'
@@ -29,16 +30,16 @@ export function Jobs() {
   // 设了目标以后，没选的招聘类型默认收起，并说明收起了多少；点了上面的类型按钮就按按钮来。
   const ok = useVisible(p), skips = useMemo(() => new Set([...p.skips, ...p.skipCompanies.map(c => c.id)]), [p.skips, p.skipCompanies]), { edit } = useApp()
   const [all, setAll] = useState(false), kinds = kindsOf(p.preferences.kind), strict = goal && !f.kind && !all
-  const matched = useMemo(() => feed ? filterJobs(feed.jobs, slow, groups).filter(j => !skips.has(j.id) && !skips.has(j.company.id)) : [], [feed, slow, groups, skips])
+  const matched = useMemo(() => feed ? filterJobs(feed.jobs, slow, groups).filter(j => !skips.has(j.id) && !skips.has(j.company.id) && (!slow.fit || !goal || (map.get(j.id)?.value ?? 0) >= FIT)) : [], [feed, slow, groups, skips, map, goal])
   const pass = useMemo(() => (j: Job) => (!strict || wants(kinds, j.kind)) && (all || ok(j)), [strict, all, ok, p.preferences.kind])
   const hidden = useMemo(() => matched.filter(j => !pass(j)).length, [matched, pass])
-  const alert = p.alerts.find(a => JSON.stringify({ ...a.f, fresh: false }) === JSON.stringify({ ...f, fresh: false }))
+  const sign = (x: Partial<Filter>) => JSON.stringify([x.text, x.cities, x.families, x.industries, x.kind, x.degree, x.company, !!x.fit]), alert = p.alerts.find(a => sign(a.f) === sign(f))
   const subscribe = () => edit(d => {
     const w = d.personal
     if (alert) { w.alerts = w.alerts.filter(a => a.id !== alert.id); return }
     if (w.alerts.length >= 30) throw Error('最多订阅 30 个搜索，先去掉几个')
     const c = feed?.companies.find(c => c.id === f.company)?.n
-    w.alerts.push({ id: id(), name: [f.text.trim(), c, f.cities.slice(0, 3).join('、'), f.families.slice(0, 2).join('、'), f.industries.slice(0, 2).join('、'), f.kind].filter(Boolean).join(' · ') || degrees[f.degree] + '可投', f: { ...f } })
+    w.alerts.push({ id: id(), name: [f.text.trim(), c, f.cities.slice(0, 3).join('、'), f.families.slice(0, 2).join('、'), f.industries.slice(0, 2).join('、'), f.kind, f.fit && '适合我的'].filter(Boolean).join(' · ') || degrees[f.degree] + '可投', f: { ...f } })
   }, alert ? '已取消订阅' : '已订阅，有新上会显示在今日页')
   const jobs = useMemo(() => {
     const out = hidden ? matched.filter(pass) : matched
@@ -47,11 +48,12 @@ export function Jobs() {
     return by === 'match' && goal ? out.map(j => [at(j), j] as const).sort((a, b) => b[0] - a[0]).map(x => x[1]) : out
   }, [feed, matched, hidden, pass, by, map])
   const { n, end } = useMore(jobs.length, 40, JSON.stringify([slow, by]))
-  const extra = f.industries.length + +!!f.degree, asked = !!(f.text.trim() || f.cities.length || f.families.length || f.kind || f.company || extra), any = asked || f.fresh
+  const extra = f.industries.length + +!!f.degree, asked = !!(f.text.trim() || f.cities.length || f.families.length || f.kind || f.company || extra || f.fit && goal), any = asked || f.fresh
   const set = (x: Partial<Filter>) => setF({ ...f, ...x })
   return <Page title="职位" sub={feed ? feed.companies.filter(c => c.count).length + ' 家企业官网，在招 ' + feed.jobs.length.toLocaleString() + ' 个' : '直接来自企业招聘官网'} tools={<button className="icon-btn glass" aria-label="更多找岗位的方式" onClick={() => show('more')}><Ellipsis size={22} /></button>}>
     <div className="stack tight"><SearchBox label="搜索职位" value={f.text} on={text => set({ text })} placeholder="岗位、企业或技能" />
       <div className="chips scroll"><button className={'chip' + (f.fresh ? ' on' : '')} aria-pressed={f.fresh} onClick={() => set({ fresh: !f.fresh })}>新上</button>
+        {goal && <button className={'chip' + (f.fit ? ' on' : '')} aria-pressed={f.fit} onClick={() => set({ fit: !f.fit })}>适合我的</button>}
         <button className={'chip' + (f.cities.length ? ' on' : '')} onClick={() => show('city')}>{f.cities.length ? f.cities.slice(0, 2).join('、') + (f.cities.length > 2 ? ' 等' : '') : '城市'}<ChevronDown /></button>
         <button className={'chip' + (f.families.length ? ' on' : '')} onClick={() => show('family')}>{f.families.length ? f.families[0] + (f.families.length > 1 ? ' 等' : '') : '方向'}<ChevronDown /></button>
         {(['社招', '校招', '实习'] as const).map(k => <button key={k} className={'chip' + (f.kind === k ? ' on' : '')} aria-pressed={f.kind === k} onClick={() => set({ kind: f.kind === k ? '' : k })}>{k}</button>)}
@@ -65,7 +67,7 @@ export function Jobs() {
       {hidden > 0 && <p className="note hid"><span>{[strict && (kinds.length ? '只看' + kinds.join('、') : '没选校招和实习'), p.preferences.avoid.length && '避开' + p.preferences.avoid.join('、')].filter(Boolean).join('，')}，收起 <b className="num">{hidden.toLocaleString()}</b> 个</span><button className="more" onClick={() => setAll(true)}>一起看</button><button className="more" onClick={() => go('me/goal')}>改目标</button></p>}
       {all && (goal || p.preferences.avoid.length > 0) && !f.kind && <p className="note hid"><span>正在显示全部。</span><button className="more" onClick={() => setAll(false)}>只看符合目标的</button></p>}
       {!goal && <section className="list"><Row icon={<Compass />} title="告诉我你想找什么" sub="设好目标，岗位就能按匹配度排序" act={() => go('me/goal')} /></section>}
-      {jobs.length ? <div className="list jobs-grid">{jobs.slice(0, n).map(j => <JobRow key={j.id} job={j} score={map.get(j.id)?.value} open={() => open(fromJob(j))} />)}</div>
+      {jobs.length ? <div className="list jobs-grid">{jobs.slice(0, n).map(j => <JobRow key={j.id} job={j} score={map.get(j.id)} open={() => open(fromJob(j))} />)}</div>
         : <Empty icon={<SearchX size={34} />} title="没有符合的岗位" action={<>{any ? <button className="btn fill" onClick={() => setF(noFilter)}>清除筛选</button> : null}<button className="btn plain" onClick={() => show('web')}>去全网找</button></>}>换个说法，或者放宽城市试试。</Empty>}{end}</section>}
     {panel === 'city' && <CitySheet value={f.cities} on={cities => set({ cities })} close={() => show('')} />}
     {panel === 'family' && <Sheet title="方向" close={() => show('')} foot={<Done act={() => { }}>看 {jobs.length} 个岗位</Done>}><Chips label="方向" options={feed?.families.map(x => x[0]) ?? []} value={f.families} on={families => set({ families })} /><p className="note">按岗位名称归类，拿不准时直接搜关键词更准。</p></Sheet>}
@@ -103,19 +105,26 @@ export function Platforms({ words, close }: { words: string[]; close: () => void
     <Section title="没接入的重点企业"><p className="note">这些官网没有公开可读的岗位列表，只能点进去看。看中的可以手动添加回来。</p><section className="list" style={{ '--inset': '67px' } as React.CSSProperties}>{portals.map(x => <Row key={x.name} lead={<Avatar name={x.name} size="sm" />} title={x.name} sub={x.group} href={x.url} />)}</section></Section></Sheet>
 }
 
-export function AddJob({ close, preset }: { close: () => void; preset?: { title: string; url: string; text: string; company?: string; city?: string; kind?: string; salary?: string } }) {
-  const { data, edit, toast } = useApp(), [v, set] = useState({ company: preset?.company ?? '', title: preset?.title ?? '', city: preset?.city ?? '', url: preset?.url ?? '', kind: preset?.kind ?? '', desc: preset?.text ?? '' }), up = (x: Partial<typeof v>) => set({ ...v, ...x }), tags = skillsOf(v.title + '\n' + v.desc).slice(0, 12), old = Object.values(data.personal.sources)
+type Draft = { company: string; title: string; city: string; url: string; kind: string; desc: string; salary: string; degree: string; years: string }
+/** 手动添加，或修改手动加进来的岗位（jobId）。没填的学历、年限、薪资会从描述里认。 */
+export function AddJob({ close, preset, jobId = '' }: { close: () => void; preset?: { title: string; url: string; text: string; company?: string; city?: string; kind?: string; salary?: string }; jobId?: string }) {
+  const { data, edit, toast } = useApp(), j = data.personal.jobs[jobId], old = Object.values(data.personal.sources), same = useBase(JSON.stringify(j ?? null))
+  const k = useKept<Draft>('job_' + (jobId || preset?.url || 'new'), { company: j?.company ?? preset?.company ?? '', title: j?.title ?? preset?.title ?? '', city: j?.city ?? preset?.city ?? '', url: j?.url ?? preset?.url ?? '', kind: j ? j.kind === '其他' ? '' : j.kind ?? '' : preset?.kind ?? '', desc: j?.description ?? preset?.text ?? '', salary: j?.salary ?? preset?.salary ?? '', degree: j?.education ?? '', years: j?.experience.match(/\d+/)?.[0] ?? '' })
+  const v = k.value, up = (x: Partial<Draft>) => k.set({ ...v, ...x }), tags = skillsOf(v.title + '\n' + v.desc).slice(0, 12), found = useMemo(() => factsOf(v.title, v.desc), [v.title, v.desc])
   function save() {
     if (!v.company.trim() || !v.title.trim()) { toast('至少填企业和岗位名称', true); return false }
-    return edit(d => {
-      const w = d.personal, k = id(), name = v.company.trim(), c = Object.values(w.companies).find(x => x.name === name)?.id ?? id()
+    if (!same()) return false
+    const ok = edit(d => {
+      const w = d.personal, k = jobId || id(), name = v.company.trim(), c = Object.values(w.companies).find(x => x.name === name)?.id ?? id(), years = v.years.trim() ? Number(v.years) : found.years
       w.companies[c] ??= { id: c, name, official: '', industry: '', notes: '' }
-      w.jobs[k] = { id: k, company: name, companyId: c, title: v.title.trim(), city: v.city.split(/[,，、\s]+/).filter(Boolean).map(x => cityOf(x) || x).join('、'), url: v.url.trim(), source: '手动添加', verified: false, date: '', salary: preset?.salary ?? '', education: '', experience: '', captured: now(), description: v.desc.trim(), kind: v.kind || '其他', tags }
-    }, '已添加到投递页')
+      w.jobs[k] = { ...w.jobs[k] ?? { id: k, source: '手动添加', verified: false, date: '', captured: now() }, company: name, companyId: c, title: v.title.trim(), city: v.city.split(/[,，、\s]+/).filter(Boolean).map(x => cityOf(x) || x).join('、') || found.cities.join('、'), url: v.url.trim(), salary: salaryOf(v.salary) || v.salary.trim() || found.salary, education: v.degree || (found.degree ? degrees[found.degree] : ''), experience: years > 0 ? Math.round(years) + '年以上' : years === 0 ? '应届可投' : '', description: v.desc.trim(), kind: v.kind || found.kind || '其他', tags }
+    }, jobId ? '已修改' : '已添加到投递页')
+    if (ok) k.clear()
+    return ok
   }
-  return <Sheet title="手动添加岗位" close={close} tall foot={<Done act={save}>添加</Done>}><section className="card stack"><div className="two"><Field name="企业" value={v.company} on={company => up({ company })} /><Field name="城市" value={v.city} on={city => up({ city })} /></div><Field name="岗位名称" value={v.title} on={title => up({ title })} /><Select name="类型" value={v.kind} on={kind => up({ kind })} options={[['', '不确定'], ['校招', '校招'], ['社招', '社招'], ['实习', '实习']]} /><Field name="链接（可不填）" type="url" value={v.url} on={url => up({ url })} placeholder="https://" /></section>
+  return <Sheet title={jobId ? '修改岗位信息' : '手动添加岗位'} close={close} tall foot={<Done act={save}>{jobId ? '保存' : '添加'}</Done>}><Again k={k} /><section className="card stack"><div className="two"><Field name="企业" value={v.company} on={company => up({ company })} /><Field name="城市" value={v.city} on={city => up({ city })} /></div><Field name="岗位名称" value={v.title} on={title => up({ title })} /><div className="two"><Select name="类型" value={v.kind} on={kind => up({ kind })} options={[['', found.kind ? '从描述看是' + found.kind : '不确定'], ['社招', '社招'], ['校招', '校招'], ['实习', '实习']]} /><Select name="学历要求" value={v.degree} on={degree => up({ degree })} options={[['', found.degree ? '从描述看是' + degrees[found.degree] : '没写'], ...degrees.slice(1).map(x => [x, x] as [string, string])]} /></div><div className="two"><Field name="要几年经验" type="number" value={v.years} placeholder={found.years >= 0 ? '从描述看是 ' + found.years : '没写就空着'} on={years => up({ years })} /><Field name="薪资" value={v.salary} placeholder={found.salary || '例如 15-25K'} on={salary => up({ salary })} /></div><Field name="链接（可不填）" type="url" value={v.url} on={url => up({ url })} placeholder="https://" /></section>
     <section className="card stack"><Field name="职位描述（可不填）" area rows={8} value={v.desc} on={desc => up({ desc })} placeholder="粘贴职责和要求，用来算匹配度和出面试题" />{tags.length > 0 && <div className="tags">{tags.map(t => <span className="tag blue" key={t}>{t}</span>)}</div>}{scamOf(v.desc).length > 0 && <p className="bad">描述里出现了“{scamOf(v.desc).join('”“')}”。正规招聘不收费、不扣证件，请先核实这家公司。</p>}</section>
-    {old.length > 0 && <Section title="以前的剪藏"><section className="list flat">{old.reverse().map(s => <details key={s.id}><summary className="row"><span className="t"><b>{s.title}</b><small>{data.personal.companies[s.companyId]?.name}</small></span></summary><p className="pre note" style={{ padding: '0 16px 16px' }}>{s.excerpt}</p></details>)}</section></Section>}</Sheet>
+    {!jobId && old.length > 0 && <Section title="以前的剪藏"><section className="list flat">{old.reverse().map(s => <details key={s.id}><summary className="row"><span className="t"><b>{s.title}</b><small>{data.personal.companies[s.companyId]?.name}</small></span></summary><p className="pre note" style={{ padding: '0 16px 16px' }}>{s.excerpt}</p></details>)}</section></Section>}</Sheet>
 }
 
 function Web({ role: r0, city: c0, close }: { role: string; city: string; close: () => void }) {

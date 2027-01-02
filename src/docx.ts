@@ -3,14 +3,21 @@ import type { Body } from './storage.ts'
 const x = (s: string) => s.replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
 const run = (s: string, o: { size?: number; bold?: boolean; color?: string } = {}) => `<w:r><w:rPr><w:rFonts w:ascii="Microsoft YaHei" w:hAnsi="Microsoft YaHei" w:eastAsia="Microsoft YaHei" w:cs="Microsoft YaHei"/>${o.bold ? '<w:b/>' : ''}${o.color ? `<w:color w:val="${o.color}"/>` : ''}<w:sz w:val="${(o.size ?? 10.5) * 2}"/></w:rPr><w:t xml:space="preserve">${x(s)}</w:t></w:r>`
 const para = (inner: string, pr = '') => `<w:p><w:pPr>${pr}</w:pPr>${inner}</w:p>`
-const sections: [keyof Body, string][] = [['education', '教育背景'], ['work', '工作与实习经历'], ['projects', '项目经历'], ['skills', '专业技能'], ['awards', '证书与成果']]
+const names = { education: '教育背景', work: '工作与实习经历', projects: '项目经历', skills: '专业技能', awards: '证书与成果' } as const
+/** 有工作经验的先写经历，应届和刚起步的先写教育背景。 */
+const order = (worked: boolean) => worked ? ['work', 'projects', 'skills', 'education', 'awards'] as const : ['education', 'work', 'projects', 'skills', 'awards'] as const
+/** 单独填的学校和公司，正文里没写到的补成一行，免得导出后丢了。 */
+const lines = (b: Body, k: keyof typeof names) => {
+  const only = k === 'education' ? ['毕业院校', b.school.trim()] : k === 'work' ? ['任职公司', b.company.trim()] : ['', ''], text = b[k]
+  return [...only[1] && !text.includes(only[1]) ? [only[0] + '：' + only[1]] : [], ...text.split('\n')].map(s => s.trim()).filter(Boolean)
+}
 /** 把一版简历排成可以继续编辑的 Word 文件。只在本机生成。带日期的行当作经历标题加粗，其余原样排成正文。 */
-export function resumeDocx(b: Body): Uint8Array {
+export function resumeDocx(b: Body, worked = false): Uint8Array {
   const line = [b.phone, b.email, b.city].filter(s => s.trim()).join('   |   '), out = [para(run(b.name.trim() || '姓名', { size: 20, bold: true }), '<w:spacing w:after="40"/>')]
   if (b.role.trim()) out.push(para(run('求职意向：' + b.role.trim(), { size: 11.5, color: '2B50F0', bold: true }), '<w:spacing w:after="40"/>'))
   if (line) out.push(para(run(line, { color: '465070' }), '<w:spacing w:after="60"/>'))
-  for (const [k, name] of sections) {
-    const rows = b[k].split('\n').map(s => s.trim()).filter(Boolean)
+  for (const k of order(worked)) {
+    const name = worked && k === 'work' ? '工作经历' : names[k], rows = lines(b, k)
     if (!rows.length) continue
     out.push(para(run(name, { size: 13, bold: true, color: '1B2A6B' }), '<w:keepNext/><w:pBdr><w:bottom w:val="single" w:sz="8" w:space="3" w:color="2B50F0"/></w:pBdr><w:spacing w:before="220" w:after="90"/>'))
     for (const s of rows) {

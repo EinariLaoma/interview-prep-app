@@ -3,7 +3,7 @@ import { ALargeSmall, BookType, CloudUpload, Database, Download, EyeOff, Info, K
 import { flagNames } from '../shared/jd'
 import { kindsOf } from '../shared/match'
 import { degrees } from '../shared/text'
-import { Chips, Done, Field, Page, Row, Section, Segment, Sheet, TagField, ago, go, localDate, splitWords, useApp } from './ui'
+import { Chips, Done, Field, Page, Row, Section, Segment, Select, Sheet, TagField, ago, go, localDate, splitWords, useApp } from './ui'
 import { refresh, resumeForAi, useFeed } from './feed'
 import { AI, getSecret, modelOf, putSecret, searchSecret, setSearchSecret } from './keys'
 import { prepare } from './ai'
@@ -11,13 +11,16 @@ import { GuardList, GuardText, useGuard } from './guard'
 import { P, clearKeys, combine, decode, reset, type Data } from './storage'
 import { build, built, version } from './pwa/update'
 
-const roleIdeas = ['工艺工程师', '设备工程师', '质量工程师', '嵌入式', '机械设计', '电气工程师', '软件测试', '数据分析', '产品经理', '供应链']
+const roleIdeas = ['产品经理', '销售', '运营', '算法工程师', '财务', '人力资源', '项目经理', '工艺工程师', '设备工程师', '质量工程师', '采购', '法务', '软件测试', '嵌入式', '电气工程师', '数据分析', '设计师', '审计']
+const yearChoices: [string, string][] = [['-1', '还没填'], ['0', '应届或不到 1 年'], ...Array.from({ length: 19 }, (_, i) => [String(i + 1), i + 1 + ' 年'] as [string, string]), ['20', '20 年以上']]
+export const yearsName = (n: number) => n < 0 ? '' : yearChoices.find(x => +x[0] === Math.min(20, n))![1]
 export function GoalSheet({ close }: { close: () => void }) {
   const { data, edit } = useApp(), { feed } = useFeed(), [g, set] = useState(data.personal.preferences), up = (x: Partial<typeof g>) => set({ ...g, ...x })
   return <Sheet title="求职目标" close={close} tall foot={<Done act={() => edit(d => { d.personal.preferences = { ...d.personal.preferences, ...g, activeResumeId: d.personal.preferences.activeResumeId } }, '目标已保存，岗位重新排过序了')}>保存</Done>}>
     <TagField name="想做什么岗位" value={g.roles} on={roles => up({ roles })} placeholder="输入岗位，按回车" suggest={roleIdeas} />
     <TagField name="想去哪些城市" value={g.cities} on={cities => up({ cities })} placeholder="输入城市，按回车" suggest={(feed?.cities.map(c => c[0]).filter(c => !['全国', '海外'].includes(c)) ?? ['深圳', '上海', '苏州', '常州', '杭州', '合肥', '武汉', '成都']).slice(0, 14)} />
-    <section className="sect"><div className="field"><span>找哪一类（可以多选）</span></div><Chips label="招聘类型" options={['社招', '校招', '实习']} value={kindsOf(g.kind)} on={v => up({ kind: v.join('、') })} /><p className="note">{kindsOf(g.kind).length ? '只推荐选中的类型，和没写明类型的岗位。' : '不选就只看社招。应届生记得选上校招。'}</p></section>
+    <section className="card stack tight"><div className="two"><Select name="工作几年了" value={String(Math.min(20, g.years))} on={v => up({ years: +v })} options={yearChoices} /><Field name="期望月薪（元）" type="number" value={g.pay ? String(g.pay) : ''} placeholder="可不填" on={v => up({ pay: Math.min(10_000_000, Math.max(0, Math.round(Number(v)) || 0)) })} /></div><p className="note">经验差两年以上的岗位不会推荐，差一年的会提醒。期望月薪只和官网写明薪资的岗位比。</p></section>
+    <section className="sect"><div className="field"><span>找哪一类（可以多选）</span></div><Chips label="招聘类型" options={['社招', '校招', '实习']} value={kindsOf(g.kind)} on={v => up({ kind: v.join('、') })} /><p className="note">{kindsOf(g.kind).length ? '只推荐选中的类型，和没写明类型的岗位。' : '不选就只看社招。应届生记得选上校招，社招不用选。'}</p></section>
     <section className="sect"><div className="field"><span>想避开什么（不选就是都能接受）</span></div><Chips label="避开" options={flagNames.slice(0, 3)} value={g.avoid} on={avoid => up({ avoid })} /><p className="note">从官网的职责和要求里识别。单休、大小周官网基本不写，面试时一定要问。</p></section>
     <section className="sect"><div className="field"><span>最高学历</span></div><Chips label="学历" options={degrees.slice(1)} value={g.degree ? [g.degree] : []} on={v => up({ degree: v.at(-1) ?? '' })} /></section>
     <section className="sect"><div className="field"><span>只看这些行业（不选就是都看）</span></div><Chips label="行业" options={feed?.industries.map(x => x[0]) ?? []} value={g.industries} on={industries => up({ industries })} /></section>
@@ -28,7 +31,7 @@ export function Me() {
   const body = p.revisions[p.resumes[p.preferences.activeResumeId]?.headRevisionId]?.body, exported = Number(localStorage.getItem(P + 'lastExport')), days = exported ? Math.floor((Date.now() - exported) / 86400000) : null
   const [clearing, wipe] = useState(false)
   return <Page title="我的">
-    <button className="card" style={{ display: 'flex', gap: 16, alignItems: 'center' }} onClick={() => open('goal')}><span className="avatar lg" style={{ '--a': '#8fb8ff', '--b': '#3a5fd9', borderRadius: '50%' } as React.CSSProperties}>{body?.name ? body.name.slice(0, 1) : <UserRound size={30} />}</span><span style={{ flex: 1, minWidth: 0 }}><h2 className="clamp1">{body?.name || '你好'}</h2><span className="muted clamp2">{[p.preferences.roles, p.preferences.cities, p.preferences.kind, p.preferences.degree].filter(Boolean).join(' · ') || '还没有设置求职目标'}</span></span><span className="pill">编辑</span></button>
+    <button className="card" style={{ display: 'flex', gap: 16, alignItems: 'center' }} onClick={() => open('goal')}><span className="avatar lg" style={{ '--a': '#8fb8ff', '--b': '#3a5fd9', borderRadius: '50%' } as React.CSSProperties}>{body?.name ? body.name.slice(0, 1) : <UserRound size={30} />}</span><span style={{ flex: 1, minWidth: 0 }}><h2 className="clamp1">{body?.name || '你好'}</h2><span className="muted clamp2">{[p.preferences.roles, p.preferences.cities, p.preferences.kind, yearsName(p.preferences.years), p.preferences.degree].filter(Boolean).join(' · ') || '还没有设置求职目标'}</span></span><span className="pill">编辑</span></button>
     <div className="cols"><div>
       <section className="list"><Row icon={<Target />} title="求职目标" value={p.preferences.roles ? splitWords(p.preferences.roles).length + ' 个方向' : '去设置'} act={() => open('goal')} /><Row icon={<Sparkles />} color="#7b5cf0" title="AI 助手" value={getSecret() ? '已接通' : '未设置'} act={() => open('ai')} /><Row icon={<Search />} color="#1287ad" title="全网搜索" value={searchSecret() ? '已接通' : '可不设'} act={() => open('search')} /><Row icon={<ShieldCheck />} color="#1fa862" title="隐私保护" value={s.privacy.terms.length ? s.privacy.terms.length + ' 个词' : undefined} act={() => open('privacy')} /></section>
       <section className="list"><Row icon={<Moon />} color="#4a5a7c" title="外观" value={{ light: '浅色', dark: '深色', system: '跟随系统' }[s.appearance.theme]} act={() => open('look')} /><Row icon={<BookType />} color="#dd8408" title="岗位同义词" value={p.synonyms.length ? p.synonyms.length + ' 组' : undefined} act={() => open('words')} />{p.skips.length + p.skipCompanies.length > 0 && <Row icon={<EyeOff />} color="#838ca0" title="不想看的" value={p.skips.length + p.skipCompanies.length + ' 个'} act={() => open('skips')} />}</section></div><div>

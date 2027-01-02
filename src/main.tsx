@@ -3,7 +3,8 @@ import { createRoot } from 'react-dom/client'
 import { BriefcaseBusiness, CalendarCheck2, CircleAlert, CircleCheck, Mic, Send, UserRound } from 'lucide-react'
 import { AppContext, go, useApp } from './ui'
 import { dropOldSecrets } from './keys'
-import { P, keepStorage, readData, save, type Data } from './storage'
+import { P, behind, keepStorage, readData, save, type Data } from './storage'
+import { Broken } from './broken'
 import { useUpdate } from './pwa/update'
 import { useFeedLoader } from './feed'
 import { Backdrop } from './backdrop'
@@ -38,10 +39,10 @@ function App() {
   const page = path[0]
   useEffect(() => { scrollTo(0, 0) }, [page, path[0] === 'prep' ? path[1] : ''])
   useEffect(() => {
-    const move = () => route(readPath()), sync = (e: StorageEvent) => { if (e.key === P + 'root') location.reload() }, scroll = () => { const e = document.querySelector<HTMLElement>('.edge'); if (e) { e.style.opacity = String(Math.min(1, Math.max(0, scrollY / 8))); e.style.setProperty('--fade', 24 + Math.min(40, Math.max(0, scrollY - 60) / 3) + 'px') } }
-    addEventListener('hashchange', move); addEventListener('storage', sync); addEventListener('scroll', scroll, { passive: true })
+    const move = () => route(readPath()), pull = () => { try { const d = readData(); latest.current = d; change(d) } catch { /* 正写到一半，下一次通知再读 */ } }, sync = (e: StorageEvent) => { if (e.key !== P + 'root') return; if (e.newValue) pull(); else location.reload() }, back = () => { if (!document.hidden && behind()) pull() }, scroll = () => { const e = document.querySelector<HTMLElement>('.edge'); if (e) { e.style.opacity = String(Math.min(1, Math.max(0, scrollY / 8))); e.style.setProperty('--fade', 24 + Math.min(40, Math.max(0, scrollY - 60) / 3) + 'px') } }
+    addEventListener('hashchange', move); addEventListener('storage', sync); document.addEventListener('visibilitychange', back); addEventListener('scroll', scroll, { passive: true })
     void keepStorage(); dropOldSecrets()
-    return () => { removeEventListener('hashchange', move); removeEventListener('storage', sync); removeEventListener('scroll', scroll) }
+    return () => { removeEventListener('hashchange', move); removeEventListener('storage', sync); document.removeEventListener('visibilitychange', back); removeEventListener('scroll', scroll) }
   }, [])
   const theme = data?.settings.appearance.theme ?? 'system', scale = data?.settings.appearance.fontScale ?? 100
   useEffect(() => { document.documentElement.style.fontSize = scale + '%' }, [scale])
@@ -55,9 +56,9 @@ function App() {
     apply(); media.addEventListener('change', apply)
     return () => { media.removeEventListener('change', apply) }
   }, [theme, page])
-  if (!data) return <main className="page"><h1>打不开本机资料</h1><p>请检查浏览器是否允许保存数据，或者空间是否已满。原有记录没有被改动。</p><button className="btn fill" onClick={() => location.reload()}>重试</button></main>
+  if (!data) return <Broken />
   const edit = (fn: (d: Data) => void, text = '已保存') => {
-    try { const next = structuredClone(latest.current!); fn(next); save(next); latest.current = next; change(next); if (text) toast(text); return true }
+    try { if (behind()) latest.current = readData(); const next = structuredClone(latest.current!); fn(next); save(next); latest.current = next; change(next); if (text) toast(text); return true }
     catch (e) { toast(e instanceof DOMException ? '手机空间不足或浏览器不允许保存，请先备份' : (e as Error).message.slice(0, 120), true); return false }
   }
   const views: Record<string, ReactNode> = { today: <Today />, jobs: <Jobs />, track: <Track />, prep: <Prep />, me: <Me /> }

@@ -47,11 +47,13 @@ export function ResearchSheet({ company, role = '', close }: { company: string; 
     say(''); step('准备中')
     try { const { r, note } = await run(data, company, role, a.signal, step); if (edit(d => { d.personal.research[company] = r }, '')) say(note) } catch (e) { if (!a.signal.aborted) say((e as Error).message) } finally { if (!a.signal.aborted) step('') }
   }
+  const other = old && role && old.role && old.role !== role
   const any = old && groups.some(([k]) => old[k].length)
-  return <Sheet title="企业调研" close={close} tall foot={key ? <button className="btn fill" disabled={!!busy} onClick={() => void start()}>{busy ? <><LoaderCircle className="spin" size={19} />{busy}</> : old ? '重新调研' : <><Telescope size={19} />开始调研</>}</button> : <button className="btn fill" onClick={() => go('me/search')}>去填写搜索密钥</button>}>
+  return <Sheet title="企业调研" close={close} tall foot={key ? <button className="btn fill" disabled={!!busy} onClick={() => void start()}>{busy ? <><LoaderCircle className="spin" size={19} />{busy}</> : old ? other ? '按这个岗位重新调研' : '重新调研' : <><Telescope size={19} />开始调研</>}</button> : <button className="btn fill" onClick={() => go('me/search')}>去填写搜索密钥</button>}>
     <div className="hero"><Avatar name={company} size="xl" /><h1>{company}</h1>{role && <p className="muted">关注岗位：{role}</p>}</div>
     {msg && <section className="card"><p role="status">{msg}</p></section>}
     {!old && !busy && <section className="card stack tight"><h3>薪资、待遇、口碑、面试、风险</h3><p className="note">{key ? '会把企业名和岗位名发给搜索服务 Tavily，用 5 次额度。' + (aiReady() ? '搜到的公开网页摘录再交给 DeepSeek 整理。' : '填了 DeepSeek 密钥还能自动整理，现在只列出网页。') + '不会发送简历和个人信息。' : '需要一个 Tavily 搜索密钥，官网注册后每月有免费额度。没有密钥也能看官网薪资，或点下面的平台自己查。'}</p></section>}
+    {other && <section className="card heads"><b>这是按“{old.role}”搜的</b><p className="note">待遇、口碑和风险说的是整家公司，可以照看。薪资和面试要按现在这个岗位重新调研才准，会再用 5 次搜索额度。</p></section>}
     {old?.sum && <section className="card"><p className="lead-text">{old.sum}</p></section>}
     {paid.length > 0 && <Section title="官网写明的薪资"><section className="list flat">{paid.slice(0, 5).map(j => <Row key={j.id} title={j.title} sub={j.cities.join('、') || '城市未写明'} value={<b className="num">{j.salary}</b>} />)}</section><p className="note">这家有 {paid.length} 个在招岗位写明了薪资，来自官网，比网友说法可靠。</p></Section>}
     {old && groups.map(([k, name]) => old[k].length > 0 && <Section key={k} title={name}><section className="card points">{old[k].map((x, i) => <p key={i}>{x.t}<span className="refs">{x.s.map(n => old.sources[n - 1] && <a key={n} href={old.sources[n - 1].url} target="_blank" rel="noopener noreferrer" aria-label={'来源 ' + n + '：' + old.sources[n - 1].title}>{n}</a>)}</span></p>)}</section></Section>)}

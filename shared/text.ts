@@ -202,7 +202,65 @@ Photoshop=PS
 造价=工程造价
 临床=GCP
 药物分析=HPLC
-生物工程=细胞培养`
+生物工程=细胞培养
+团队管理=带团队|团队建设
+客户开发=客户拓展|渠道拓展
+商务谈判
+渠道管理
+CRM
+直播
+短视频=抖音
+广告投放=SEO|信息流投放
+社群运营=私域
+文案
+视频剪辑=剪辑|Premiere|After Effects
+三维制作=Blender|Maya|3ds Max|C4D
+原画
+Unity=Unreal
+Illustrator
+翻译
+韩语
+德语
+薪酬绩效=薪酬
+员工关系=劳动关系
+组织发展
+公文写作
+知识产权
+法律职业资格=司法考试
+诉讼
+会计职称=初级会计|中级会计|高级会计
+财务软件=用友|金蝶
+成本核算
+预算管理=全面预算
+资金管理
+财务建模=估值
+尽职调查=尽调
+信贷=对公业务
+理财
+证券从业=基金从业
+CFA
+反洗钱
+核保
+理赔=查勘
+建造师=一级建造师|二级建造师
+监理
+BIM=Revit
+广联达
+执业医师=医师资格
+护士资格=护士执业
+执业药师
+GMP
+GSP
+PCR
+C#=\.NET
+Qt
+Spark=Flink|Hadoop
+数据治理
+网络安全=渗透测试
+电工证
+叉车
+继电保护
+无人机`
 const escape = (s: string) => s.replace(/[-/\\^$*+?.()|[\]{}]/g, '\\$&')
 const skillTable = SKILLS.split('\n').map(line => {
   const [name, rest = ''] = line.split('=')

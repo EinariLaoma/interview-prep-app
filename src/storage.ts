@@ -43,7 +43,9 @@ const workspace=z.object({
  agenda:z.record(key,agenda).default({}),
  interviewNotes:z.record(key,note).default({}),
  offers:z.record(key,offerSchema).default({}),
- preferences:z.object({roles:txt,cities:txt,phase:txt,activeResumeId:txt,kind:txt.default(''),degree:txt.default(''),industries:z.array(z.string().max(60)).max(30).default([]),avoid:z.array(z.string().max(20)).max(10).default([])}).default({roles:'',cities:'',phase:'准备中',activeResumeId:''}),
+ // 现在这份工作的收入，只用来和 Offer 比
+ present:offerSchema.optional(),
+ preferences:z.object({roles:txt,cities:txt,phase:txt,activeResumeId:txt,kind:txt.default(''),degree:txt.default(''),industries:z.array(z.string().max(60)).max(30).default([]),avoid:z.array(z.string().max(20)).max(10).default([]),years:z.number().min(-1).max(60).default(-1),pay:z.number().min(0).max(10_000_000).default(0)}).default({roles:'',cities:'',phase:'准备中',activeResumeId:''}),
  practice:z.record(key,practice).default({}),
  research:z.record(key,research).default({}),
  follows:z.array(key).max(500).default([]),
@@ -51,9 +53,9 @@ const workspace=z.object({
  skips:z.array(key).max(5000).default([]),
  skipCompanies:z.array(z.object({id:key,name:txt})).max(500).default([]),
  viewed:z.array(key).max(2000).default([]),
- alerts:z.array(z.object({id:key,name:txt,f:z.object({text:txt,cities:z.array(txt),families:z.array(txt),industries:z.array(txt),kind:txt,degree:z.number(),company:txt})})).max(30).default([]),
+ alerts:z.array(z.object({id:key,name:txt,f:z.object({text:txt,cities:z.array(txt),families:z.array(txt),industries:z.array(txt),kind:txt,degree:z.number(),company:txt,fit:z.boolean().optional()})})).max(30).default([]),
  drafts:z.record(key,draft).default({}),
- checks:z.array(z.string().max(40)).max(60).default([]),
+ checks:z.array(z.string().max(320)).max(2000).default([]),
  jobs:z.record(key,listing).default({}),
  sources:z.record(key,z.object({id:key,title:txt,companyId:key,excerpt:txt,url:link,capturedAt:txt})).default({}),
  companies:z.record(key,z.object({id:key,name:txt,official:link,industry:txt,notes:txt})).default({}),
@@ -130,11 +132,11 @@ export function combine(current:Data,incoming:Data){
   const map=new Map<string,string>()
   const groups=['companies','resumes','revisions','sources','companyAliases','jobs','watchGroups','applications','agenda','interviewNotes','offers','practice'] as const
   for(const group of groups)
-   for(const [k,v] of Object.entries(b[group]))if(a[group][k]&&JSON.stringify(a[group][k])!==JSON.stringify(v))map.set(k,id())
+   // 同一编号的企业和岗位就是同一个，不因为收藏时间不同就留两份；本机的优先，本机空着的用备份补上
+   for(const [k,v] of Object.entries(b[group]))if(group!=='jobs'&&group!=='companies'&&a[group][k]&&JSON.stringify(a[group][k])!==JSON.stringify(v))map.set(k,id())
   for(const r of Object.values(b.revisions))if(map.has(r.id)&&a.resumes[r.resumeId]&&!map.has(r.resumeId))map.set(r.resumeId,id())
   for(const r of Object.values(b.revisions))if(map.has(r.resumeId)&&!map.has(r.id))map.set(r.id,id())
   // 引用冲突逐层向下传播。两条活跃投递相遇时保留两份独立的岗位快照。
-  for(const j of Object.values(b.jobs))if(map.has(j.companyId)&&a.jobs[j.id])map.set(j.id,id())
   for(const x of Object.values(b.applications)){
    if(x.stage!=='archived'&&Object.values(a.applications).some(y=>y.jobId===x.jobId&&y.stage!=='archived'&&(x.id!==y.id||map.has(x.id)||map.has(x.submittedRevisionId||''))))map.set(x.jobId,id())
   }
@@ -144,13 +146,19 @@ export function combine(current:Data,incoming:Data){
    for(const [k,row] of Object.entries(b[group])){
     const v:Record<string,any>=structuredClone(row)
     for(const f of ['id','resumeId','companyId','headRevisionId','jobId','applicationId','revisionId','matchRevisionId','submittedRevisionId'])if(map.has(v[f]))v[f]=map.get(v[f])
+    if((group==='jobs'||group==='companies')&&dest[k]&&v.id===k){const mine=dest[k] as Record<string,unknown>;for(const [f,x] of Object.entries(v))if((mine[f]===undefined||mine[f]===''||f==='kind'&&mine[f]==='其他')&&x!==''&&f!=='matchRevisionId')mine[f]=x;continue}
     if(v.companyIds)v.companyIds=v.companyIds.map((k:string)=>map.get(k)??k)
     if(dest[k]&&JSON.stringify(v)!==JSON.stringify(dest[k])&&k===v.id)v.id=id()
     dest[v.id]=v
    }
   }
   for(const [k,v] of Object.entries(b.research))if(!a.research[k]||a.research[k].at<v.at)a.research[k]=v
-  for(const [k,v] of Object.entries(b.drafts))a.drafts[k]??=v
+  // AI 草稿按种类逐项合并，同一种两边都有时留较新的
+  for(const [k,v] of Object.entries(b.drafts)){
+   const at=map.get(k)??k,mine=a.drafts[at]??={id:at}
+   for(const f of ['resume','hello'] as const)if(v[f]&&(!mine[f]||mine[f]!.at<v[f]!.at))mine[f]=v[f]
+  }
+  a.present??=b.present
   for(const k of ['skips','viewed','checks'] as const)a[k]=[...new Set([...a[k],...b[k]])].slice(-2000)
   for(const c of b.skipCompanies)if(!a.skipCompanies.some(x=>x.id===c.id))a.skipCompanies.push(c)
   for(const x of b.alerts)if(a.alerts.length<30&&!a.alerts.some(y=>y.id===x.id||JSON.stringify(y.f)===JSON.stringify(x.f)))a.alerts.push(x)
@@ -159,6 +167,17 @@ export function combine(current:Data,incoming:Data){
  }
  for(const t of incoming.settings.privacy.terms)if(!d.settings.privacy.terms.some(x=>x.real===t.real))d.settings.privacy.terms.push(t)
  return check(d)
+}
+/** 删掉一份简历和它的全部历史版本。投递记录保留，只是不再写明投的是哪一版。返回受影响的投递数。 */
+export function removeResume(w:Person,k:string){
+ const gone=new Set(Object.values(w.revisions).filter(r=>r.resumeId===k).map(r=>r.id)),hit=Object.values(w.applications).filter(a=>a.submittedRevisionId&&gone.has(a.submittedRevisionId))
+ for(const a of hit)delete a.submittedRevisionId
+ for(const n of Object.values(w.interviewNotes))if(n.revisionId&&gone.has(n.revisionId))delete n.revisionId
+ for(const j of Object.values(w.jobs))if(j.matchRevisionId&&gone.has(j.matchRevisionId))delete j.matchRevisionId
+ for(const r of gone)delete w.revisions[r]
+ delete w.resumes[k]
+ if(w.preferences.activeResumeId===k)w.preferences.activeResumeId=Object.keys(w.resumes)[0]??''
+ return hit.length
 }
 type Root={schemaVersion:number;revision:number;refs:Record<string,string>}
 let revision=0
@@ -178,6 +197,21 @@ export function readData(){
  revision=root.revision
  if(root.schemaVersion===1)save(result)
  return result
+}
+/** 别的窗口存过东西，本窗口还没读到。 */
+export function behind(){try{return (JSON.parse(localStorage.getItem(P+'root')||'{"revision":0}') as Root).revision!==revision}catch{return false}}
+/** 资料读不出来时，把原始记录原样倒出来，密钥除外。 */
+export function rawDump(){
+ const out:Record<string,string>={}
+ for(const k of Object.keys(localStorage))if(k.startsWith(P)&&!k.startsWith(P+'credential_'))out[k]=localStorage.getItem(k)!
+ return JSON.stringify({app:'职途',note:'原始记录，供修复用',exportedAt:now(),records:out})
+}
+/** 资料损坏后用备份重建。旧的碎片原样留着，只把旧索引挪到一边。 */
+export function rebuild(d:Data){
+ const data=check(d),old=localStorage.getItem(P+'root')
+ if(old)localStorage.setItem(P+'broken',old)
+ localStorage.removeItem(P+'root');revision=0
+ try{save(data)}catch(e){if(old)localStorage.setItem(P+'root',old);throw e}
 }
 export function save(input:Data){
  const data=check(input),prev=localStorage.getItem(P+'root')

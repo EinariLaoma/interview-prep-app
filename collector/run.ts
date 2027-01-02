@@ -41,6 +41,9 @@ summary.markdown += `\n\n岗位职责或要求：**${details.n}/${feed.jobs.leng
 if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, summary.markdown + '\n')
 else console.log(summary.markdown)
 if (!feed.jobs.length) { console.error('没有取到任何岗位，不覆盖上一版'); process.exit(1) }
+// 城市大面积丢失过一次（接口改了字段）。上一版正常、这一版丢了，就不发布这一版。
+const before = prev?.jobs.length ? prev.jobs.filter(j => j[4].length).length / prev.jobs.length : 0
+if (before >= .9 && summary.cityRate < .8) { console.error('::error::城市填充率从 ' + Math.round(before * 100) + '% 掉到 ' + Math.round(summary.cityRate * 100) + '%，不覆盖上一版，请检查接口字段'); process.exit(1) }
 if (summary.cityRate < .8) console.error('::warning::城市填充率低于 80%，请检查 DisplayFields 是否仍然有效')
 mkdirSync(out, { recursive: true })
 writeFileSync(join(out, 'jobs.json'), body)

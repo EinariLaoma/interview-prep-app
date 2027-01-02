@@ -15,6 +15,10 @@ export type RawCompany = {
   spark: [number, number][]
   /** [日期, 新增, 下线]，最多 14 天 */
   log: [number, number, number][]
+  /** 官网没给全时，上一次没见到的岗位编号。连续两次都没见到才算下线 */
+  miss?: string[]
+  /** 收录数突然掉了一半以上的那天。先沿用上一版，第二天还是这样才采信 */
+  drop?: number
 }
 export type Source = 'beisen' | 'tencent'
 /** [企业序号, 标题, 岗位编号, 类型, 城市序号[], 发布日, 首次发现日, 学历, 年限, 技能序号[], 官网写明的薪资, 留意事项（按位，见 jd.ts 的 flagNames）] */
@@ -46,6 +50,11 @@ export function siteUrl(src: Source, id: string) {
 export const isFresh = (posted: number, seen: number, since: number, today: number) =>
   posted > 0 ? today - posted <= 3 && posted <= today + 1 : seen > since && today - seen <= 3
 
+/** 腾讯给的是最后更新时间，不是发布时间，所以只按首次出现算新上。 */
+export const freshDay = (src: Source, posted: number) => src === 'tencent' ? 0 : posted
+/** 发布超过这么多天的不再收录。 */
+export const MAX_AGE = 400
+
 const tally = <T extends string>(list: T[]) => {
   const m = new Map<T, number>()
   for (const x of list) m.set(x, (m.get(x) ?? 0) + 1)
@@ -59,7 +68,7 @@ export function decode(raw: RawFeed, now = Date.now()): Feed {
   for (const [ci, title, key, k, cityIdx, posted, seen, degree, years, tagIdx, salary, flags] of raw.jobs) {
     const company = companies[ci]
     if (!company) continue
-    const cities = cityIdx.map(i => raw.cities[i]), fresh = isFresh(posted, seen, company.since, today)
+    const cities = cityIdx.map(i => raw.cities[i]), fresh = isFresh(freshDay(company.src, posted), seen, company.since, today)
     company.count++
     if (fresh) company.fresh++
     jobs.push({
@@ -78,9 +87,9 @@ export function decode(raw: RawFeed, now = Date.now()): Feed {
   }
 }
 
-export type Filter = { text: string; cities: string[]; families: string[]; industries: string[]; kind: string; degree: number; fresh: boolean; company: string }
-export const noFilter: Filter = { text: '', cities: [], families: [], industries: [], kind: '', degree: 0, fresh: false, company: '' }
-/** 空格分隔为“且”，词内按同义词组扩展为“或”。 */
+export type Filter = { text: string; cities: string[]; families: string[]; industries: string[]; kind: string; degree: number; fresh: boolean; fit: boolean; company: string }
+export const noFilter: Filter = { text: '', cities: [], families: [], industries: [], kind: '', degree: 0, fresh: false, fit: false, company: '' }
+/** 空格分隔为“且”，词内按同义词组扩展为“或”。fit 要用匹配度判断，由调用的页面处理。 */
 export function filterJobs(jobs: Job[], f: Filter, groups: string[][] = []) {
   const words = f.text.split(/[\s,，、]+/).map(clean).filter(Boolean).map(w => expand(w, groups))
   const cities = f.cities.map(c => cityOf(c) || c)
